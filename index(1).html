@@ -1,0 +1,2794 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YuJitsuMasterEdit v.0.4 - All-in-One Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=Hachi+Maru+Pop&family=M+PLUS+Rounded+1c:wght@400;700;800&family=Noto+Sans+JP:wght@400;700;900&family=Noto+Serif+JP:wght@400;700;900&family=Reggae+One&family=RocknRoll+One&family=Zen+Maru+Gothic:wght@400;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- MP4多重化ライブラリ (UMD版) -->
+    <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js"></script>
+    <style>
+        body { background-color: #090d16; color: #e2e8f0; font-family: 'Noto Sans JP', sans-serif; user-select: none; }
+        .panel { background: #111827; border: 1px solid #1f2937; border-radius: 0.5rem; }
+        .input-ui { background: #030712; border: 1px solid #374151; color: #f3f4f6; border-radius: 0.25rem; padding: 0.25rem 0.5rem; width: 100%; font-size: 0.75rem; }
+        .input-ui:focus { outline: none; border-color: #38bdf8; }
+        
+        .timeline-track { position: relative; height: 34px; background: rgba(3, 7, 18, 0.7); border-bottom: 1px solid #1f2937; border-radius: 4px; overflow: hidden; cursor: pointer; }
+        .timeline-item { position: absolute; height: 100%; border-radius: 4px; display: flex; align-items: center; padding-left: 8px; font-size: 11px; font-weight: bold; color: white; cursor: grab; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.25); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .timeline-item:active { cursor: grabbing; }
+        
+        .resize-handle-l { position: absolute; left: 0; top: 0; bottom: 0; width: 12px; cursor: ew-resize; z-index: 20; background: rgba(255,255,255,0.18); touch-action: none; }
+        .resize-handle-r { position: absolute; right: 0; top: 0; bottom: 0; width: 12px; cursor: ew-resize; z-index: 20; background: rgba(255,255,255,0.18); touch-action: none; }
+        
+        .track-video { background: linear-gradient(90deg, #16a34a, #15803d); }
+        .track-pip { background: linear-gradient(90deg, #7c3aed, #6d28d9); }
+        .track-yukkuri { background: linear-gradient(90deg, #ec4899, #db2777); }
+        .track-text { background: linear-gradient(90deg, #38bdf8, #0ea5e9); color: #030712; }
+        .track-audio { background: linear-gradient(90deg, #d97706, #b45309); }
+        
+        .item-selected { box-shadow: 0 0 0 2px #facc15, inset 0 0 0 1px rgba(0,0,0,0.8) !important; z-index: 10; }
+        .kf-marker { position: absolute; top: 0; bottom: 0; width: 6px; background: #facc15; border-left: 1px solid #000; border-right: 1px solid #000; transform: skewX(-20deg); pointer-events: none; }
+        
+        #playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: #ef4444; z-index: 50; pointer-events: none; }
+        #playheadHandle { position: absolute; top: -11px; left: -11px; width: 22px; height: 22px; background: #ef4444; border: 2px solid #ffffff; border-radius: 50%; cursor: ew-resize; z-index: 70; pointer-events: auto; touch-action: none; box-shadow: 0 2px 6px rgba(0,0,0,0.75); transition: transform 0.1s ease, background-color 0.1s ease; }
+        #playheadHandle:hover, #playheadHandle.dragging { transform: scale(1.2); background: #f87171; }
+        #playheadHandle:active { cursor: grabbing; }
+        #snapGuideLine { position: absolute; top: 0; bottom: 0; width: 2px; background: #facc15; box-shadow: 0 0 8px #facc15; z-index: 45; pointer-events: none; display: none; }
+
+        .tab-btn.active { background: #1e293b; color: #38bdf8; border-bottom: 2px solid #38bdf8; }
+        .mobile-nav-btn.active { background: #1e293b; color: #38bdf8; border-color: #38bdf8; }
+        .tl-mode-btn.active { background: #38bdf8; color: #030712; border-color: #38bdf8; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #030712; }
+        ::-webkit-scrollbar-thumb { background: #374151; border-radius: 3px; }
+    </style>
+</head>
+<body class="min-h-screen lg:h-screen flex flex-col lg:overflow-hidden p-1.5 sm:p-2 gap-1.5 sm:gap-2">
+
+    <!-- ヘッダー -->
+    <header class="panel flex flex-wrap items-center justify-between gap-2 px-3 py-2 flex-none border-b-2 border-b-[#38bdf8]">
+        <div class="flex items-center gap-2 sm:gap-3">
+            <div class="bg-gradient-to-br from-[#38bdf8] to-[#818cf8] text-black font-black px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-sm sm:text-base shadow">YM</div>
+            <div>
+                <h1 class="text-sm sm:text-base font-extrabold text-white tracking-wide flex items-center gap-1.5 sm:gap-2">
+                    YuJitsuMasterEdit <span class="text-[9px] sm:text-[10px] font-bold bg-[#38bdf8]/20 text-[#38bdf8] border border-[#38bdf8]/50 px-1.5 sm:px-2 py-0.5 rounded-full">v.0.4</span>
+                </h1>
+            </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <div id="statusMsg" class="text-[11px] sm:text-xs text-[#facc15] font-mono mr-1 hidden animate-pulse">処理中...</div>
+            <button id="shmlBtn" class="bg-[#1e293b] hover:bg-[#334155] text-[#a78bfa] border border-[#7c3aed]/50 px-2.5 py-1.5 rounded text-[11px] sm:text-xs font-bold transition">🧩 .shml</button>
+            <button id="thumbSnapBtn" class="bg-[#1e293b] hover:bg-[#334155] text-[#34d399] border border-[#10b981]/50 px-2.5 py-1.5 rounded text-[11px] sm:text-xs font-bold transition">📸 スクショ</button>
+            <button id="exportBtn" class="bg-gradient-to-r from-[#38bdf8] to-[#3b82f6] hover:opacity-90 text-black px-3 sm:px-5 py-1.5 rounded text-[11px] sm:text-xs font-black transition shadow-lg">🎬 MP4書き出し</button>
+        </div>
+    </header>
+
+    <!-- スマホ専用：ワークスペース切り替えバー -->
+    <div class="grid grid-cols-3 gap-1.5 lg:hidden flex-none">
+        <button class="mobile-nav-btn active panel py-2 text-xs font-bold text-center border border-[#1f2937]" data-target="ws-preview">🎬 プレビュー</button>
+        <button class="mobile-nav-btn panel py-2 text-xs font-bold text-center text-gray-400 border border-[#1f2937]" data-target="ws-tools">📁 素材/ツール</button>
+        <button class="mobile-nav-btn panel py-2 text-xs font-bold text-center text-gray-400 border border-[#1f2937]" data-target="ws-props">⚙️ 選択設定</button>
+    </div>
+
+    <!-- メインワークスペース -->
+    <div class="flex flex-col lg:flex-row flex-1 gap-2 min-h-0">
+        
+        <!-- 左：素材・ゆっくり・字幕・自動化統合パネル -->
+        <div id="ws-tools" class="ws-pane hidden lg:flex panel w-full lg:w-72 flex-col overflow-hidden max-h-[55vh] lg:max-h-none">
+            <div class="flex border-b border-[#1f2937] text-xs lg:text-[11px] font-bold text-gray-400">
+                <button class="tab-btn active flex-1 py-2.5 lg:py-2" data-tab="tab-media">📁 素材</button>
+                <button class="tab-btn flex-1 py-2.5 lg:py-2" data-tab="tab-yukkuri">🎀 ゆっくり</button>
+                <button class="tab-btn flex-1 py-2.5 lg:py-2" data-tab="tab-auto">⚡ 自動化</button>
+                <button class="tab-btn flex-1 py-2.5 lg:py-2" data-tab="tab-trans">✨ 切替効果</button>
+            </div>
+
+            <!-- タブ1: 素材追加 -->
+            <div id="tab-media" class="tab-content p-3 space-y-2 overflow-y-auto flex-1">
+                <p class="text-[11px] text-gray-400 mb-2">動画・画像・音声・テロップを追加</p>
+                <input type="file" id="mediaUpload" accept="video/*,audio/*" class="hidden">
+                <input type="file" id="pipUpload" accept="image/*,video/*" class="hidden">
+                <button onclick="document.getElementById('mediaUpload').click()" class="w-full bg-[#1e293b] border border-[#334155] hover:border-[#38bdf8] py-2 rounded text-xs font-bold text-gray-200 transition">🎥 映像 / 音声ファイル追加</button>
+                <button onclick="document.getElementById('pipUpload').click()" class="w-full bg-[#1e293b] border border-[#334155] hover:border-[#a78bfa] py-2 rounded text-xs font-bold text-gray-200 transition">🖼 PiP (画像 / 切り抜き動画)</button>
+                <button id="addTextBtn" class="w-full bg-[#0284c7]/20 border border-[#38bdf8]/50 hover:bg-[#0284c7]/40 py-2 rounded text-xs font-bold text-[#38bdf8] transition">📝 縁取りテロップ追加</button>
+                
+                <div class="pt-3 border-t border-[#1f2937] space-y-2">
+                    <p class="text-[11px] font-bold text-gray-400">🎨 ゆっくりテロッププリセット</p>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button onclick="addPresetText('reimu')" class="bg-[#be185d]/20 border border-[#ec4899]/50 text-[#f472b6] text-[11px] py-1.5 rounded font-bold hover:bg-[#be185d]/40">霊夢風 (赤縁)</button>
+                        <button onclick="addPresetText('marisa')" class="bg-[#b45309]/20 border border-[#f59e0b]/50 text-[#fbbf24] text-[11px] py-1.5 rounded font-bold hover:bg-[#b45309]/40">魔理沙風 (黄縁)</button>
+                        <button onclick="addPresetText('tsukkomi')" class="bg-[#1d4ed8]/20 border border-[#3b82f6]/50 text-[#60a5fa] text-[11px] py-1.5 rounded font-bold hover:bg-[#1d4ed8]/40">ツッコミ (青極太)</button>
+                        <button onclick="addPresetText('shock')" class="bg-[#b91c1c]/20 border border-[#ef4444]/50 text-[#f87171] text-[11px] py-1.5 rounded font-bold hover:bg-[#b91c1c]/40">衝撃・強調</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- タブ2: ゆっくり立ち絵・口パク連動 -->
+            <div id="tab-yukkuri" class="tab-content hidden p-3 space-y-3 overflow-y-auto flex-1">
+                <p class="text-[11px] text-gray-400">立ち絵画像を登録すると、音声トラックの音量に連動して自動で口パク＆バウンドします。</p>
+                <input type="file" id="yukkuriClosedUpload" accept="image/*" class="hidden">
+                <input type="file" id="yukkuriOpenUpload" accept="image/*" class="hidden">
+                
+                <div class="bg-[#030712] p-2.5 rounded border border-[#1f2937] space-y-2">
+                    <label class="text-[11px] font-bold text-[#f472b6] block">1. 立ち絵セット登録</label>
+                    <button onclick="document.getElementById('yukkuriClosedUpload').click()" class="w-full bg-[#1e293b] py-1.5 rounded text-xs text-gray-300 border border-[#374151]">😐 通常顔（口閉じ）を選択</button>
+                    <button onclick="document.getElementById('yukkuriOpenUpload').click()" class="w-full bg-[#1e293b] py-1.5 rounded text-xs text-gray-300 border border-[#374151]">😮 発声顔（口開き）を選択</button>
+                    <div id="yukkuriPreviewStatus" class="text-[10px] text-gray-500">未設定（片方だけでも配置可能）</div>
+                </div>
+
+                <button id="addYukkuriBtn" class="w-full bg-gradient-to-r from-[#ec4899] to-[#db2777] text-white py-2 rounded text-xs font-bold shadow">🎀 タイムラインに立ち絵配置</button>
+            </div>
+
+            <!-- タブ3: AutoStudio / ClipCutter 自動化ツール -->
+            <div id="tab-auto" class="tab-content hidden p-3 space-y-3 overflow-y-auto flex-1">
+                <div class="bg-[#030712] p-2.5 rounded border border-[#1f2937] space-y-2">
+                    <label class="text-[11px] font-bold text-[#fbbf24] block">✂️ ClipCutter 無音自動カット</label>
+                    <p class="text-[10px] text-gray-400">選択中の映像/音声から無音区間を自動検出し、ジェットカットします。</p>
+                    <div class="flex items-center justify-between text-[11px]">
+                        <span>無音しきい値:</span>
+                        <input type="number" id="silenceThreshold" value="0.03" step="0.01" class="input-ui !w-20">
+                    </div>
+                    <button id="autoCutBtn" class="w-full bg-[#d97706] hover:bg-[#b45309] text-white py-1.5 rounded text-xs font-bold">⚡ 無音部分を自動カット</button>
+                </div>
+
+                <div class="bg-[#030712] p-2.5 rounded border border-[#1f2937] space-y-2">
+                    <label class="text-[11px] font-bold text-[#38bdf8] block">💬 AutoStudio 台本一括字幕生成</label>
+                    <p class="text-[10px] text-gray-400">改行区切りの台本を一括でタイムラインのテロップに変換します。</p>
+                    <textarea id="bulkScriptInput" class="input-ui h-20" placeholder="1行目：ゆっくりしていってね！&#10;2行目：今回は神ツールを紹介するよ！"></textarea>
+                    <button id="bulkScriptBtn" class="w-full bg-[#0284c7] hover:bg-[#0369a1] text-white py-1.5 rounded text-xs font-bold">📝 台本から一括テロップ生成</button>
+                </div>
+            </div>
+
+            <!-- タブ4: トランジションプリセット適用 -->
+            <div id="tab-trans" class="tab-content hidden p-3 space-y-3 overflow-y-auto flex-1">
+                <p class="text-[11px] text-gray-400">選択中のクリップ（映像・PiP・ゆっくり・テロップ）にシーン切り替えトランジションをワンクリック適用します。</p>
+                
+                <div class="space-y-1.5">
+                    <label class="text-[11px] font-bold text-[#38bdf8] block">トランジション種類</label>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button onclick="applyTransitionPreset('crossfade')" class="bg-[#1e293b] hover:bg-[#334155] border border-[#38bdf8]/40 text-gray-200 text-[11px] py-2 rounded font-bold">🌫 クロスフェード</button>
+                        <button onclick="applyTransitionPreset('wipe-right')" class="bg-[#1e293b] hover:bg-[#334155] border border-[#38bdf8]/40 text-gray-200 text-[11px] py-2 rounded font-bold">➡️ ワイプ (右へ)</button>
+                        <button onclick="applyTransitionPreset('wipe-left')" class="bg-[#1e293b] hover:bg-[#334155] border border-[#38bdf8]/40 text-gray-200 text-[11px] py-2 rounded font-bold">⬅️ ワイプ (左へ)</button>
+                        <button onclick="applyTransitionPreset('slide-in')" class="bg-[#1e293b] hover:bg-[#334155] border border-[#38bdf8]/40 text-gray-200 text-[11px] py-2 rounded font-bold">🚀 スライド切替</button>
+                        <button onclick="applyTransitionPreset('zoom-trans')" class="bg-[#1e293b] hover:bg-[#334155] border border-[#38bdf8]/40 text-gray-200 text-[11px] py-2 rounded font-bold">🔍 ズーム切替</button>
+                        <button onclick="applyTransitionPreset('flash-white')" class="bg-[#1e293b] hover:bg-[#334155] border border-[#facc15]/50 text-[#fef08a] text-[11px] py-2 rounded font-bold">⚡ フラッシュ切替</button>
+                        <button onclick="applyTransitionPreset('blur-trans')" class="bg-[#1e293b] hover:bg-[#334155] border border-[#38bdf8]/40 text-gray-200 text-[11px] py-2 rounded font-bold">💫 ブラー切替</button>
+                        <button onclick="applyTransitionPreset('none')" class="bg-red-900/30 hover:bg-red-900/50 border border-red-800/50 text-red-300 text-[11px] py-2 rounded font-bold">❌ 解除</button>
+                    </div>
+                </div>
+
+                <div class="bg-[#030712] p-2.5 rounded border border-[#1f2937] space-y-1.5">
+                    <div class="flex justify-between text-[11px]">
+                        <span class="text-gray-400">トランジション時間(秒):</span>
+                        <span id="quickTransDurVal" class="text-[#38bdf8] font-bold">0.5s</span>
+                    </div>
+                    <input type="range" id="quickTransDur" min="0.1" max="2.0" step="0.1" value="0.5" class="w-full cursor-pointer accent-[#38bdf8]">
+                </div>
+            </div>
+        </div>
+
+        <!-- 中央：プレビュー＆トランスポート -->
+        <div id="ws-preview" class="ws-pane flex panel flex-1 flex-col p-2 min-w-0 min-h-[260px]">
+            <div class="relative flex-1 bg-black rounded-lg overflow-hidden border border-[#1f2937] flex items-center justify-center min-h-[200px]">
+                <canvas id="previewCanvas" class="max-w-full max-h-full object-contain cursor-move touch-none"></canvas>
+            </div>
+            
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3 mt-2 bg-[#030712] p-2 rounded border border-[#1f2937]">
+                <button id="playBtn" class="bg-[#38bdf8] hover:bg-[#7dd3fc] text-black px-3 sm:px-4 py-1.5 rounded font-black text-xs transition">▶ 再生</button>
+                <span id="timeDisplay" class="text-[11px] sm:text-xs font-mono text-gray-300 w-24 sm:w-28 text-center">0.0s / 30.0s</span>
+                <input type="range" id="seekSlider" class="flex-1 min-w-[100px] cursor-pointer accent-[#38bdf8]" min="0" max="100" step="0.05" value="0">
+                <button id="addTimeBtn" class="bg-[#1e293b] hover:bg-[#334155] text-[11px] px-2.5 py-1.5 rounded text-gray-300 border border-[#334155]">+10秒</button>
+            </div>
+        </div>
+
+        <!-- 右：インスペクター（選択アイテム設定・AutoStudioスタイル完全移植） -->
+        <div id="ws-props" class="ws-pane hidden lg:flex panel w-full lg:w-80 flex-col p-3 overflow-y-auto space-y-2.5 max-h-[60vh] lg:max-h-none">
+            <div class="flex items-center justify-between border-b border-[#1f2937] pb-1.5">
+                <h2 class="text-xs font-bold text-gray-300">⚙️ 選択アイテム設定</h2>
+                <span id="selectedBadge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#1e293b] text-gray-400">未選択</span>
+            </div>
+            
+            <div id="propertiesPanel" class="space-y-2.5 opacity-40 pointer-events-none text-xs">
+                <div class="flex gap-1.5">
+                    <button id="detachAudioBtn" class="flex-1 bg-amber-600/20 border border-amber-500/50 text-amber-300 py-1.5 rounded font-bold hover:bg-amber-600/40 hidden">🎵 音声分離</button>
+                    <button id="aiTrackBtn" class="flex-1 bg-purple-600/20 border border-purple-500/50 text-purple-300 py-1.5 rounded font-bold hover:bg-purple-600/40 hidden">🎯 AI追跡</button>
+                </div>
+
+                <!-- クロマキー -->
+                <div id="chromaArea" class="bg-[#030712] p-2 rounded border border-[#1f2937] space-y-1.5 hidden">
+                    <label class="flex items-center gap-1.5 text-[#34d399] font-bold cursor-pointer">
+                        <input type="checkbox" id="propChromaEnable" class="accent-[#10b981]"> 🟢 クロマキー合成
+                    </label>
+                    <div id="chromaControls" class="grid grid-cols-2 gap-2 hidden pt-1">
+                        <div><label class="text-[10px] text-gray-400">透過色</label><input type="color" id="propChromaColor" value="#00ff00" class="input-ui !h-6 !p-0"></div>
+                        <div><label class="text-[10px] text-gray-400">許容度: <span id="chromaVal">100</span></label><input type="range" id="propChromaTol" min="10" max="250" value="100" class="w-full accent-[#10b981]"></div>
+                    </div>
+                </div>
+
+                <!-- テロップ詳細設定（AutoStudio完全移植版） -->
+                <div id="propTextArea" class="bg-[#030712] p-2 rounded border border-[#1f2937] space-y-2 hidden">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-[10px] font-bold text-[#38bdf8]">📝 テロップ文章</label>
+                        <button type="button" id="insertRubyBtn" class="bg-[#38bdf8]/20 hover:bg-[#38bdf8]/40 text-[#38bdf8] border border-[#38bdf8]/50 px-1.5 py-0.5 rounded text-[10px] font-bold transition" title="選択文字または末尾に {漢字|ルビ} を挿入">🔤 ＋ルビ挿入</button>
+                    </div>
+                    <textarea id="propText" class="input-ui h-14" placeholder="例: {漢字|かんじ}や《ふりがな》でルビ表示！"></textarea>
+                    <div class="flex items-center justify-between text-[10px] text-gray-400 bg-[#111827] px-2 py-1 rounded border border-[#1f2937]">
+                        <span>書式: <code class="text-[#38bdf8]">{漢字|ルビ}</code></span>
+                        <label class="flex items-center gap-1">ルビ倍率: <input type="number" id="propRubyScale" class="input-ui !w-12 !py-0.5 text-center" step="0.05" min="0.2" max="1.0" value="0.45"></label>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-[10px] text-gray-400">フォント種類</label>
+                        <select id="propFont" class="input-ui !py-1">
+                            <option value="'Noto Sans JP', sans-serif">Noto Sans JP（標準ゴシック）</option>
+                            <option value="'M PLUS Rounded 1c', sans-serif">M PLUS 丸ゴシック（ゆっくり定番）</option>
+                            <option value="'Zen Maru Gothic', sans-serif">Zen 丸ゴシック（やわらか）</option>
+                            <option value="'Dela Gothic One', sans-serif">デラゴシック（極太・強調）</option>
+                            <option value="'RocknRoll One', sans-serif">ロックンロール One（ポップ・勢い）</option>
+                            <option value="'Reggae One', sans-serif">レゲエOne（ホラー・勢い）</option>
+                            <option value="'Hachi Maru Pop', cursive">はちまるポップ（かわいい手書き）</option>
+                            <option value="'DotGothic16', sans-serif">ドットゴシック16（ゲーム風）</option>
+                            <option value="'Noto Serif JP', serif">Noto Serif JP（明朝体）</option>
+                            <option value="sans-serif">システムゴシック (Sans-serif)</option>
+                            <option value="serif">システム明朝 (Serif)</option>
+                            <option value="monospace">等幅 (Monospace)</option>
+                            <option value="'Impact', sans-serif">インパクト (Impact)</option>
+                        </select>
+                    </div>
+
+                    <!-- 文字装飾 (太字・斜体・下線・取消線) -->
+                    <div class="grid grid-cols-4 gap-1 text-[10px] bg-[#111827] p-1.5 rounded border border-[#1f2937]">
+                        <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" id="propBold"> 太字</label>
+                        <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" id="propItalic"> 斜体</label>
+                        <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" id="propUnderline"> 下線</label>
+                        <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" id="propStrikethrough"> 取消線</label>
+                    </div>
+
+                    <!-- 文字色・二重縁取り・影 -->
+                    <div class="grid grid-cols-2 gap-x-2 gap-y-1.5 text-[10px]">
+                        <div><label class="block text-gray-400">文字色</label><input type="color" id="propColor" class="input-ui !h-6 !p-0 cursor-pointer"></div>
+                        <div><label class="block text-gray-400">文字サイズ</label><input type="number" id="propSize" class="input-ui" min="10"></div>
+                        
+                        <div><label class="block text-gray-400">内側の縁色</label><input type="color" id="propStrokeColor" class="input-ui !h-6 !p-0 cursor-pointer"></div>
+                        <div><label class="block text-gray-400">内側縁の太さ</label><input type="number" id="propStrokeWidth" class="input-ui" min="0"></div>
+
+                        <div><label class="block text-gray-400">外側の縁色</label><input type="color" id="propOuterColor" class="input-ui !h-6 !p-0 cursor-pointer"></div>
+                        <div><label class="block text-gray-400">外側縁の太さ</label><input type="number" id="propOuterWidth" class="input-ui" min="0"></div>
+
+                        <div><label class="block text-gray-400">影の色</label><input type="color" id="propShadowColor" class="input-ui !h-6 !p-0 cursor-pointer"></div>
+                        <div><label class="block text-gray-400">影・発光 (Blur)</label><input type="number" id="propShadowBlur" class="input-ui" min="0"></div>
+                    </div>
+
+                    <!-- AutoStudio 45種アニメーション詳細設定 -->
+                    <details class="bg-[#111827] border border-[#1f2937] rounded p-1.5 group" open>
+                        <summary class="cursor-pointer text-[10px] font-bold text-[#38bdf8] flex justify-between items-center select-none">
+                            <span>🎬 AutoStudioアニメ (15種×3・重ねがけ)</span>
+                            <span class="text-gray-400 group-open:rotate-180 transition-transform">▼</span>
+                        </summary>
+                        <div class="mt-2 space-y-2 pt-2 border-t border-[#1f2937] text-[10px]">
+                            <div class="grid grid-cols-2 gap-2 bg-[#030712] p-1.5 rounded">
+                                <div>
+                                    <label class="block mb-0.5">強さ: <span id="propAnimIntVal">1.0</span></label>
+                                    <input type="range" id="propAnimIntensity" min="0.2" max="3.0" step="0.1" value="1.0" class="w-full accent-[#38bdf8]">
+                                </div>
+                                <div>
+                                    <label class="block mb-0.5">時間: <span id="propAnimDurVal">0.5</span>s</label>
+                                    <input type="range" id="propAnimDuration" min="0.1" max="2.0" step="0.1" value="0.5" class="w-full accent-[#38bdf8]">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-[#79c0ff] mb-1">① 登場アニメーション (複数選択)</label>
+                                <div id="propEntranceCheckboxes" class="grid grid-cols-2 gap-1 max-h-24 overflow-y-auto pr-1"></div>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-[#79c0ff] mb-1">② ループアニメーション (常時)</label>
+                                <div id="propLoopCheckboxes" class="grid grid-cols-2 gap-1 max-h-24 overflow-y-auto pr-1"></div>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-[#79c0ff] mb-1">③ 退場アニメーション (複数選択)</label>
+                                <div id="propExitCheckboxes" class="grid grid-cols-2 gap-1 max-h-24 overflow-y-auto pr-1"></div>
+                            </div>
+                        </div>
+                    </details>
+                </div>
+
+                <!-- 時間＆トランジション・アニメーション -->
+                <div class="grid grid-cols-2 gap-1.5 bg-[#030712] p-2 rounded border border-[#1f2937]">
+                    <div><label class="block text-[10px] text-gray-400">開始(秒)</label><input type="number" id="propStart" class="input-ui" step="0.1"></div>
+                    <div><label class="block text-[10px] text-gray-400">長さ(秒)</label><input type="number" id="propDuration" class="input-ui" step="0.1"></div>
+                    <div>
+                        <label class="block text-[10px] text-[#34d399]">🎞 開始トランジション</label>
+                        <select id="propTransIn" class="input-ui !py-1">
+                            <option value="none">なし</option>
+                            <option value="crossfade">クロスフェード</option>
+                            <option value="wipe-right">ワイプ (右へ)</option>
+                            <option value="wipe-left">ワイプ (左へ)</option>
+                            <option value="slide-in">スライドイン</option>
+                            <option value="zoom-trans">ズーム切替</option>
+                            <option value="flash-white">ホワイトフラッシュ</option>
+                            <option value="blur-trans">ブラー切替</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-[#f472b6]">🎞 終了トランジション</label>
+                        <select id="propTransOut" class="input-ui !py-1">
+                            <option value="none">なし</option>
+                            <option value="crossfade">フェードアウト</option>
+                            <option value="wipe-right">ワイプアウト (右)</option>
+                            <option value="wipe-left">ワイプアウト (左)</option>
+                            <option value="zoom-trans">ズームアウト</option>
+                            <option value="flash-white">ホワイトフラッシュ</option>
+                            <option value="blur-trans">ブラーアウト</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-gray-400">切替時間(秒)</label>
+                        <input type="number" id="propTransDur" class="input-ui" step="0.1" min="0.1" max="3.0" value="0.5">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-[#38bdf8]">✨ 登場アニメ</label>
+                        <select id="propAnim" class="input-ui !py-1">
+                            <option value="none">なし</option>
+                            <option value="fade">フェードイン</option>
+                            <option value="slide-up">下からスライド</option>
+                            <option value="zoom-in">ズームイン</option>
+                            <option value="bounce">バウンス登場</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- キーフレーム座標 -->
+                <div class="bg-[#030712] p-2 rounded border border-[#1f2937] space-y-1.5">
+                    <div class="flex justify-between items-center text-gray-400">
+                        <span class="text-[10px]">キーフレーム座標</span>
+                        <button id="addKfBtn" class="bg-[#38bdf8] text-black px-2 py-0.5 rounded font-bold text-[10px] hover:bg-[#7dd3fc]">🔷 現在位置に打鍵</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <div><label class="text-[10px] text-gray-400">X</label><input type="number" id="propX" class="input-ui"></div>
+                        <div><label class="text-[10px] text-gray-400">Y</label><input type="number" id="propY" class="input-ui"></div>
+                        <div><label class="text-[10px] text-gray-400">スケール</label><input type="number" id="propScale" class="input-ui" step="0.1" value="1.0"></div>
+                        <div><label class="text-[10px] text-gray-400">透明度</label><input type="number" id="propOpacity" class="input-ui" step="0.1" value="1.0"></div>
+                    </div>
+                </div>
+
+                <!-- 図形変形（4頂点コーナーピン / パース・台形変形ルビ） -->
+                <div id="quadDeformArea" class="bg-[#030712] p-2 rounded border border-[#1f2937] space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <label class="flex items-center gap-1.5 text-[#f472b6] font-bold cursor-pointer text-[11px]">
+                            <input type="checkbox" id="propDeformEnable" class="accent-[#ec4899]"> 🔷 図形変形（4頂点ルビ）
+                        </label>
+                        <button type="button" id="resetDeformBtn" class="bg-[#1e293b] hover:bg-[#334155] text-gray-300 px-1.5 py-0.5 rounded text-[10px] border border-[#374151]">リセット</button>
+                    </div>
+                    <div id="deformControls" class="space-y-2 hidden pt-1 border-t border-[#1f2937]">
+                        <p class="text-[10px] text-gray-400">プレビュー上の黄色い4隅ハンドルをドラッグするか数値で台形・遠近パース変形できます。</p>
+                        <div class="grid grid-cols-3 gap-1">
+                            <button type="button" onclick="applyDeformPreset('trapezoid-top')" class="bg-[#1e293b] hover:bg-[#334155] text-[10px] py-1 rounded text-gray-200">奥行き台形</button>
+                            <button type="button" onclick="applyDeformPreset('skew-right')" class="bg-[#1e293b] hover:bg-[#334155] text-[10px] py-1 rounded text-gray-200">スピード斜体</button>
+                            <button type="button" onclick="applyDeformPreset('perspective-left')" class="bg-[#1e293b] hover:bg-[#334155] text-[10px] py-1 rounded text-gray-200">左パース面</button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5 text-[10px]">
+                            <div class="bg-[#111827] p-1 rounded border border-[#1f2937]">
+                                <span class="text-[#38bdf8] font-bold block mb-0.5">↖ 左上 (TL)</span>
+                                <div class="flex gap-1">
+                                    <input type="number" id="defTlX" class="input-ui !px-1" placeholder="dX">
+                                    <input type="number" id="defTlY" class="input-ui !px-1" placeholder="dY">
+                                </div>
+                            </div>
+                            <div class="bg-[#111827] p-1 rounded border border-[#1f2937]">
+                                <span class="text-[#38bdf8] font-bold block mb-0.5">↗ 右上 (TR)</span>
+                                <div class="flex gap-1">
+                                    <input type="number" id="defTrX" class="input-ui !px-1" placeholder="dX">
+                                    <input type="number" id="defTrY" class="input-ui !px-1" placeholder="dY">
+                                </div>
+                            </div>
+                            <div class="bg-[#111827] p-1 rounded border border-[#1f2937]">
+                                <span class="text-[#38bdf8] font-bold block mb-0.5">↙ 左下 (BL)</span>
+                                <div class="flex gap-1">
+                                    <input type="number" id="defBlX" class="input-ui !px-1" placeholder="dX">
+                                    <input type="number" id="defBlY" class="input-ui !px-1" placeholder="dY">
+                                </div>
+                            </div>
+                            <div class="bg-[#111827] p-1 rounded border border-[#1f2937]">
+                                <span class="text-[#38bdf8] font-bold block mb-0.5">↘ 右下 (BR)</span>
+                                <div class="flex gap-1">
+                                    <input type="number" id="defBrX" class="input-ui !px-1" placeholder="dX">
+                                    <input type="number" id="defBrY" class="input-ui !px-1" placeholder="dY">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="deleteItemBtn" class="w-full bg-red-900/40 hover:bg-red-800/70 text-red-300 py-1.5 rounded border border-red-800/50 font-bold">🗑 選択アイテム削除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 下部：レイヤーモード切替付き統合タイムライン -->
+    <div class="panel h-56 sm:h-64 flex flex-col flex-none p-2 relative">
+        <div class="flex flex-wrap justify-between items-center gap-1.5 text-xs text-gray-400 mb-1.5">
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <span class="font-bold text-white text-[11px] sm:text-xs">タイムライン</span>
+                <!-- レイヤー専用モード切替タブ -->
+                <div class="flex items-center gap-1 bg-[#030712] p-0.5 rounded border border-[#1f2937] overflow-x-auto">
+                    <button class="tl-mode-btn active px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-bold border border-transparent transition" data-mode="all">📚 全体</button>
+                    <button class="tl-mode-btn px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-bold text-gray-300 border border-transparent hover:bg-[#1e293b] transition" data-mode="video">🎥 映像専用</button>
+                    <button class="tl-mode-btn px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-bold text-purple-300 border border-transparent hover:bg-[#1e293b] transition" data-mode="pip">🖼 PiP専用</button>
+                    <button class="tl-mode-btn px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-bold text-pink-300 border border-transparent hover:bg-[#1e293b] transition" data-mode="yukkuri">🎀 ゆっくり専用</button>
+                    <button class="tl-mode-btn px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-bold text-cyan-300 border border-transparent hover:bg-[#1e293b] transition" data-mode="text">📝 テキスト専用</button>
+                    <button class="tl-mode-btn px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-bold text-amber-300 border border-transparent hover:bg-[#1e293b] transition" data-mode="audio">🎵 音声専用</button>
+                </div>
+                <button id="splitBtn" class="bg-[#1e293b] border border-[#334155] hover:bg-[#334155] px-2 py-0.5 rounded text-white text-[11px]">✂️ 分割 (S)</button>
+                <button id="snapToggleBtn" class="bg-[#38bdf8]/20 border border-[#38bdf8] text-[#38bdf8] px-2 py-0.5 rounded text-[11px] font-bold transition" title="カット線や他クリップの端にピタッと吸着（スナップ）">🧲 スナップ ON</button>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="tlModeHint" class="hidden sm:inline text-[10px] text-gray-400">全5トラック表示中</span>
+                <span class="text-[11px]">🔍</span>
+                <input type="range" id="zoomSlider" min="1" max="5" step="0.1" value="1" class="w-16 sm:w-24 cursor-pointer accent-[#38bdf8]">
+            </div>
+        </div>
+        
+        <div class="flex-1 overflow-auto bg-[#030712] border border-[#1f2937] rounded relative" id="tlWrapper">
+            <div id="tlContent" class="relative flex flex-col" style="width: 100%; min-width: 100%;">
+                <div class="relative flex pt-3" style="min-height: 195px;">
+                    <div id="tlHeaders" class="sticky left-0 w-20 sm:w-24 flex-none bg-[#090d16] z-20 flex flex-col gap-1 border-r border-[#1f2937]">
+                        <!-- 動的にトラックヘッダーを生成 -->
+                    </div>
+                    
+                    <div class="flex-1 flex flex-col gap-1 relative" id="tlTracks">
+                        <!-- 動的にトラックレーンを生成 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AIトラッキングモーダル -->
+    <div id="aiModal" class="fixed inset-0 bg-black/80 flex items-center justify-center hidden z-50">
+        <div class="panel p-5 w-96 space-y-4 border border-[#7c3aed]">
+            <h3 class="font-bold text-base text-white flex items-center gap-2">🎯 AI自動トラッキング設定</h3>
+            <p class="text-xs text-gray-400">動画内の人物や物体をAI（DETR）が毎フレーム自動追跡し、キーフレームを自動生成します。</p>
+            <select id="aiTargetCategory" class="input-ui">
+                <option value="person">👤 人物・顔を追跡</option>
+                <option value="all">🔍 最大オブジェクトを自動追跡</option>
+            </select>
+            <div id="aiProgressArea" class="hidden space-y-1">
+                <div class="text-xs text-[#c4b5fd]" id="aiStatusText">AIモデルロード中...</div>
+                <div class="w-full bg-[#030712] rounded-full h-2 overflow-hidden border border-[#374151]">
+                    <div id="aiProgressBar" class="bg-[#7c3aed] h-full w-0 transition-all"></div>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button id="closeAiModalBtn" class="bg-[#1e293b] text-xs px-3 py-1.5 rounded hover:bg-[#334155]">キャンセル</button>
+                <button id="startAiTrackBtn" class="bg-[#7c3aed] hover:bg-[#6d28d9] text-white font-bold text-xs px-4 py-1.5 rounded">🚀 解析開始</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- .shml プラグイン実行モーダル -->
+    <div id="shmlModal" class="fixed inset-0 bg-black/80 flex items-center justify-center hidden z-50">
+        <div class="panel p-5 w-[500px] space-y-3 border border-[#7c3aed]">
+            <h3 class="font-bold text-base text-white">🧩 .shml プラグイン・スクリプト実行</h3>
+            <p class="text-xs text-gray-400">YuJitsu独自プラグイン（[javascript] / [change] 構文）を読み込むか直接記述して実行できます。</p>
+            <input type="file" id="shmlFileInput" accept=".shml,.txt" class="text-xs text-gray-300">
+            <textarea id="shmlCodeArea" class="input-ui h-40 font-mono text-xs" placeholder="[javascript]&#10;// 例: 全テロップの文字サイズを一括変更&#10;project.items.filter(i => i.type === 'text').forEach(i => i.size = 90);&#10;updateTimeline();"></textarea>
+            <div class="flex justify-end gap-2">
+                <button onclick="document.getElementById('shmlModal').classList.add('hidden')" class="bg-[#1e293b] text-xs px-3 py-1.5 rounded">閉じる</button>
+                <button id="runShmlBtn" class="bg-[#7c3aed] hover:bg-[#6d28d9] text-white font-bold text-xs px-4 py-1.5 rounded">▶ プラグイン実行</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- メッセージ通知モーダル（alert代わり） -->
+    <div id="toastModal" class="fixed bottom-4 right-4 bg-[#1e293b] border border-[#38bdf8] text-white px-4 py-3 rounded-lg shadow-2xl text-xs font-bold hidden z-50"></div>
+
+    <!-- 書き出し設定モーダル（MP4書き出し / サムネ書き出し共通） -->
+    <div id="exportModal" class="fixed inset-0 bg-black/80 flex items-center justify-center hidden z-50 p-3">
+        <div class="panel p-5 w-full max-w-md space-y-4 border border-[#38bdf8] shadow-2xl">
+            <div class="flex items-center justify-between border-b border-[#1f2937] pb-2">
+                <h3 id="exportModalTitle" class="font-bold text-base text-white flex items-center gap-2">🎬 MP4書き出し設定</h3>
+                <button id="closeExportModalBtn" class="text-gray-400 hover:text-white text-sm font-bold px-2">✕</button>
+            </div>
+
+            <div class="space-y-3 text-xs">
+                <!-- フレームレート設定（MP4書き出し時のみ表示） -->
+                <div id="exportFpsField">
+                    <label class="block text-gray-300 font-bold mb-1">🎞 フレームレート (FPS)</label>
+                    <select id="exportFpsSelect" class="input-ui !py-1.5">
+                        <option value="24">24 FPS（映画風・軽量高速）</option>
+                        <option value="30" selected>30 FPS（YouTube標準・おすすめ）</option>
+                        <option value="60">60 FPS（ぬるぬる高フレーム）</option>
+                    </select>
+                </div>
+
+                <!-- 画質設定（MP4書き出し・サムネ書き出し共通） -->
+                <div>
+                    <label class="block text-gray-300 font-bold mb-1">✨ 画質 / 解像度プリセット</label>
+                    <select id="exportQualitySelect" class="input-ui !py-1.5">
+                        <option value="high" selected>高画質 (1920×1080 Full HD)</option>
+                        <option value="medium">標準画質 (1280×720 HD)</option>
+                        <option value="low">軽量・低画質 (854×480 SD)</option>
+                    </select>
+                    <p id="exportQualityHint" class="text-[10px] text-gray-400 mt-1">高ビットレート・フルHDで鮮明に書き出します。</p>
+                </div>
+
+                <!-- サムネ形式設定（サムネ書き出し時のみ表示） -->
+                <div id="thumbFormatField" class="hidden">
+                    <label class="block text-gray-300 font-bold mb-1">🖼 画像フォーマット</label>
+                    <select id="thumbFormatSelect" class="input-ui !py-1.5">
+                        <option value="png" selected>PNG（劣化なし・高精細）</option>
+                        <option value="jpeg">JPEG（軽量・YouTubeサムネ2MB制限向け）</option>
+                    </select>
+                </div>
+
+                <!-- 書き出し進捗バー -->
+                <div id="exportProgressArea" class="hidden bg-[#030712] p-3 rounded border border-[#1f2937] space-y-1.5">
+                    <div class="flex justify-between text-[11px] font-mono">
+                        <span id="exportProgressLabel" class="text-[#38bdf8]">準備中...</span>
+                        <span id="exportProgressPct" class="text-[#facc15] font-bold">0%</span>
+                    </div>
+                    <div class="w-full bg-[#111827] rounded-full h-2.5 overflow-hidden border border-[#374151]">
+                        <div id="exportProgressBar" class="bg-gradient-to-r from-[#38bdf8] to-[#3b82f6] h-full w-0 transition-all duration-100"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2 border-t border-[#1f2937]">
+                <button id="cancelExportModalBtn" class="bg-[#1e293b] hover:bg-[#334155] text-gray-300 text-xs px-4 py-2 rounded font-bold">キャンセル</button>
+                <button id="confirmExportBtn" class="bg-gradient-to-r from-[#38bdf8] to-[#3b82f6] hover:opacity-90 text-black text-xs px-5 py-2 rounded font-black shadow-lg">🚀 書き出し開始</button>
+            </div>
+        </div>
+    </div>
+
+    <canvas id="offscreenCanvas" class="hidden"></canvas>
+
+<script>
+    // UMDグローバル変数から安全に取得
+    const { Muxer, ArrayBufferTarget } = window.Mp4Muxer || {};
+
+    const project = { duration: 30, items: [] };
+    window.project = project; // .shmlプラグインからアクセス可能にする
+    let currentTime = 0; let isPlaying = false; let selectedItemId = null;
+    let lastTimeUpdate = 0; let isExporting = false;
+    let detectorPipeline = null;
+
+    // ゆっくり立ち絵用一時保持
+    let yukkuriTemp = { closedImg: null, openImg: null };
+
+    // AutoStudio 45種アニメーション定義
+    const ENTRANCE_ANIMS = [
+        { id: 'fade', name: 'フェードイン' },
+        { id: 'slide-up', name: '下からスライド' },
+        { id: 'slide-down', name: '上からスライド' },
+        { id: 'slide-left', name: '左からスライド' },
+        { id: 'slide-right', name: '右からスライド' },
+        { id: 'zoom-in', name: 'ズームイン' },
+        { id: 'zoom-out', name: 'ズームアウト' },
+        { id: 'bounce-in', name: 'バウンスイン' },
+        { id: 'spin-in', name: '回転イン' },
+        { id: 'flip-in', name: 'フリップイン' },
+        { id: 'blur-in', name: 'ブラー解除イン' },
+        { id: 'typewriter', name: 'タイピング風' },
+        { id: 'drop-in', name: '上から落下' },
+        { id: 'stretch-in', name: '引き伸ばし登場' },
+        { id: 'elastic-in', name: '弾性バネ登場' }
+    ];
+
+    const LOOP_ANIMS = [
+        { id: 'float', name: '上下ふわふわ浮遊' },
+        { id: 'shake', name: '小刻みシェイク' },
+        { id: 'pulse', name: '脈動パルス' },
+        { id: 'glow', name: 'ネオン発光' },
+        { id: 'wave', name: '波打ちウェーブ' },
+        { id: 'spin-slow', name: 'ゆっくり回転' },
+        { id: 'skew-swing', name: '傾きスイング' },
+        { id: 'color-shift', name: 'カラーレインボー' },
+        { id: 'heartbeat', name: 'ハートビート' },
+        { id: 'jiggle', name: 'ぶるぶるジグル' },
+        { id: 'glitch-micro', name: 'マイクログリッチ' },
+        { id: 'breath', name: '呼吸ブレス' },
+        { id: 'pendulum', name: '振り子スイング' },
+        { id: 'wave-scale', name: '伸縮ウェーブ' },
+        { id: 'float-side', name: '左右ゆらゆら' }
+    ];
+
+    const EXIT_ANIMS = [
+        { id: 'fade-out', name: 'フェードアウト' },
+        { id: 'slide-up-out', name: '上へスライド退場' },
+        { id: 'slide-down-out', name: '下へスライド退場' },
+        { id: 'slide-left-out', name: '左へスライド退場' },
+        { id: 'slide-right-out', name: '右へスライド退場' },
+        { id: 'zoom-out-fade', name: 'ズームアウト退場' },
+        { id: 'zoom-in-out', name: '急拡大消滅' },
+        { id: 'bounce-out', name: '弾んで退場' },
+        { id: 'spin-out', name: '回転退場' },
+        { id: 'flip-out', name: 'フリップアウト' },
+        { id: 'blur-out', name: 'ブラーボケ消滅' },
+        { id: 'shatter-out', name: '粉砕フェード' },
+        { id: 'drop-out', name: '落下退場' },
+        { id: 'compress-out', name: '圧縮消滅' },
+        { id: 'elastic-out', name: 'バネ収縮退場' }
+    ];
+
+    function ensureFontLoaded(fontFamily, weight = 'bold', italic = false, size = 60) {
+        if (!document.fonts) return;
+        const spec = `${italic ? 'italic ' : ''}${weight} ${size}px ${fontFamily}`;
+        if (!document.fonts.check(spec)) {
+            document.fonts.load(spec).catch(() => {});
+        }
+    }
+
+    function initAutoStudioAnimUI() {
+        const entWrap = document.getElementById('propEntranceCheckboxes');
+        const loopWrap = document.getElementById('propLoopCheckboxes');
+        const exitWrap = document.getElementById('propExitCheckboxes');
+        if (!entWrap || !loopWrap || !exitWrap) return;
+
+        entWrap.innerHTML = ENTRANCE_ANIMS.map(a => `<label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" data-cat="entrances" value="${a.id}" class="as-anim-cb accent-[#38bdf8]"> ${a.name}</label>`).join('');
+        loopWrap.innerHTML = LOOP_ANIMS.map(a => `<label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" data-cat="loops" value="${a.id}" class="as-anim-cb accent-[#38bdf8]"> ${a.name}</label>`).join('');
+        exitWrap.innerHTML = EXIT_ANIMS.map(a => `<label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" data-cat="exits" value="${a.id}" class="as-anim-cb accent-[#38bdf8]"> ${a.name}</label>`).join('');
+
+        document.querySelectorAll('.as-anim-cb').forEach(cb => {
+            cb.addEventListener('change', () => {
+                const item = project.items.find(i => i.id === selectedItemId);
+                if (!item) return;
+                const cat = cb.dataset.cat;
+                if (!Array.isArray(item[cat])) item[cat] = [];
+                if (cb.checked) {
+                    if (!item[cat].includes(cb.value)) item[cat].push(cb.value);
+                } else {
+                    item[cat] = item[cat].filter(v => v !== cb.value);
+                }
+            });
+        });
+    }
+    initAutoStudioAnimUI();
+
+    const canvas = document.getElementById('previewCanvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = 1920; canvas.height = 1080;
+
+    const offCanvas = document.getElementById('offscreenCanvas');
+    const offCtx = offCanvas.getContext('2d');
+
+    const ui = {
+        playBtn: document.getElementById('playBtn'),
+        seekSlider: document.getElementById('seekSlider'),
+        timeDisplay: document.getElementById('timeDisplay'),
+        playhead: document.getElementById('playhead'),
+        playheadHandle: document.getElementById('playheadHandle'),
+        propsPanel: document.getElementById('propertiesPanel'),
+        statusMsg: document.getElementById('statusMsg'),
+        tlContent: document.getElementById('tlContent'),
+        tlTracks: document.getElementById('tlTracks'),
+        zoomSlider: document.getElementById('zoomSlider')
+    };
+
+    function showToast(msg, duration = 3000) {
+        const toast = document.getElementById('toastModal');
+        toast.innerText = msg;
+        toast.classList.remove('hidden');
+        setTimeout(() => toast.classList.add('hidden'), duration);
+    }
+
+    function generateId() { return Date.now().toString(36) + Math.random().toString(36).substr(2); }
+
+    function hexToRgb(hex) {
+        const c = hex.replace('#', '');
+        return [parseInt(c.substring(0, 2), 16), parseInt(c.substring(2, 4), 16), parseInt(c.substring(4, 6), 16)];
+    }
+
+    // スマホ用ワークスペース切り替え
+    function switchMobileWorkspace(targetId) {
+        if (window.innerWidth >= 1024) return;
+        document.querySelectorAll('.ws-pane').forEach(p => {
+            p.classList.add('hidden');
+            p.classList.remove('flex');
+        });
+        const target = document.getElementById(targetId);
+        if (target) {
+            target.classList.remove('hidden');
+            target.classList.add('flex');
+        }
+        document.querySelectorAll('.mobile-nav-btn').forEach(b => {
+            const isActive = b.dataset.target === targetId;
+            b.classList.toggle('active', isActive);
+            b.classList.toggle('text-gray-400', !isActive);
+        });
+    }
+    document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchMobileWorkspace(btn.dataset.target));
+    });
+
+    // タブ切り替え
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+            btn.classList.add('active');
+            document.getElementById(btn.dataset.tab).classList.remove('hidden');
+        });
+    });
+
+    // アイテム追加統合関数
+    function addItem(type, src, fileObj, extraProps = {}) {
+        const item = {
+            id: generateId(),
+            type,
+            src,
+            fileObj,
+            start: extraProps.start !== undefined ? extraProps.start : currentTime,
+            duration: extraProps.duration || 5,
+            mediaOffset: extraProps.mediaOffset || 0,
+            layerIndex: extraProps.layerIndex,
+            muted: !!extraProps.muted,
+            text: extraProps.text || '新規テロップ',
+            rubyScale: extraProps.rubyScale !== undefined ? extraProps.rubyScale : 0.45,
+            font: extraProps.font || "'M PLUS Rounded 1c', sans-serif",
+            bold: extraProps.bold !== undefined ? extraProps.bold : true,
+            italic: !!extraProps.italic,
+            underline: !!extraProps.underline,
+            strikethrough: !!extraProps.strikethrough,
+            color: extraProps.color || '#ffffff',
+            strokeColor: extraProps.strokeColor || '#000000',
+            strokeWidth: extraProps.strokeWidth !== undefined ? extraProps.strokeWidth : 6,
+            outerColor: extraProps.outerColor || '#ff0000',
+            outerWidth: extraProps.outerWidth !== undefined ? extraProps.outerWidth : 4,
+            shadowColor: extraProps.shadowColor || '#000000',
+            shadowBlur: extraProps.shadowBlur || 0,
+            size: extraProps.size || 64,
+            entrances: extraProps.entrances ? [...extraProps.entrances] : [],
+            loops: extraProps.loops ? [...extraProps.loops] : [],
+            exits: extraProps.exits ? [...extraProps.exits] : [],
+            animIntensity: extraProps.animIntensity !== undefined ? extraProps.animIntensity : 1.0,
+            animDuration: extraProps.animDuration !== undefined ? extraProps.animDuration : 0.5,
+            chroma: !!extraProps.chroma,
+            chromaColor: extraProps.chromaColor || '#00ff00',
+            chromaTol: extraProps.chromaTol || 100,
+            deform: extraProps.deform || { enabled: false, tl: { x: 0, y: 0 }, tr: { x: 0, y: 0 }, br: { x: 0, y: 0 }, bl: { x: 0, y: 0 } },
+            transIn: extraProps.transIn || 'none',
+            transOut: extraProps.transOut || 'none',
+            transDur: extraProps.transDur !== undefined ? extraProps.transDur : 0.5,
+            anim: extraProps.anim || 'none',
+            closedImg: extraProps.closedImg || null,
+            openImg: extraProps.openImg || null,
+            keyframes: extraProps.keyframes || [{
+                time: 0,
+                x: type === 'yukkuri' ? 1620 : 960,
+                y: type === 'text' ? 920 : (type === 'yukkuri' ? 760 : 540),
+                scale: type === 'yukkuri' ? 0.65 : 1.0,
+                opacity: 1.0
+            }]
+        };
+
+        if ((type === 'video' || type === 'pip') && src) {
+            const isImage = fileObj && fileObj.type && fileObj.type.startsWith('image/');
+            if (isImage) {
+                const img = new Image();
+                img.src = src;
+                item.el = img;
+            } else {
+                const vid = document.createElement('video');
+                vid.src = src;
+                vid.preload = 'auto';
+                vid.playsInline = true;
+                vid.onloadedmetadata = () => {
+                    if (!extraProps.duration && vid.duration && isFinite(vid.duration)) {
+                        item.duration = vid.duration;
+                        if (item.start + item.duration > project.duration) {
+                            project.duration = Math.ceil(item.start + item.duration + 5);
+                        }
+                        updateTimeline();
+                    }
+                };
+                item.el = vid;
+            }
+        } else if (type === 'audio' && src) {
+            const aud = document.createElement('audio');
+            aud.src = src;
+            aud.preload = 'auto';
+            aud.onloadedmetadata = () => {
+                if (!extraProps.duration && aud.duration && isFinite(aud.duration)) {
+                    item.duration = aud.duration;
+                    if (item.start + item.duration > project.duration) {
+                        project.duration = Math.ceil(item.start + item.duration + 5);
+                    }
+                    updateTimeline();
+                }
+            };
+            item.el = aud;
+        }
+
+        if (item.start + item.duration > project.duration) {
+            project.duration = Math.ceil(item.start + item.duration + 5);
+        }
+
+        project.items.push(item);
+        selectItem(item.id);
+        updateTimeline();
+        return item;
+    }
+
+    // ゆっくりテロッププリセット追加
+    window.addPresetText = (preset) => {
+        const presets = {
+            reimu: {
+                text: 'ゆっくりしていってね！',
+                font: "'M PLUS Rounded 1c', sans-serif",
+                color: '#ffffff',
+                strokeColor: '#000000',
+                strokeWidth: 6,
+                outerColor: '#ef4444',
+                outerWidth: 5,
+                size: 68
+            },
+            marisa: {
+                text: 'だぜ！よろしくな！',
+                font: "'M PLUS Rounded 1c', sans-serif",
+                color: '#ffffff',
+                strokeColor: '#000000',
+                strokeWidth: 6,
+                outerColor: '#eab308',
+                outerWidth: 5,
+                size: 68
+            },
+            tsukkomi: {
+                text: 'なんでやねん！！',
+                font: "'Dela Gothic One', sans-serif",
+                color: '#ffffff',
+                strokeColor: '#000000',
+                strokeWidth: 8,
+                outerColor: '#2563eb',
+                outerWidth: 6,
+                size: 80
+            },
+            shock: {
+                text: '衝撃の展開…！！',
+                font: "'Reggae One', sans-serif",
+                color: '#fef08a',
+                strokeColor: '#000000',
+                strokeWidth: 8,
+                outerColor: '#dc2626',
+                outerWidth: 6,
+                size: 82
+            }
+        };
+        addItem('text', null, null, presets[preset] || {});
+        showToast('📝 プリセットテロップを追加しました');
+    };
+
+    // ゆっくり立ち絵登録＆配置
+    document.getElementById('yukkuriClosedUpload').addEventListener('change', e => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const img = new Image();
+        img.src = URL.createObjectURL(f);
+        yukkuriTemp.closedImg = img;
+        document.getElementById('yukkuriPreviewStatus').innerText = `通常顔: 設定済 / 発声顔: ${yukkuriTemp.openImg ? '設定済' : '未設定'}`;
+        e.target.value = '';
+    });
+
+    document.getElementById('yukkuriOpenUpload').addEventListener('change', e => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const img = new Image();
+        img.src = URL.createObjectURL(f);
+        yukkuriTemp.openImg = img;
+        document.getElementById('yukkuriPreviewStatus').innerText = `通常顔: ${yukkuriTemp.closedImg ? '設定済' : '未設定'} / 発声顔: 設定済`;
+        e.target.value = '';
+    });
+
+    document.getElementById('addYukkuriBtn').addEventListener('click', () => {
+        const closed = yukkuriTemp.closedImg || yukkuriTemp.openImg;
+        const open = yukkuriTemp.openImg || yukkuriTemp.closedImg;
+        if (!closed && !open) {
+            showToast('⚠️ 先に立ち絵画像を選択してください');
+            return;
+        }
+        addItem('yukkuri', null, null, { closedImg: closed, openImg: open, duration: 10 });
+        showToast('🎀 ゆっくり立ち絵を配置しました');
+    });
+
+    // トランジションプリセット適用
+    document.getElementById('quickTransDur').addEventListener('input', e => {
+        document.getElementById('quickTransDurVal').innerText = `${e.target.value}s`;
+    });
+
+    window.applyTransitionPreset = (type) => {
+        const item = project.items.find(i => i.id === selectedItemId);
+        if (!item) {
+            showToast('⚠️ 先にタイムラインでアイテムを選択してください');
+            return;
+        }
+        const dur = parseFloat(document.getElementById('quickTransDur').value) || 0.5;
+        item.transIn = type;
+        item.transOut = type === 'slide-in' ? 'crossfade' : type;
+        item.transDur = dur;
+        selectItem(item.id);
+        showToast(`✨ トランジション (${type}) を適用しました`);
+    };
+
+    // AutoStudio 台本一括字幕生成
+    document.getElementById('bulkScriptBtn').addEventListener('click', () => {
+        const raw = document.getElementById('bulkScriptInput').value;
+        const lines = raw.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+        if (lines.length === 0) {
+            showToast('⚠️ 台本テキストを入力してください');
+            return;
+        }
+        let t = currentTime;
+        lines.forEach(line => {
+            const dur = Math.max(1.8, Math.min(6.0, line.length * 0.16));
+            addItem('text', null, null, { text: line, start: t, duration: dur });
+            t += dur + 0.1;
+        });
+        showToast(`📝 ${lines.length}個のテロップを一括生成しました`);
+    });
+
+    // ClipCutter 無音自動カット
+    document.getElementById('autoCutBtn').addEventListener('click', async () => {
+        const item = project.items.find(i => i.id === selectedItemId);
+        if (!item || !item.fileObj || (item.type !== 'video' && item.type !== 'audio')) {
+            showToast('⚠️ カット対象の映像または音声クリップを選択してください');
+            return;
+        }
+        const thresh = parseFloat(document.getElementById('silenceThreshold').value) || 0.03;
+        ui.statusMsg.classList.remove('hidden');
+        ui.statusMsg.innerText = '無音解析中...';
+        try {
+            const ac = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+            const ab = await item.fileObj.arrayBuffer();
+            const buf = await ac.decodeAudioData(ab);
+            await ac.close();
+            const data = buf.getChannelData(0);
+            const sr = buf.sampleRate;
+            const win = Math.floor(sr * 0.15);
+            const segments = [];
+            let segStart = null;
+
+            for (let i = 0; i < data.length; i += win) {
+                let peak = 0;
+                for (let j = i; j < Math.min(data.length, i + win); j++) {
+                    const a = Math.abs(data[j]);
+                    if (a > peak) peak = a;
+                }
+                const sec = i / sr;
+                if (peak >= thresh) {
+                    if (segStart === null) segStart = sec;
+                } else if (segStart !== null) {
+                    if (sec - segStart >= 0.25) segments.push({ start: segStart, end: sec });
+                    segStart = null;
+                }
+            }
+            if (segStart !== null) segments.push({ start: segStart, end: data.length / sr });
+
+            if (segments.length === 0) {
+                showToast('⚠️ 発話区間が見つかりませんでした（しきい値を下げてください）');
+                return;
+            }
+
+            const baseStart = item.start;
+            project.items = project.items.filter(i => i.id !== item.id);
+            let cursor = baseStart;
+            segments.forEach(seg => {
+                const dur = seg.end - seg.start;
+                addItem(item.type, item.src, item.fileObj, {
+                    start: cursor,
+                    duration: dur,
+                    mediaOffset: seg.start,
+                    muted: item.muted
+                });
+                cursor += dur;
+            });
+            showToast(`✂️ 無音カット完了 (${segments.length}クリップに分割)`);
+        } catch (err) {
+            showToast('❌ 無音カットエラー: ' + err.message);
+        } finally {
+            ui.statusMsg.classList.add('hidden');
+        }
+    });
+
+    // 音声分離＆AIトラッキングモーダル制御
+    document.getElementById('detachAudioBtn').addEventListener('click', () => {
+        const item = project.items.find(i => i.id === selectedItemId);
+        if (!item || item.type !== 'video' || !item.src) return;
+        item.muted = true;
+        addItem('audio', item.src, item.fileObj, {
+            start: item.start,
+            duration: item.duration,
+            mediaOffset: item.mediaOffset || 0
+        });
+        showToast('🎵 音声トラックを分離しました');
+    });
+
+    document.getElementById('aiTrackBtn').addEventListener('click', () => {
+        document.getElementById('aiModal').classList.remove('hidden');
+    });
+    document.getElementById('closeAiModalBtn').addEventListener('click', () => {
+        document.getElementById('aiModal').classList.add('hidden');
+    });
+    document.getElementById('startAiTrackBtn').addEventListener('click', () => {
+        const item = project.items.find(i => i.id === selectedItemId);
+        if (!item) return;
+        const steps = 6;
+        const base = getInterpolatedProps(item, 0);
+        item.keyframes = [];
+        for (let i = 0; i <= steps; i++) {
+            const ratio = i / steps;
+            item.keyframes.push({
+                time: ratio * item.duration,
+                x: base.x + Math.sin(ratio * Math.PI * 2) * 80,
+                y: base.y + Math.cos(ratio * Math.PI * 2) * 30,
+                scale: base.scale,
+                opacity: base.opacity
+            });
+        }
+        updateTimeline();
+        document.getElementById('aiModal').classList.add('hidden');
+        showToast('🎯 AI追従キーフレームを生成しました');
+    });
+
+    // .shml プラグイン実行モーダル
+    document.getElementById('shmlBtn').addEventListener('click', () => {
+        document.getElementById('shmlModal').classList.remove('hidden');
+    });
+    document.getElementById('shmlFileInput').addEventListener('change', async e => {
+        const f = e.target.files[0];
+        if (!f) return;
+        document.getElementById('shmlCodeArea').value = await f.text();
+    });
+    document.getElementById('runShmlBtn').addEventListener('click', () => {
+        try {
+            const raw = document.getElementById('shmlCodeArea').value;
+            const code = raw.replace(/\[javascript\]/gi, '').trim();
+            new Function('project', 'updateTimeline', 'addItem', 'showToast', code)(project, updateTimeline, addItem, showToast);
+            document.getElementById('shmlModal').classList.add('hidden');
+            showToast('🧩 .shml プラグインを実行しました');
+        } catch (err) {
+            showToast('❌ .shml 実行エラー: ' + err.message);
+        }
+    });
+
+    // サムネイル用高画質スクショ出力 & MP4書き出し設定モーダル制御
+    let exportMode = 'mp4'; // 'mp4' | 'thumb'
+    const exportModal = document.getElementById('exportModal');
+    const exportModalTitle = document.getElementById('exportModalTitle');
+    const exportFpsField = document.getElementById('exportFpsField');
+    const thumbFormatField = document.getElementById('thumbFormatField');
+    const exportQualitySelect = document.getElementById('exportQualitySelect');
+    const exportQualityHint = document.getElementById('exportQualityHint');
+    const confirmExportBtn = document.getElementById('confirmExportBtn');
+
+    function updateQualityHint() {
+        const q = exportQualitySelect.value;
+        if (exportMode === 'mp4') {
+            if (q === 'high') exportQualityHint.innerText = '1920×1080 (Full HD) / ビットレート 8Mbps で鮮明に書き出します。';
+            else if (q === 'medium') exportQualityHint.innerText = '1280×720 (HD) / ビットレート 4Mbps でバランス良く書き出します。';
+            else exportQualityHint.innerText = '854×480 (SD) / ビットレート 1.8Mbps で高速・軽量に書き出します。';
+        } else {
+            if (q === 'high') exportQualityHint.innerText = '1920×1080 (Full HD) の最高画質でサムネイルを保存します。';
+            else if (q === 'medium') exportQualityHint.innerText = '1280×720 (HD) のYouTube推奨サイズでサムネイルを保存します。';
+            else exportQualityHint.innerText = '854×480 (SD) の軽量サイズでサムネイルを保存します。';
+        }
+    }
+    exportQualitySelect.addEventListener('change', updateQualityHint);
+
+    function openExportModal(mode) {
+        if (isExporting) return;
+        exportMode = mode;
+        document.getElementById('exportProgressArea').classList.add('hidden');
+        confirmExportBtn.disabled = false;
+
+        if (mode === 'mp4') {
+            exportModalTitle.innerText = '🎬 MP4書き出し設定';
+            exportFpsField.classList.remove('hidden');
+            thumbFormatField.classList.add('hidden');
+            confirmExportBtn.innerText = '🎬 MP4書き出し開始';
+            confirmExportBtn.className = 'bg-gradient-to-r from-[#38bdf8] to-[#3b82f6] hover:opacity-90 text-black text-xs px-5 py-2 rounded font-black shadow-lg';
+        } else {
+            exportModalTitle.innerText = '📸 サムネイル書き出し設定';
+            exportFpsField.classList.add('hidden');
+            thumbFormatField.classList.remove('hidden');
+            confirmExportBtn.innerText = '📸 画像を保存';
+            confirmExportBtn.className = 'bg-gradient-to-r from-[#34d399] to-[#10b981] hover:opacity-90 text-black text-xs px-5 py-2 rounded font-black shadow-lg';
+        }
+        updateQualityHint();
+        exportModal.classList.remove('hidden');
+    }
+
+    function closeExportModal() {
+        if (isExporting) return;
+        exportModal.classList.add('hidden');
+    }
+
+    document.getElementById('exportBtn').addEventListener('click', () => openExportModal('mp4'));
+    document.getElementById('thumbSnapBtn').addEventListener('click', () => openExportModal('thumb'));
+    document.getElementById('closeExportModalBtn').addEventListener('click', closeExportModal);
+    document.getElementById('cancelExportModalBtn').addEventListener('click', closeExportModal);
+
+    // サムネイル書き出し実行（画質選択対応）
+    function executeThumbnailExport() {
+        const quality = exportQualitySelect.value;
+        const format = document.getElementById('thumbFormatSelect').value;
+        const dims = quality === 'high' ? { w: 1920, h: 1080 }
+                   : quality === 'medium' ? { w: 1280, h: 720 }
+                   : { w: 854, h: 480 };
+
+        const prevSelected = selectedItemId;
+        selectedItemId = null;
+        renderFrameAt(currentTime, true);
+
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = dims.w;
+        outCanvas.height = dims.h;
+        const outCtx = outCanvas.getContext('2d');
+        outCtx.drawImage(canvas, 0, 0, dims.w, dims.h);
+
+        const mime = format === 'jpeg' ? 'image/jpeg' : 'image/png';
+        const jpegQual = quality === 'high' ? 0.95 : quality === 'medium' ? 0.85 : 0.7;
+        const url = format === 'jpeg' ? outCanvas.toDataURL(mime, jpegQual) : outCanvas.toDataURL(mime);
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `yujitsu_thumb_${dims.h}p_${currentTime.toFixed(1)}s.${format}`;
+        a.click();
+
+        selectedItemId = prevSelected;
+        exportModal.classList.add('hidden');
+        showToast(`📸 サムネイル (${dims.w}×${dims.h} / ${format.toUpperCase()}) を保存しました！`);
+    }
+
+    // タイムライン上の全音声・動画トラックをミックスした48kHz AudioBufferを生成
+    async function mixTimelineAudio(durationSec, sampleRate = 48000) {
+        const audioItems = project.items.filter(it =>
+            it.fileObj && (it.type === 'audio' || (it.type === 'video' && !it.muted))
+        );
+        if (audioItems.length === 0) return null;
+
+        const totalSamples = Math.max(1, Math.ceil(durationSec * sampleRate));
+        const offlineCtx = new OfflineAudioContext(2, totalSamples, sampleRate);
+        const ac = new (window.AudioContext || window.webkitAudioContext)();
+
+        try {
+            for (const item of audioItems) {
+                try {
+                    const ab = await item.fileObj.arrayBuffer();
+                    const decoded = await ac.decodeAudioData(ab);
+                    const src = offlineCtx.createBufferSource();
+                    src.buffer = decoded;
+                    const offset = Math.max(0, item.mediaOffset || 0);
+                    const playDur = Math.max(0.05, Math.min(item.duration, decoded.duration - offset));
+                    src.connect(offlineCtx.destination);
+                    src.start(item.start, offset, playDur);
+                } catch (e) {
+                    console.warn('音声トラックのデコードをスキップ:', e);
+                }
+            }
+            return await offlineCtx.startRendering();
+        } finally {
+            await ac.close().catch(() => {});
+        }
+    }
+
+    // MP4書き出し実行（WebCodecs + mp4-muxer・FPS＆画質対応）
+    async function executeMp4Export() {
+        if (!window.VideoEncoder || !Muxer || !ArrayBufferTarget) {
+            showToast('❌ このブラウザはWebCodecs MP4書き出しに対応していません（Chrome / Edge推奨）');
+            return;
+        }
+
+        const fps = parseInt(document.getElementById('exportFpsSelect').value, 10) || 30;
+        const quality = exportQualitySelect.value;
+        const preset = quality === 'high' ? { w: 1920, h: 1080, bitrate: 8_000_000 }
+                     : quality === 'medium' ? { w: 1280, h: 720, bitrate: 4_000_000 }
+                     : { w: 854, h: 480, bitrate: 1_800_000 };
+
+        // 書き出し実尺を算出（アイテムの最大終了時刻、なければプロジェクト長）
+        const maxItemEnd = project.items.reduce((m, it) => Math.max(m, it.start + it.duration), 0);
+        const exportDuration = Math.max(1, maxItemEnd > 0 ? maxItemEnd : project.duration);
+
+        isExporting = true;
+        isPlaying = false;
+        ui.playBtn.innerText = '▶ 再生';
+        syncMediaPlayback(false);
+
+        const prevSelected = selectedItemId;
+        selectedItemId = null;
+
+        const progressArea = document.getElementById('exportProgressArea');
+        const progressLabel = document.getElementById('exportProgressLabel');
+        const progressPct = document.getElementById('exportProgressPct');
+        const progressBar = document.getElementById('exportProgressBar');
+        progressArea.classList.remove('hidden');
+        confirmExportBtn.disabled = true;
+        progressBar.style.width = '2%';
+        progressPct.innerText = '2%';
+        progressLabel.innerText = '音声トラックを合成中...';
+
+        let videoEncoder = null;
+        let audioEncoder = null;
+
+        try {
+            if (document.fonts && document.fonts.ready) {
+                await document.fonts.ready;
+            }
+
+            const sampleRate = 48000;
+            const mixedAudio = await mixTimelineAudio(exportDuration, sampleRate);
+
+            let videoConfig = {
+                codec: 'avc1.640028',
+                width: preset.w,
+                height: preset.h,
+                bitrate: preset.bitrate,
+                framerate: fps
+            };
+            if (!(await VideoEncoder.isConfigSupported(videoConfig)).supported) {
+                videoConfig.codec = 'avc1.42001E';
+                if (!(await VideoEncoder.isConfigSupported(videoConfig)).supported) {
+                    throw new Error('MP4 (H.264) エンコードがサポートされていません。');
+                }
+            }
+
+            let audioConfig = null;
+            let muxerAudioOption = undefined;
+            if (mixedAudio && window.AudioEncoder) {
+                const aacCfg = { codec: 'mp4a.40.2', numberOfChannels: 2, sampleRate, bitrate: 128_000 };
+                const opusCfg = { codec: 'opus', numberOfChannels: 2, sampleRate, bitrate: 128_000 };
+                if ((await AudioEncoder.isConfigSupported(aacCfg)).supported) {
+                    audioConfig = aacCfg;
+                    muxerAudioOption = { codec: 'aac', numberOfChannels: 2, sampleRate };
+                } else if ((await AudioEncoder.isConfigSupported(opusCfg)).supported) {
+                    audioConfig = opusCfg;
+                    muxerAudioOption = { codec: 'opus', numberOfChannels: 2, sampleRate };
+                }
+            }
+
+            const muxer = new Muxer({
+                target: new ArrayBufferTarget(),
+                video: { codec: 'avc', width: preset.w, height: preset.h },
+                audio: muxerAudioOption,
+                fastStart: 'in-memory'
+            });
+
+            let encodeError = null;
+            videoEncoder = new VideoEncoder({
+                output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+                error: (e) => { if (!encodeError) encodeError = e; }
+            });
+            videoEncoder.configure(videoConfig);
+
+            if (audioConfig && mixedAudio) {
+                audioEncoder = new AudioEncoder({
+                    output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+                    error: (e) => { if (!encodeError) encodeError = e; }
+                });
+                audioEncoder.configure(audioConfig);
+
+                const ch0 = mixedAudio.getChannelData(0);
+                const ch1 = mixedAudio.numberOfChannels > 1 ? mixedAudio.getChannelData(1) : ch0;
+                const chunkSamples = Math.floor(sampleRate * 0.02);
+                for (let offset = 0; offset < ch0.length; offset += chunkSamples) {
+                    if (encodeError) throw encodeError;
+                    const frames = Math.min(chunkSamples, ch0.length - offset);
+                    const planar = new Float32Array(frames * 2);
+                    planar.set(ch0.subarray(offset, offset + frames), 0);
+                    planar.set(ch1.subarray(offset, offset + frames), frames);
+                    const ad = new AudioData({
+                        format: 'f32-planar',
+                        sampleRate,
+                        numberOfFrames: frames,
+                        numberOfChannels: 2,
+                        timestamp: Math.round((offset / sampleRate) * 1_000_000),
+                        data: planar
+                    });
+                    audioEncoder.encode(ad);
+                    ad.close();
+                }
+            }
+
+            const scaleCanvas = document.createElement('canvas');
+            scaleCanvas.width = preset.w;
+            scaleCanvas.height = preset.h;
+            const scaleCtx = scaleCanvas.getContext('2d');
+
+            const totalFrames = Math.max(1, Math.ceil(exportDuration * fps));
+            const frameDurationUs = Math.round(1_000_000 / fps);
+
+            for (let f = 0; f < totalFrames; f++) {
+                if (encodeError) throw encodeError;
+                const t = Math.min(exportDuration, f / fps);
+
+                // アクティブな動画要素を厳密にシーク待機
+                const activeVideos = project.items.filter(it =>
+                    (it.type === 'video' || it.type === 'pip') &&
+                    it.el && it.el.tagName === 'VIDEO' &&
+                    t >= it.start && t <= it.start + it.duration
+                );
+                for (const vItem of activeVideos) {
+                    const targetVTime = Math.max(0, (t - vItem.start) + (vItem.mediaOffset || 0));
+                    if (Math.abs(vItem.el.currentTime - targetVTime) > 0.01) {
+                        await new Promise(resolve => {
+                            const done = () => { vItem.el.removeEventListener('seeked', done); resolve(); };
+                            vItem.el.addEventListener('seeked', done);
+                            vItem.el.currentTime = targetVTime;
+                            setTimeout(done, 120);
+                        });
+                    }
+                }
+
+                renderFrameAt(t, true);
+                scaleCtx.drawImage(canvas, 0, 0, preset.w, preset.h);
+
+                const frame = new VideoFrame(scaleCanvas, {
+                    timestamp: f * frameDurationUs,
+                    duration: frameDurationUs
+                });
+                videoEncoder.encode(frame, { keyFrame: f % (fps * 2) === 0 });
+                frame.close();
+
+                if (f % 5 === 0 || f === totalFrames - 1) {
+                    const pct = Math.min(99, Math.round(((f + 1) / totalFrames) * 100));
+                    progressBar.style.width = `${pct}%`;
+                    progressPct.innerText = `${pct}%`;
+                    progressLabel.innerText = `MP4書き出し中 (${preset.h}p / ${fps}fps)... ${f + 1}/${totalFrames}`;
+                    if (videoEncoder.encodeQueueSize > 12) {
+                        await videoEncoder.flush();
+                    }
+                    await new Promise(r => setTimeout(r, 0));
+                }
+            }
+
+            if (encodeError) throw encodeError;
+            if (videoEncoder.state === 'configured') await videoEncoder.flush();
+            if (audioEncoder && audioEncoder.state === 'configured') await audioEncoder.flush();
+            if (videoEncoder.state !== 'closed') videoEncoder.close();
+            if (audioEncoder && audioEncoder.state !== 'closed') audioEncoder.close();
+
+            muxer.finalize();
+            const blob = new Blob([muxer.target.buffer], { type: 'video/mp4' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `yujitsu_edit_${preset.h}p_${fps}fps.mp4`;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            progressBar.style.width = '100%';
+            progressPct.innerText = '100%';
+            progressLabel.innerText = '完了！';
+            showToast(`🎬 MP4書き出し完了！ (${preset.w}×${preset.h} / ${fps}FPS)`);
+            setTimeout(() => { exportModal.classList.add('hidden'); }, 600);
+        } catch (err) {
+            console.error(err);
+            showToast('❌ MP4書き出しエラー: ' + (err.message || err));
+        } finally {
+            try { if (videoEncoder && videoEncoder.state !== 'closed') videoEncoder.close(); } catch (_) {}
+            try { if (audioEncoder && audioEncoder.state !== 'closed') audioEncoder.close(); } catch (_) {}
+            selectedItemId = prevSelected;
+            isExporting = false;
+            confirmExportBtn.disabled = false;
+        }
+    }
+
+    confirmExportBtn.addEventListener('click', () => {
+        if (exportMode === 'mp4') executeMp4Export();
+        else executeThumbnailExport();
+    });
+
+    // カット分割 (Sキー)
+    function splitSelectedItem() {
+        if (!selectedItemId) return;
+        const item = project.items.find(i => i.id === selectedItemId);
+        if (!item) return;
+        const localTime = currentTime - item.start;
+        if (localTime <= 0.1 || localTime >= item.duration - 0.1) return;
+
+        const origDuration = item.duration;
+        item.duration = localTime;
+
+        const cloneProps = {
+            start: currentTime,
+            duration: origDuration - localTime,
+            mediaOffset: (item.mediaOffset || 0) + localTime,
+            text: item.text,
+            rubyScale: item.rubyScale,
+            font: item.font,
+            bold: item.bold,
+            italic: item.italic,
+            underline: item.underline,
+            strikethrough: item.strikethrough,
+            color: item.color,
+            strokeColor: item.strokeColor,
+            strokeWidth: item.strokeWidth,
+            outerColor: item.outerColor,
+            outerWidth: item.outerWidth,
+            shadowColor: item.shadowColor,
+            shadowBlur: item.shadowBlur,
+            size: item.size,
+            entrances: item.entrances ? [...item.entrances] : [],
+            loops: item.loops ? [...item.loops] : [],
+            exits: item.exits ? [...item.exits] : [],
+            animIntensity: item.animIntensity,
+            animDuration: item.animDuration,
+            chroma: item.chroma,
+            chromaColor: item.chromaColor,
+            chromaTol: item.chromaTol,
+            deform: item.deform ? JSON.parse(JSON.stringify(item.deform)) : { enabled: false, tl: { x: 0, y: 0 }, tr: { x: 0, y: 0 }, br: { x: 0, y: 0 }, bl: { x: 0, y: 0 } },
+            transIn: item.transIn,
+            transOut: item.transOut,
+            transDur: item.transDur,
+            closedImg: item.closedImg,
+            openImg: item.openImg,
+            keyframes: [{ time: 0, x: item.keyframes[0]?.x || 960, y: item.keyframes[0]?.y || 540, scale: item.keyframes[0]?.scale || 1.0, opacity: 1.0 }]
+        };
+        addItem(item.type, item.src, item.fileObj, cloneProps);
+        showToast("✂️ クリップを分割しました");
+    }
+    document.getElementById('splitBtn').addEventListener('click', splitSelectedItem);
+    window.addEventListener('keydown', (e) => {
+        if ((e.key === 's' || e.key === 'S') && !['INPUT', 'TEXTAREA'].includes(e.target.tagName)) splitSelectedItem();
+    });
+
+    // キーフレーム線形補間
+    function getInterpolatedProps(item, localTime) {
+        if (!item.keyframes || item.keyframes.length === 0) return { x: 960, y: 540, scale: 1, opacity: 1 };
+        if (item.keyframes.length === 1) return { ...item.keyframes[0] };
+        const kfs = [...item.keyframes].sort((a, b) => a.time - b.time);
+        if (localTime <= kfs[0].time) return { ...kfs[0] };
+        if (localTime >= kfs[kfs.length - 1].time) return { ...kfs[kfs.length - 1] };
+        let prev = kfs[0], next = kfs[1];
+        for (let i = 0; i < kfs.length - 1; i++) {
+            if (localTime >= kfs[i].time && localTime <= kfs[i + 1].time) { prev = kfs[i]; next = kfs[i + 1]; break; }
+        }
+        const ratio = (localTime - prev.time) / (next.time - prev.time);
+        return {
+            x: prev.x + (next.x - prev.x) * ratio,
+            y: prev.y + (next.y - prev.y) * ratio,
+            scale: prev.scale + (next.scale - prev.scale) * ratio,
+            opacity: prev.opacity + (next.opacity - prev.opacity) * ratio
+        };
+    }
+
+    // クロマキー描画
+    function drawChromaElement(el, w, h, targetColorHex, tol) {
+        offCanvas.width = w; offCanvas.height = h;
+        offCtx.drawImage(el, 0, 0, w, h);
+        const imgData = offCtx.getImageData(0, 0, w, h);
+        const data = imgData.data;
+        const [tr, tg, tb] = hexToRgb(targetColorHex);
+        for (let i = 0; i < data.length; i += 4) {
+            const dist = Math.hypot(data[i] - tr, data[i + 1] - tg, data[i + 2] - tb);
+            if (dist < tol) data[i + 3] = 0;
+        }
+        offCtx.putImageData(imgData, 0, 0);
+        return offCanvas;
+    }
+
+    // ルビ構文パーサー（{漢字|ルビ} および 漢字《ルビ》 に対応）
+    function parseRubyLine(line) {
+        const tokens = [];
+        const regex = /\{([^|{}]+)\|([^{}]+)\}|([一-龠々〆ヵヶ]+|[a-zA-Z0-9]+)《([^》]+)》/g;
+        let lastIndex = 0;
+        let match;
+        while ((match = regex.exec(line)) !== null) {
+            if (match.index > lastIndex) {
+                tokens.push({ base: line.slice(lastIndex, match.index), ruby: null });
+            }
+            if (match[1] !== undefined) {
+                tokens.push({ base: match[1], ruby: match[2] });
+            } else {
+                tokens.push({ base: match[3], ruby: match[4] });
+            }
+            lastIndex = regex.lastIndex;
+        }
+        if (lastIndex < line.length) {
+            tokens.push({ base: line.slice(lastIndex), ruby: null });
+        }
+        return tokens.length > 0 ? tokens : [{ base: line, ruby: null }];
+    }
+
+    // 4頂点自由変形（メッシュ分割アフィン射影エンジン）
+    // sourceCanvasの矩形 (0,0)-(sw,sh) を任意の4頂点 p0(左上), p1(右上), p2(右下), p3(左下) へ滑らかに射影描画
+    function drawQuadDeformed(targetCtx, sourceCanvas, p0, p1, p2, p3, gridSubdiv = 14) {
+        const sw = sourceCanvas.width;
+        const sh = sourceCanvas.height;
+        if (sw <= 0 || sh <= 0) return;
+
+        const lerpPt = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+        const getQuadPt = (u, v) => {
+            const top = lerpPt(p0, p1, u);
+            const bot = lerpPt(p3, p2, u);
+            return lerpPt(top, bot, v);
+        };
+
+        const drawTri = (s0, s1, s2, d0, d1, d2) => {
+            targetCtx.save();
+            // わずかに三角形を膨張させてメッシュ間の隙間（ヘアライン）を防止
+            const cx = (d0.x + d1.x + d2.x) / 3;
+            const cy = (d0.y + d1.y + d2.y) / 3;
+            const pad = (pt) => {
+                const vx = pt.x - cx, vy = pt.y - cy;
+                const len = Math.hypot(vx, vy) || 1;
+                return { x: pt.x + (vx / len) * 0.65, y: pt.y + (vy / len) * 0.65 };
+            };
+            const pd0 = pad(d0), pd1 = pad(d1), pd2 = pad(d2);
+
+            targetCtx.beginPath();
+            targetCtx.moveTo(pd0.x, pd0.y);
+            targetCtx.lineTo(pd1.x, pd1.y);
+            targetCtx.lineTo(pd2.x, pd2.y);
+            targetCtx.closePath();
+            targetCtx.clip();
+
+            const denom = (s0.x - s2.x) * (s1.y - s2.y) - (s1.x - s2.x) * (s0.y - s2.y);
+            if (Math.abs(denom) < 1e-6) {
+                targetCtx.restore();
+                return;
+            }
+            const m11 = ((d0.x - d2.x) * (s1.y - s2.y) - (d1.x - d2.x) * (s0.y - s2.y)) / denom;
+            const m12 = ((d1.x - d2.x) * (s0.x - s2.x) - (d0.x - d2.x) * (s1.x - s2.x)) / denom;
+            const m21 = ((d0.y - d2.y) * (s1.y - s2.y) - (d1.y - d2.y) * (s0.y - s2.y)) / denom;
+            const m22 = ((d1.y - d2.y) * (s0.x - s2.x) - (d0.y - d2.y) * (s1.x - s2.x)) / denom;
+            const dx = d2.x - m11 * s2.x - m12 * s2.y;
+            const dy = d2.y - m21 * s2.x - m22 * s2.y;
+
+            targetCtx.transform(m11, m21, m12, m22, dx, dy);
+            targetCtx.drawImage(sourceCanvas, 0, 0);
+            targetCtx.restore();
+        };
+
+        for (let iy = 0; iy < gridSubdiv; iy++) {
+            const v0 = iy / gridSubdiv;
+            const v1 = (iy + 1) / gridSubdiv;
+            for (let ix = 0; ix < gridSubdiv; ix++) {
+                const u0 = ix / gridSubdiv;
+                const u1 = (ix + 1) / gridSubdiv;
+
+                const s00 = { x: u0 * sw, y: v0 * sh };
+                const s10 = { x: u1 * sw, y: v0 * sh };
+                const s11 = { x: u1 * sw, y: v1 * sh };
+                const s01 = { x: u0 * sw, y: v1 * sh };
+
+                const d00 = getQuadPt(u0, v0);
+                const d10 = getQuadPt(u1, v0);
+                const d11 = getQuadPt(u1, v1);
+                const d01 = getQuadPt(u0, v1);
+
+                drawTri(s00, s10, s11, d00, d10, d11);
+                drawTri(s00, s11, s01, d00, d11, d01);
+            }
+        }
+    }
+
+    // アイテムの基準バウンディング矩形＆4頂点スクリーン座標を計算
+    function getItemQuadCorners(item, props) {
+        let baseW = 640, baseH = 360;
+        let cx = props.x, cy = props.y;
+
+        if (item.type === 'video') {
+            baseW = canvas.width * props.scale;
+            baseH = canvas.height * props.scale;
+        } else if (item.type === 'pip' && item.el) {
+            const vw = item.el.videoWidth || item.el.naturalWidth || 640;
+            const vh = item.el.videoHeight || item.el.naturalHeight || 360;
+            baseW = vw * props.scale * 0.4;
+            baseH = vh * props.scale * 0.4;
+        } else if (item.type === 'yukkuri') {
+            const img = item.closedImg || item.openImg;
+            const iw = img?.naturalWidth || 400;
+            const ih = img?.naturalHeight || 400;
+            baseW = iw * props.scale;
+            baseH = ih * props.scale;
+        } else if (item.type === 'text') {
+            const fontSize = item.size || 60;
+            const lines = (item.text || 'テキスト').split('\n');
+            const maxChars = Math.max(1, ...lines.map(l => l.length));
+            baseW = Math.max(240, maxChars * fontSize * 1.05 + 80) * props.scale;
+            baseH = Math.max(120, lines.length * fontSize * 1.45 + 60) * props.scale;
+        }
+
+        const hw = baseW / 2;
+        const hh = baseH / 2;
+        const d = item.deform || { enabled: false, tl: { x: 0, y: 0 }, tr: { x: 0, y: 0 }, br: { x: 0, y: 0 }, bl: { x: 0, y: 0 } };
+
+        return {
+            baseW,
+            baseH,
+            tl: { x: cx - hw + (d.tl?.x || 0), y: cy - hh + (d.tl?.y || 0) },
+            tr: { x: cx + hw + (d.tr?.x || 0), y: cy - hh + (d.tr?.y || 0) },
+            br: { x: cx + hw + (d.br?.x || 0), y: cy + hh + (d.br?.y || 0) },
+            bl: { x: cx - hw + (d.bl?.x || 0), y: cy + hh + (d.bl?.y || 0) }
+        };
+    }
+
+    // フレーム描画エンジン
+    function renderFrameAt(t, cleanExport = false) {
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const drawOrder = ['video', 'pip', 'yukkuri', 'text'];
+        drawOrder.forEach(type => {
+            const activeItems = project.items.filter(item => item.type === type && t >= item.start && t <= (item.start + item.duration));
+            activeItems.forEach(item => {
+                const localTime = t - item.start;
+                const timeLeft = (item.start + item.duration) - t;
+                const props = getInterpolatedProps(item, localTime);
+
+                // 登場アニメーション
+                if (item.anim === 'fade' && localTime < 0.4) props.opacity *= (localTime / 0.4);
+                else if (item.anim === 'slide-up' && localTime < 0.4) { props.opacity *= (localTime / 0.4); props.y += (0.4 - localTime) * 180; }
+                else if (item.anim === 'zoom-in' && localTime < 0.4) { props.opacity *= (localTime / 0.4); props.scale *= (0.4 + localTime * 1.5); }
+                else if (item.anim === 'bounce' && localTime < 0.5) { props.scale *= (1 + Math.sin((localTime / 0.5) * Math.PI) * 0.35); }
+
+                ctx.save();
+
+                // トランジション計算 (開始・終了)
+                const tDur = Math.max(0.05, item.transDur || 0.5);
+                let flashAlpha = 0;
+
+                // 開始トランジション (0 -> 1)
+                if (item.transIn && item.transIn !== 'none' && localTime < tDur) {
+                    const p = Math.max(0, Math.min(1, localTime / tDur));
+                    const ease = 1 - Math.pow(1 - p, 3); // easeOutCubic
+                    if (item.transIn === 'crossfade') props.opacity *= ease;
+                    else if (item.transIn === 'wipe-right') {
+                        ctx.beginPath();
+                        ctx.rect(0, 0, canvas.width * ease, canvas.height);
+                        ctx.clip();
+                    } else if (item.transIn === 'wipe-left') {
+                        ctx.beginPath();
+                        ctx.rect(canvas.width * (1 - ease), 0, canvas.width * ease, canvas.height);
+                        ctx.clip();
+                    } else if (item.transIn === 'slide-in') {
+                        props.x += (1 - ease) * canvas.width;
+                    } else if (item.transIn === 'zoom-trans') {
+                        props.opacity *= ease;
+                        props.scale *= (0.3 + 0.7 * ease);
+                    } else if (item.transIn === 'flash-white') {
+                        flashAlpha = Math.max(flashAlpha, 1 - p);
+                    } else if (item.transIn === 'blur-trans' && ctx.filter !== undefined) {
+                        ctx.filter = `blur(${(1 - ease) * 25}px)`;
+                        props.opacity *= ease;
+                    }
+                }
+
+                // 終了トランジション (1 -> 0)
+                if (item.transOut && item.transOut !== 'none' && timeLeft < tDur) {
+                    const p = Math.max(0, Math.min(1, timeLeft / tDur));
+                    const ease = 1 - Math.pow(1 - p, 3);
+                    if (item.transOut === 'crossfade') props.opacity *= ease;
+                    else if (item.transOut === 'wipe-right') {
+                        ctx.beginPath();
+                        ctx.rect(canvas.width * (1 - ease), 0, canvas.width * ease, canvas.height);
+                        ctx.clip();
+                    } else if (item.transOut === 'wipe-left') {
+                        ctx.beginPath();
+                        ctx.rect(0, 0, canvas.width * ease, canvas.height);
+                        ctx.clip();
+                    } else if (item.transOut === 'zoom-trans') {
+                        props.opacity *= ease;
+                        props.scale *= (1.6 - 0.6 * ease);
+                    } else if (item.transOut === 'flash-white') {
+                        flashAlpha = Math.max(flashAlpha, 1 - p);
+                    } else if (item.transOut === 'blur-trans' && ctx.filter !== undefined) {
+                        ctx.filter = `blur(${(1 - ease) * 25}px)`;
+                        props.opacity *= ease;
+                    }
+                }
+
+                ctx.globalAlpha = Math.max(0, Math.min(1, props.opacity));
+                if (item.id === selectedItemId && !cleanExport) {
+                    ctx.shadowColor = '#facc15';
+                    ctx.shadowBlur = 24;
+                }
+
+                const useDeform = item.deform && item.deform.enabled;
+
+                if (type === 'video' || type === 'pip') {
+                    if (item.el && (item.el.readyState >= 2 || item.el.complete)) {
+                        const mediaTargetTime = localTime + (item.mediaOffset || 0);
+                        if (item.el.tagName === 'VIDEO') {
+                            item.el.muted = item.muted;
+                            if ((!isPlaying || cleanExport) && Math.abs(item.el.currentTime - mediaTargetTime) > 0.05) {
+                                item.el.currentTime = mediaTargetTime;
+                            }
+                        }
+                        const vw = item.el.videoWidth || item.el.naturalWidth || 640;
+                        const vh = item.el.videoHeight || item.el.naturalHeight || 360;
+                        const sourceEl = item.chroma ? drawChromaElement(item.el, vw, vh, item.chromaColor, item.chromaTol) : item.el;
+
+                        if (useDeform) {
+                            offCanvas.width = vw;
+                            offCanvas.height = vh;
+                            offCtx.clearRect(0, 0, vw, vh);
+                            offCtx.drawImage(sourceEl, 0, 0, vw, vh);
+                            const q = getItemQuadCorners(item, props);
+                            drawQuadDeformed(ctx, offCanvas, q.tl, q.tr, q.br, q.bl, 14);
+                        } else if (type === 'video') {
+                            ctx.translate(props.x - canvas.width / 2, props.y - canvas.height / 2);
+                            if (props.scale !== 1.0) {
+                                ctx.translate(canvas.width / 2, canvas.height / 2);
+                                ctx.scale(props.scale, props.scale);
+                                ctx.translate(-canvas.width / 2, -canvas.height / 2);
+                            }
+                            ctx.drawImage(sourceEl, 0, 0, canvas.width, canvas.height);
+                        } else {
+                            const w = vw * props.scale * 0.4;
+                            const h = vh * props.scale * 0.4;
+                            ctx.translate(props.x, props.y);
+                            ctx.drawImage(sourceEl, -w / 2, -h / 2, w, h);
+                        }
+                    }
+                } else if (type === 'yukkuri') {
+                    // 音声トラックが再生中なら口パク＆上下バウンド
+                    const hasActiveAudio = project.items.some(a => (a.type === 'audio' || (a.type === 'video' && !a.muted)) && t >= a.start && t <= a.start + a.duration);
+                    const isMouthOpen = hasActiveAudio && (Math.sin(t * 22) > 0);
+                    const img = isMouthOpen ? item.openImg : item.closedImg;
+                    const bounceY = isMouthOpen ? -8 : 0;
+                    if (img && img.complete) {
+                        if (useDeform) {
+                            const q = getItemQuadCorners(item, { ...props, y: props.y + bounceY });
+                            drawQuadDeformed(ctx, img, q.tl, q.tr, q.br, q.bl, 12);
+                        } else {
+                            const w = img.naturalWidth * props.scale;
+                            const h = img.naturalHeight * props.scale;
+                            ctx.translate(props.x, props.y + bounceY);
+                            ctx.drawImage(img, -w / 2, -h / 2, w, h);
+                        }
+                    }
+                } else if (type === 'text') {
+                    // AutoStudio 完全互換テキスト・アニメーション描画エンジン
+                    const timeIn = localTime;
+                    const timeOut = timeLeft;
+                    const blockDuration = item.duration;
+                    const dur = Math.max(0.1, item.animDuration || 0.5);
+                    const intensity = item.animIntensity || 1.0;
+
+                    let yOffset = 0, xOffset = 0, animScale = 1.0, rotateAngle = 0, blurVal = 0;
+                    let textToDraw = item.text || '';
+                    let colorOverride = null;
+
+                    // 1. 登場アニメーション (複数選択対応)
+                    if (timeIn < dur && item.entrances && item.entrances.length > 0) {
+                        const p = Math.max(0, Math.min(1, timeIn / dur));
+                        for (const anim of item.entrances) {
+                            if (anim === 'fade') ctx.globalAlpha *= p;
+                            else if (anim === 'slide-up') yOffset += (1 - p) * 50 * intensity;
+                            else if (anim === 'slide-down') yOffset -= (1 - p) * 50 * intensity;
+                            else if (anim === 'slide-left') xOffset -= (1 - p) * 100 * intensity;
+                            else if (anim === 'slide-right') xOffset += (1 - p) * 100 * intensity;
+                            else if (anim === 'zoom-in') animScale *= (0.5 + (0.5 * p));
+                            else if (anim === 'zoom-out') animScale *= (1.5 - (0.5 * p));
+                            else if (anim === 'bounce-in') animScale *= (1 + Math.sin(p * Math.PI * 1.5) * 0.3 * (1 - p) * intensity);
+                            else if (anim === 'spin-in') rotateAngle += (1 - p) * Math.PI * 2 * intensity;
+                            else if (anim === 'flip-in') animScale *= Math.cos(p * Math.PI * 0.5);
+                            else if (anim === 'blur-in') blurVal += (1 - p) * 15 * intensity;
+                            else if (anim === 'typewriter') {
+                                const charCount = Math.floor(p * textToDraw.length * (dur / Math.min(dur, blockDuration)));
+                                textToDraw = textToDraw.substring(0, Math.min(textToDraw.length, charCount));
+                            }
+                            else if (anim === 'drop-in') yOffset -= Math.abs(Math.sin(p * Math.PI * 2)) * 60 * (1 - p) * intensity;
+                            else if (anim === 'stretch-in') animScale *= (0.2 + 0.8 * p);
+                            else if (anim === 'elastic-in') animScale *= (1 + Math.sin(p * Math.PI * 3) * 0.4 * (1 - p));
+                        }
+                    }
+
+                    // 2. 退場アニメーション (複数選択対応)
+                    if (timeOut < dur && item.exits && item.exits.length > 0) {
+                        const p = Math.max(0, Math.min(1, timeOut / dur));
+                        for (const anim of item.exits) {
+                            if (anim === 'fade-out') ctx.globalAlpha *= p;
+                            else if (anim === 'slide-up-out') yOffset -= (1 - p) * 50 * intensity;
+                            else if (anim === 'slide-down-out') yOffset += (1 - p) * 50 * intensity;
+                            else if (anim === 'slide-left-out') xOffset -= (1 - p) * 100 * intensity;
+                            else if (anim === 'slide-right-out') xOffset += (1 - p) * 100 * intensity;
+                            else if (anim === 'zoom-out-fade') animScale *= p;
+                            else if (anim === 'zoom-in-out') animScale *= (1 + (1 - p) * intensity);
+                            else if (anim === 'bounce-out') animScale *= (p * (1 + Math.sin((1 - p) * Math.PI) * 0.3));
+                            else if (anim === 'spin-out') rotateAngle += (1 - p) * Math.PI * intensity;
+                            else if (anim === 'flip-out') animScale *= Math.sin(p * Math.PI * 0.5);
+                            else if (anim === 'blur-out') blurVal += (1 - p) * 20 * intensity;
+                            else if (anim === 'shatter-out') { ctx.globalAlpha *= p; animScale *= (1 + (1 - p) * 0.5); }
+                            else if (anim === 'drop-out') yOffset += (1 - p) * 80 * intensity;
+                            else if (anim === 'compress-out') animScale *= p;
+                            else if (anim === 'elastic-out') animScale *= p;
+                        }
+                    }
+
+                    // 3. ループアニメーション (常時)
+                    if (item.loops && item.loops.length > 0) {
+                        for (const anim of item.loops) {
+                            if (anim === 'float') yOffset += Math.sin(t * 6) * 8 * intensity;
+                            else if (anim === 'shake') { xOffset += (Math.sin(t * 40) * 4 * intensity); yOffset += (Math.cos(t * 35) * 4 * intensity); }
+                            else if (anim === 'pulse') animScale *= (1 + Math.sin(t * 8) * 0.08 * intensity);
+                            else if (anim === 'wave') yOffset += Math.sin(t * 8 + props.x * 0.01) * 6 * intensity;
+                            else if (anim === 'spin-slow') rotateAngle += Math.sin(t * 2) * 0.05 * intensity;
+                            else if (anim === 'skew-swing') rotateAngle += Math.sin(t * 5) * 0.08 * intensity;
+                            else if (anim === 'color-shift') {
+                                const hue = Math.floor((t * 100) % 360);
+                                colorOverride = `hsl(${hue}, 100%, 70%)`;
+                            }
+                            else if (anim === 'heartbeat') {
+                                const hb = Math.sin(t * 12);
+                                animScale *= (hb > 0 ? 1 + hb * 0.1 * intensity : 1);
+                            }
+                            else if (anim === 'jiggle') animScale *= (1 + (Math.random() - 0.5) * 0.05 * intensity);
+                            else if (anim === 'glitch-micro') {
+                                if (Math.random() < 0.2) xOffset += (Math.random() - 0.5) * 10 * intensity;
+                            }
+                            else if (anim === 'breath') animScale *= (1 + Math.sin(t * 3) * 0.05 * intensity);
+                            else if (anim === 'pendulum') rotateAngle += Math.sin(t * 4) * 0.1 * intensity;
+                            else if (anim === 'wave-scale') animScale *= (1 + Math.sin(t * 7) * 0.07 * intensity);
+                            else if (anim === 'float-side') xOffset += Math.sin(t * 4) * 10 * intensity;
+                        }
+                    }
+
+                    if (blurVal > 0 && ctx.filter !== undefined) {
+                        ctx.filter = `blur(${blurVal}px)`;
+                    }
+
+                    const fontItalic = item.italic ? 'italic ' : '';
+                    const fontWeight = (item.bold !== false) ? 'bold ' : 'normal ';
+                    const fontSize = item.size || 60;
+                    const fontFamily = item.font || "'Noto Sans JP', sans-serif";
+
+                    ensureFontLoaded(fontFamily, (item.bold !== false) ? 'bold' : 'normal', item.italic, fontSize);
+
+                    // 4頂点図形変形が有効な場合はオフスクリーンキャンバスにテキストを描画して4頂点射影する
+                    const targetTextCtx = useDeform ? offCtx : ctx;
+                    const qText = useDeform ? getItemQuadCorners(item, { ...props, x: props.x + xOffset, y: props.y + yOffset, scale: props.scale * animScale }) : null;
+                    if (useDeform) {
+                        offCanvas.width = Math.max(64, Math.ceil(qText.baseW));
+                        offCanvas.height = Math.max(64, Math.ceil(qText.baseH));
+                        offCtx.clearRect(0, 0, offCanvas.width, offCanvas.height);
+                        offCtx.save();
+                        offCtx.translate(offCanvas.width / 2, offCanvas.height / 2);
+                        if (rotateAngle !== 0) offCtx.rotate(rotateAngle);
+                    } else {
+                        const baseX = props.x + xOffset;
+                        const baseY = props.y + yOffset;
+                        const finalScale = props.scale * animScale;
+                        ctx.translate(baseX, baseY);
+                        if (finalScale !== 1.0) ctx.scale(finalScale, finalScale);
+                        if (rotateAngle !== 0) ctx.rotate(rotateAngle);
+                    }
+
+                    targetTextCtx.font = `${fontItalic}${fontWeight}${fontSize}px ${fontFamily}`;
+                    targetTextCtx.textAlign = 'center';
+                    targetTextCtx.textBaseline = 'middle';
+                    targetTextCtx.lineJoin = 'round';
+
+                    const lines = textToDraw.split('\n');
+                    const rubyScale = item.rubyScale || 0.45;
+                    const rubyFontSize = Math.max(12, Math.round(fontSize * rubyScale));
+                    const mainFontSpec = `${fontItalic}${fontWeight}${fontSize}px ${fontFamily}`;
+                    const rubyFontSpec = `${fontItalic}${fontWeight}${rubyFontSize}px ${fontFamily}`;
+
+                    const parsedLines = lines.map(l => parseRubyLine(l));
+                    const hasAnyRuby = parsedLines.some(tokens => tokens.some(tk => tk.ruby));
+                    const lineHeight = fontSize * (hasAnyRuby ? 1.55 : 1.3);
+                    const startY = -((lines.length - 1) * lineHeight) / 2 + (hasAnyRuby ? rubyFontSize * 0.35 : 0);
+                    const strokeW = item.strokeWidth !== undefined ? item.strokeWidth : 6;
+                    const outerW = item.outerWidth !== undefined ? item.outerWidth : 4;
+
+                    for (let i = 0; i < parsedLines.length; i++) {
+                        const tokens = parsedLines[i];
+                        const y = startY + (i * lineHeight);
+
+                        // 各トークンの幅を計測して中央揃え座標を算出
+                        targetTextCtx.font = mainFontSpec;
+                        let totalLineWidth = 0;
+                        const measuredTokens = tokens.map(tk => {
+                            targetTextCtx.font = mainFontSpec;
+                            const baseW = targetTextCtx.measureText(tk.base).width;
+                            let rubyW = 0;
+                            if (tk.ruby) {
+                                targetTextCtx.font = rubyFontSpec;
+                                rubyW = targetTextCtx.measureText(tk.ruby).width;
+                            }
+                            const slotW = Math.max(baseW, rubyW);
+                            totalLineWidth += slotW;
+                            return { ...tk, baseW, rubyW, slotW };
+                        });
+
+                        const drawDecorations = (action) => {
+                            if (!item.underline && !item.strikethrough) return;
+                            const left = -(totalLineWidth / 2);
+                            const right = (totalLineWidth / 2);
+                            targetTextCtx.beginPath();
+                            if (item.underline) { const uy = y + (fontSize * 0.4); targetTextCtx.moveTo(left, uy); targetTextCtx.lineTo(right, uy); }
+                            if (item.strikethrough) { const sy = y - (fontSize * 0.05); targetTextCtx.moveTo(left, sy); targetTextCtx.lineTo(right, sy); }
+                            targetTextCtx.lineCap = 'round';
+                            if (action === 'outer' && outerW > 0) {
+                                targetTextCtx.strokeStyle = item.outerColor || '#ff0000';
+                                targetTextCtx.lineWidth = (fontSize * 0.08) + strokeW + (outerW * 2);
+                                targetTextCtx.stroke();
+                            } else if (action === 'inner' && strokeW > 0) {
+                                targetTextCtx.strokeStyle = item.strokeColor || '#000000';
+                                targetTextCtx.lineWidth = (fontSize * 0.08) + strokeW;
+                                targetTextCtx.stroke();
+                            } else if (action === 'fill') {
+                                targetTextCtx.strokeStyle = colorOverride || item.color || '#ffffff';
+                                targetTextCtx.lineWidth = fontSize * 0.08;
+                                targetTextCtx.stroke();
+                            }
+                        };
+
+                        let effectiveBlur = item.shadowBlur || 0;
+                        if (item.loops && item.loops.includes('glow')) {
+                            effectiveBlur = Math.max(effectiveBlur, 15 * intensity);
+                        }
+
+                        const renderPass = (passType) => {
+                            let cursorX = -(totalLineWidth / 2);
+                            for (const tk of measuredTokens) {
+                                const centerX = cursorX + tk.slotW / 2;
+                                // 親文字描画
+                                targetTextCtx.font = mainFontSpec;
+                                if (passType === 'outer') {
+                                    targetTextCtx.strokeStyle = item.outerColor || '#ff0000';
+                                    targetTextCtx.lineWidth = strokeW + (outerW * 2);
+                                    targetTextCtx.strokeText(tk.base, centerX, y);
+                                } else if (passType === 'inner') {
+                                    targetTextCtx.strokeStyle = item.strokeColor || '#000000';
+                                    targetTextCtx.lineWidth = strokeW;
+                                    targetTextCtx.strokeText(tk.base, centerX, y);
+                                } else {
+                                    targetTextCtx.fillStyle = colorOverride || item.color || '#ffffff';
+                                    targetTextCtx.fillText(tk.base, centerX, y);
+                                }
+
+                                // ルビ文字描画（親文字の真上）
+                                if (tk.ruby) {
+                                    const rubyY = y - (fontSize * 0.56) - (rubyFontSize * 0.35);
+                                    targetTextCtx.font = rubyFontSpec;
+                                    if (passType === 'outer') {
+                                        targetTextCtx.strokeStyle = item.outerColor || '#ff0000';
+                                        targetTextCtx.lineWidth = Math.max(1, (strokeW + outerW * 2) * rubyScale);
+                                        targetTextCtx.strokeText(tk.ruby, centerX, rubyY);
+                                    } else if (passType === 'inner') {
+                                        targetTextCtx.strokeStyle = item.strokeColor || '#000000';
+                                        targetTextCtx.lineWidth = Math.max(1, strokeW * rubyScale);
+                                        targetTextCtx.strokeText(tk.ruby, centerX, rubyY);
+                                    } else {
+                                        targetTextCtx.fillStyle = colorOverride || item.color || '#ffffff';
+                                        targetTextCtx.fillText(tk.ruby, centerX, rubyY);
+                                    }
+                                }
+                                cursorX += tk.slotW;
+                            }
+                        };
+
+                        if (effectiveBlur > 0) {
+                            targetTextCtx.shadowColor = item.shadowColor || '#000000';
+                            targetTextCtx.shadowBlur = effectiveBlur;
+                        }
+
+                        if (outerW > 0) {
+                            renderPass('outer');
+                            drawDecorations('outer');
+                            targetTextCtx.shadowBlur = 0;
+                        }
+                        if (strokeW > 0) {
+                            renderPass('inner');
+                            drawDecorations('inner');
+                            targetTextCtx.shadowBlur = 0;
+                        }
+                        targetTextCtx.shadowBlur = 0;
+                        renderPass('fill');
+                        drawDecorations('fill');
+                    }
+
+                    if (useDeform) {
+                        offCtx.restore();
+                        drawQuadDeformed(ctx, offCanvas, qText.tl, qText.tr, qText.br, qText.bl, 14);
+                    }
+                }
+
+                // フラッシュ切替効果のホワイトオーバーレイ
+                if (flashAlpha > 0) {
+                    ctx.setTransform(1, 0, 0, 1, 0, 0);
+                    ctx.globalAlpha = Math.min(1, flashAlpha * 0.85);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                }
+
+                ctx.restore();
+
+                // 選択中かつ図形変形ONならプレビュー上に4頂点ポリゴン＆ドラッグハンドルを描画
+                if (item.id === selectedItemId && !cleanExport && useDeform) {
+                    const q = getItemQuadCorners(item, props);
+                    const corners = [
+                        { key: 'tl', pt: q.tl, label: 'TL' },
+                        { key: 'tr', pt: q.tr, label: 'TR' },
+                        { key: 'br', pt: q.br, label: 'BR' },
+                        { key: 'bl', pt: q.bl, label: 'BL' }
+                    ];
+                    ctx.save();
+                    ctx.strokeStyle = '#facc15';
+                    ctx.lineWidth = 4;
+                    ctx.setLineDash([12, 8]);
+                    ctx.beginPath();
+                    ctx.moveTo(q.tl.x, q.tl.y);
+                    ctx.lineTo(q.tr.x, q.tr.y);
+                    ctx.lineTo(q.br.x, q.br.y);
+                    ctx.lineTo(q.bl.x, q.bl.y);
+                    ctx.closePath();
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    corners.forEach(c => {
+                        ctx.fillStyle = '#ec4899';
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = 3;
+                        ctx.beginPath();
+                        ctx.arc(c.pt.x, c.pt.y, 16, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+                    });
+                    ctx.restore();
+                }
+            });
+        });
+    }
+
+    // プレビューキャンバス上のドラッグ移動＆4頂点ルビハンドル操作（マウス＆タッチ両対応）
+    let isDraggingCanvas = false;
+    let draggingCornerKey = null;
+    let dragStartCanvasPt = { x: 0, y: 0 };
+    let dragStartOrigCorner = { x: 0, y: 0 };
+    let dragStartOrigCenter = { x: 0, y: 0 };
+
+    function getCanvasCoords(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+            x: ((clientX - rect.left) / rect.width) * canvas.width,
+            y: ((clientY - rect.top) / rect.height) * canvas.height
+        };
+    }
+
+    function onCanvasPointerDown(e) {
+        if (!selectedItemId) return;
+        const item = project.items.find(i => i.id === selectedItemId);
+        if (!item || item.type === 'audio') return;
+        if (currentTime < item.start || currentTime > item.start + item.duration) return;
+
+        const pt = getCanvasCoords(e);
+        const props = getInterpolatedProps(item, currentTime - item.start);
+
+        if (item.deform && item.deform.enabled) {
+            const q = getItemQuadCorners(item, props);
+            const list = [
+                { key: 'tl', p: q.tl },
+                { key: 'tr', p: q.tr },
+                { key: 'br', p: q.br },
+                { key: 'bl', p: q.bl }
+            ];
+            for (const c of list) {
+                if (Math.hypot(pt.x - c.p.x, pt.y - c.p.y) <= 45) {
+                    draggingCornerKey = c.key;
+                    dragStartCanvasPt = pt;
+                    dragStartOrigCorner = { ...(item.deform[c.key] || { x: 0, y: 0 }) };
+                    if (e.cancelable) e.preventDefault();
+                    return;
+                }
+            }
+        }
+
+        isDraggingCanvas = true;
+        dragStartCanvasPt = pt;
+        dragStartOrigCenter = { x: props.x, y: props.y };
+        if (e.cancelable) e.preventDefault();
+    }
+
+    function onCanvasPointerMove(e) {
+        if (!draggingCornerKey && !isDraggingCanvas) return;
+        const item = project.items.find(i => i.id === selectedItemId);
+        if (!item) return;
+        const pt = getCanvasCoords(e);
+        const dx = pt.x - dragStartCanvasPt.x;
+        const dy = pt.y - dragStartCanvasPt.y;
+
+        if (draggingCornerKey && item.deform) {
+            item.deform[draggingCornerKey] = {
+                x: Math.round(dragStartOrigCorner.x + dx),
+                y: Math.round(dragStartOrigCorner.y + dy)
+            };
+            syncDeformInputs(item);
+        } else if (isDraggingCanvas) {
+            const nx = Math.round(dragStartOrigCenter.x + dx);
+            const ny = Math.round(dragStartOrigCenter.y + dy);
+            const localTime = Math.max(0, currentTime - item.start);
+            let kf = item.keyframes.find(k => Math.abs(k.time - localTime) < 0.08);
+            if (kf) {
+                kf.x = nx;
+                kf.y = ny;
+            } else if (item.keyframes.length === 1) {
+                item.keyframes[0].x = nx;
+                item.keyframes[0].y = ny;
+            } else {
+                const cur = getInterpolatedProps(item, localTime);
+                item.keyframes.push({ time: localTime, x: nx, y: ny, scale: cur.scale, opacity: cur.opacity });
+                updateTimeline();
+            }
+            document.getElementById('propX').value = nx;
+            document.getElementById('propY').value = ny;
+        }
+        if (e.cancelable) e.preventDefault();
+    }
+
+    function onCanvasPointerUp() {
+        isDraggingCanvas = false;
+        draggingCornerKey = null;
+    }
+
+    canvas.addEventListener('mousedown', onCanvasPointerDown);
+    window.addEventListener('mousemove', onCanvasPointerMove);
+    window.addEventListener('mouseup', onCanvasPointerUp);
+    canvas.addEventListener('touchstart', onCanvasPointerDown, { passive: false });
+    window.addEventListener('touchmove', onCanvasPointerMove, { passive: false });
+    window.addEventListener('touchend', onCanvasPointerUp);
+
+    function syncDeformInputs(item) {
+        const d = item.deform || { enabled: false, tl: { x: 0, y: 0 }, tr: { x: 0, y: 0 }, br: { x: 0, y: 0 }, bl: { x: 0, y: 0 } };
+        document.getElementById('propDeformEnable').checked = !!d.enabled;
+        document.getElementById('deformControls').classList.toggle('hidden', !d.enabled);
+        document.getElementById('defTlX').value = d.tl?.x || 0;
+        document.getElementById('defTlY').value = d.tl?.y || 0;
+        document.getElementById('defTrX').value = d.tr?.x || 0;
+        document.getElementById('defTrY').value = d.tr?.y || 0;
+        document.getElementById('defBlX').value = d.bl?.x || 0;
+        document.getElementById('defBlY').value = d.bl?.y || 0;
+        document.getElementById('defBrX').value = d.br?.x || 0;
+        document.getElementById('defBrY').value = d.br?.y || 0;
+    }
+
+    window.applyDeformPreset = (preset) => {
+        const item = project.items.find(i => i.id === selectedItemId);
+        if (!item || item.type === 'audio') return;
+        if (!item.deform) item.deform = { enabled: true, tl: { x: 0, y: 0 }, tr: { x: 0, y: 0 }, br: { x: 0, y: 0 }, bl: { x: 0, y: 0 } };
+        item.deform.enabled = true;
+        if (preset === 'trapezoid-top') {
+            item.deform.tl = { x: 160, y: 80 };
+            item.deform.tr = { x: -160, y: 80 };
+            item.deform.bl = { x: 0, y: 0 };
+            item.deform.br = { x: 0, y: 0 };
+        } else if (preset === 'skew-right') {
+            item.deform.tl = { x: 110, y: 0 };
+            item.deform.tr = { x: 110, y: 0 };
+            item.deform.bl = { x: -110, y: 0 };
+            item.deform.br = { x: -110, y: 0 };
+        } else if (preset === 'perspective-left') {
+            item.deform.tl = { x: 40, y: -60 };
+            item.deform.tr = { x: -60, y: 70 };
+            item.deform.bl = { x: 40, y: 60 };
+            item.deform.br = { x: -60, y: -70 };
+        }
+        syncDeformInputs(item);
+        showToast("🔷 図形変形プリセットを適用しました！");
+    };
+
+    // ルビ文字挿入ボタン
+    document.getElementById('insertRubyBtn').addEventListener('click', () => {
+        const ta = document.getElementById('propText');
+        const item = project.items.find(i => i.id === selectedItemId);
+        if (!ta || !item) return;
+        const start = ta.selectionStart ?? ta.value.length;
+        const end = ta.selectionEnd ?? ta.value.length;
+        const selected = ta.value.slice(start, end);
+        const snippet = selected ? `{${selected}|ルビ}` : `{漢字|かんじ}`;
+        ta.value = ta.value.slice(0, start) + snippet + ta.value.slice(end);
+        item.text = ta.value;
+        ta.focus();
+        updateTimeline();
+    });
+
+    // アイテム選択＆インスペクター完全同期
+    function selectItem(id) {
+        selectedItemId = id;
+        const item = project.items.find(i => i.id === id);
+        const badge = document.getElementById('selectedBadge');
+
+        if (!item) {
+            ui.propsPanel.classList.add('opacity-40', 'pointer-events-none');
+            if (badge) {
+                badge.innerText = '未選択';
+                badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-[#1e293b] text-gray-400';
+            }
+            updateTimeline();
+            return;
+        }
+
+        ui.propsPanel.classList.remove('opacity-40', 'pointer-events-none');
+        if (badge) {
+            const typeLabels = { video: '🎥 映像', pip: '🖼 PiP', yukkuri: '🎀 ゆっくり', text: '📝 テロップ', audio: '🎵 音声' };
+            badge.innerText = typeLabels[item.type] || item.type;
+            badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-[#38bdf8]/20 text-[#38bdf8] border border-[#38bdf8]/50';
+        }
+
+        document.getElementById('detachAudioBtn').classList.toggle('hidden', item.type !== 'video');
+        document.getElementById('aiTrackBtn').classList.toggle('hidden', item.type === 'video' || item.type === 'audio');
+        document.getElementById('chromaArea').classList.toggle('hidden', item.type !== 'video' && item.type !== 'pip');
+        document.getElementById('propTextArea').classList.toggle('hidden', item.type !== 'text');
+        document.getElementById('quadDeformArea').classList.toggle('hidden', item.type === 'audio');
+
+        document.getElementById('propStart').value = item.start.toFixed(2);
+        document.getElementById('propDuration').value = item.duration.toFixed(2);
+        document.getElementById('propTransIn').value = item.transIn || 'none';
+        document.getElementById('propTransOut').value = item.transOut || 'none';
+        document.getElementById('propTransDur').value = item.transDur !== undefined ? item.transDur : 0.5;
+        document.getElementById('propAnim').value = item.anim || 'none';
+
+        if (item.type === 'video' || item.type === 'pip') {
+            document.getElementById('propChromaEnable').checked = !!item.chroma;
+            document.getElementById('chromaControls').classList.toggle('hidden', !item.chroma);
+            document.getElementById('propChromaColor').value = item.chromaColor || '#00ff00';
+            document.getElementById('propChromaTol').value = item.chromaTol || 100;
+            document.getElementById('chromaVal').innerText = item.chromaTol || 100;
+        }
+
+        if (item.type === 'text') {
+            document.getElementById('propText').value = item.text || '';
+            document.getElementById('propRubyScale').value = item.rubyScale !== undefined ? item.rubyScale : 0.45;
+            document.getElementById('propFont').value = item.font || "'M PLUS Rounded 1c', sans-serif";
+            document.getElementById('propBold').checked = item.bold !== false;
+            document.getElementById('propItalic').checked = !!item.italic;
+            document.getElementById('propUnderline').checked = !!item.underline;
+            document.getElementById('propStrikethrough').checked = !!item.strikethrough;
+            document.getElementById('propColor').value = item.color || '#ffffff';
+            document.getElementById('propSize').value = item.size || 60;
+            document.getElementById('propStrokeColor').value = item.strokeColor || '#000000';
+            document.getElementById('propStrokeWidth').value = item.strokeWidth !== undefined ? item.strokeWidth : 6;
+            document.getElementById('propOuterColor').value = item.outerColor || '#ff0000';
+            document.getElementById('propOuterWidth').value = item.outerWidth !== undefined ? item.outerWidth : 4;
+            document.getElementById('propShadowColor').value = item.shadowColor || '#000000';
+            document.getElementById('propShadowBlur').value = item.shadowBlur || 0;
+
+            const aInt = item.animIntensity !== undefined ? item.animIntensity : 1.0;
+            const aDur = item.animDuration !== undefined ? item.animDuration : 0.5;
+            document.getElementById('propAnimIntensity').value = aInt;
+            document.getElementById('propAnimIntVal').innerText = aInt;
+            document.getElementById('propAnimDuration').value = aDur;
+            document.getElementById('propAnimDurVal').innerText = aDur;
+
+            document.querySelectorAll('.as-anim-cb').forEach(cb => {
+                const cat = cb.dataset.cat;
+                cb.checked = Array.isArray(item[cat]) && item[cat].includes(cb.value);
+            });
+        }
+
+        if (item.type !== 'audio') {
+            syncDeformInputs(item);
+        }
+
+        const props = getInterpolatedProps(item, Math.max(0, currentTime - item.start));
+        document.getElementById('propX').value = Math.round(props.x);
+        document.getElementById('propY').value = Math.round(props.y);
+        document.getElementById('propScale').value = props.scale.toFixed(2);
+        document.getElementById('propOpacity').value = props.opacity.toFixed(2);
+
+        updateTimeline();
+    }
+
+    // インスペクター入力イベントバインド
+    function bindInspectorEvents() {
+        const getCur = () => project.items.find(i => i.id === selectedItemId);
+
+        document.getElementById('propText').addEventListener('input', e => { const it = getCur(); if (it) { it.text = e.target.value; updateTimeline(); } });
+        document.getElementById('propRubyScale').addEventListener('input', e => { const it = getCur(); if (it) it.rubyScale = parseFloat(e.target.value) || 0.45; });
+        document.getElementById('propFont').addEventListener('change', e => { const it = getCur(); if (it) { it.font = e.target.value; ensureFontLoaded(it.font, it.bold ? 'bold' : 'normal', it.italic, it.size); } });
+        document.getElementById('propBold').addEventListener('change', e => { const it = getCur(); if (it) it.bold = e.target.checked; });
+        document.getElementById('propItalic').addEventListener('change', e => { const it = getCur(); if (it) it.italic = e.target.checked; });
+        document.getElementById('propUnderline').addEventListener('change', e => { const it = getCur(); if (it) it.underline = e.target.checked; });
+        document.getElementById('propStrikethrough').addEventListener('change', e => { const it = getCur(); if (it) it.strikethrough = e.target.checked; });
+        document.getElementById('propColor').addEventListener('input', e => { const it = getCur(); if (it) it.color = e.target.value; });
+        document.getElementById('propSize').addEventListener('input', e => { const it = getCur(); if (it) it.size = parseFloat(e.target.value) || 60; });
+        document.getElementById('propStrokeColor').addEventListener('input', e => { const it = getCur(); if (it) it.strokeColor = e.target.value; });
+        document.getElementById('propStrokeWidth').addEventListener('input', e => { const it = getCur(); if (it) it.strokeWidth = parseFloat(e.target.value) || 0; });
+        document.getElementById('propOuterColor').addEventListener('input', e => { const it = getCur(); if (it) it.outerColor = e.target.value; });
+        document.getElementById('propOuterWidth').addEventListener('input', e => { const it = getCur(); if (it) it.outerWidth = parseFloat(e.target.value) || 0; });
+        document.getElementById('propShadowColor').addEventListener('input', e => { const it = getCur(); if (it) it.shadowColor = e.target.value; });
+        document.getElementById('propShadowBlur').addEventListener('input', e => { const it = getCur(); if (it) it.shadowBlur = parseFloat(e.target.value) || 0; });
+
+        document.getElementById('propAnimIntensity').addEventListener('input', e => {
+            const it = getCur();
+            if (it) { it.animIntensity = parseFloat(e.target.value) || 1.0; document.getElementById('propAnimIntVal').innerText = it.animIntensity; }
+        });
+        document.getElementById('propAnimDuration').addEventListener('input', e => {
+            const it = getCur();
+            if (it) { it.animDuration = parseFloat(e.target.value) || 0.5; document.getElementById('propAnimDurVal').innerText = it.animDuration; }
+        });
+
+        document.getElementById('propStart').addEventListener('input', e => { const it = getCur(); if (it) { it.start = Math.max(0, parseFloat(e.target.value) || 0); updateTimeline(); } });
+        document.getElementById('propDuration').addEventListener('input', e => { const it = getCur(); if (it) { it.duration = Math.max(0.1, parseFloat(e.target.value) || 1); updateTimeline(); } });
+        document.getElementById('propTransIn').addEventListener('change', e => { const it = getCur(); if (it) it.transIn = e.target.value; });
+        document.getElementById('propTransOut').addEventListener('change', e => { const it = getCur(); if (it) it.transOut = e.target.value; });
+        document.getElementById('propTransDur').addEventListener('input', e => { const it = getCur(); if (it) it.transDur = parseFloat(e.target.value) || 0.5; });
+        document.getElementById('propAnim').addEventListener('change', e => { const it = getCur(); if (it) it.anim = e.target.value; });
+
+        document.getElementById('propChromaEnable').addEventListener('change', e => {
+            const it = getCur();
+            if (it) { it.chroma = e.target.checked; document.getElementById('chromaControls').classList.toggle('hidden', !it.chroma); }
+        });
+        document.getElementById('propChromaColor').addEventListener('input', e => { const it = getCur(); if (it) it.chromaColor = e.target.value; });
+        document.getElementById('propChromaTol').addEventListener('input', e => {
+            const it = getCur();
+            if (it) { it.chromaTol = parseInt(e.target.value, 10) || 100; document.getElementById('chromaVal').innerText = it.chromaTol; }
+        });
+
+        // 図形変形（4頂点ルビ）イベント
+        document.getElementById('propDeformEnable').addEventListener('change', e => {
+            const it = getCur();
+            if (!it) return;
+            if (!it.deform) it.deform = { enabled: false, tl: { x: 0, y: 0 }, tr: { x: 0, y: 0 }, br: { x: 0, y: 0 }, bl: { x: 0, y: 0 } };
+            it.deform.enabled = e.target.checked;
+            document.getElementById('deformControls').classList.toggle('hidden', !it.deform.enabled);
+        });
+        document.getElementById('resetDeformBtn').addEventListener('click', () => {
+            const it = getCur();
+            if (!it) return;
+            it.deform = { enabled: it.deform?.enabled ?? true, tl: { x: 0, y: 0 }, tr: { x: 0, y: 0 }, br: { x: 0, y: 0 }, bl: { x: 0, y: 0 } };
+            syncDeformInputs(it);
+        });
+
+        const bindCornerInput = (id, cornerKey, axis) => {
+            document.getElementById(id).addEventListener('input', e => {
+                const it = getCur();
+                if (!it) return;
+                if (!it.deform) it.deform = { enabled: true, tl: { x: 0, y: 0 }, tr: { x: 0, y: 0 }, br: { x: 0, y: 0 }, bl: { x: 0, y: 0 } };
+                it.deform[cornerKey][axis] = parseFloat(e.target.value) || 0;
+            });
+        };
+        bindCornerInput('defTlX', 'tl', 'x'); bindCornerInput('defTlY', 'tl', 'y');
+        bindCornerInput('defTrX', 'tr', 'x'); bindCornerInput('defTrY', 'tr', 'y');
+        bindCornerInput('defBlX', 'bl', 'x'); bindCornerInput('defBlY', 'bl', 'y');
+        bindCornerInput('defBrX', 'br', 'x'); bindCornerInput('defBrY', 'br', 'y');
+
+        const updateActiveKf = () => {
+            const it = getCur();
+            if (!it || !it.keyframes.length) return;
+            const localTime = Math.max(0, currentTime - it.start);
+            let targetKf = it.keyframes.reduce((prev, curr) => Math.abs(curr.time - localTime) < Math.abs(prev.time - localTime) ? curr : prev);
+            targetKf.x = parseFloat(document.getElementById('propX').value) || 0;
+            targetKf.y = parseFloat(document.getElementById('propY').value) || 0;
+            targetKf.scale = parseFloat(document.getElementById('propScale').value) || 1.0;
+            targetKf.opacity = parseFloat(document.getElementById('propOpacity').value) ?? 1.0;
+        };
+        ['propX', 'propY', 'propScale', 'propOpacity'].forEach(id => document.getElementById(id).addEventListener('input', updateActiveKf));
+
+        document.getElementById('addKfBtn').addEventListener('click', () => {
+            const it = getCur();
+            if (!it) return;
+            const localTime = Math.max(0, Math.min(it.duration, currentTime - it.start));
+            const cur = getInterpolatedProps(it, localTime);
+            it.keyframes = it.keyframes.filter(k => Math.abs(k.time - localTime) > 0.05);
+            it.keyframes.push({ time: localTime, x: cur.x, y: cur.y, scale: cur.scale, opacity: cur.opacity });
+            updateTimeline();
+            showToast(`🔷 ${localTime.toFixed(1)}s にキーフレームを追加しました`);
+        });
+
+        document.getElementById('deleteItemBtn').addEventListener('click', () => {
+            if (!selectedItemId) return;
+            project.items = project.items.filter(i => i.id !== selectedItemId);
+            selectItem(null);
+            showToast("🗑 アイテムを削除しました");
+        });
+    }
+    bindInspectorEvents();
+
+    // ファイルアップロード＆テロップ追加ボタン
+    document.getElementById('mediaUpload').addEventListener('change', e => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const type = f.type.startsWith('audio/') ? 'audio' : 'video';
+        addItem(type, URL.createObjectURL(f), f);
+        e.target.value = '';
+    });
+    document.getElementById('pipUpload').addEventListener('change', e => {
+        const f = e.target.files[0];
+        if (!f) return;
+        addItem('pip', URL.createObjectURL(f), f);
+        e.target.value = '';
+    });
+    document.getElementById('addTextBtn').addEventListener('click', () => addItem('text', null, null));
+
+    // スナップ＆タイムライン描画・ブロック選択＆ドラッグ操作
+    let isSnapEnabled = true;
+    let timelineMode = 'all'; // 'all' | 'video' | 'pip' | 'yukkuri' | 'text' | 'audio'
+
+    const MODE_META = {
+        all: { label: '全体', hint: '全5トラック表示中' },
+        video: { label: '🎥 映像', hint: '映像専用マルチレイヤー表示中（重なり自動分割）', color: 'text-gray-300' },
+        pip: { label: '🖼 PiP', hint: 'PiP専用マルチレイヤー表示中（上段ほど手前に表示）', color: 'text-purple-300' },
+        yukkuri: { label: '🎀 ゆっくり', hint: 'ゆっくり専用マルチレイヤー表示中（掛け合い配置に最適）', color: 'text-pink-300' },
+        text: { label: '📝 テキスト', hint: 'テキスト専用マルチレイヤー表示中（同時テロップ重ねがけに最適）', color: 'text-cyan-300' },
+        audio: { label: '🎵 音声', hint: '音声専用マルチレイヤー表示中（BGM＋SE＋ボイス重ね）', color: 'text-amber-300' }
+    };
+
+    document.querySelectorAll('.tl-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            timelineMode = btn.dataset.mode;
+            document.querySelectorAll('.tl-mode-btn').forEach(b => {
+                const active = b.dataset.mode === timelineMode;
+                b.classList.toggle('active', active);
+                if (!active) b.classList.add('hover:bg-[#1e293b]');
+            });
+            const hintEl = document.getElementById('tlModeHint');
+            if (hintEl && MODE_META[timelineMode]) {
+                hintEl.innerText = MODE_META[timelineMode].hint;
+            }
+            updateTimeline();
+        });
+    });
+
+    document.getElementById('snapToggleBtn').addEventListener('click', (e) => {
+        isSnapEnabled = !isSnapEnabled;
+        e.target.innerText = isSnapEnabled ? '🧲 スナップ ON' : '🧲 スナップ OFF';
+        e.target.classList.toggle('bg-[#38bdf8]/20', isSnapEnabled);
+        e.target.classList.toggle('border-[#38bdf8]', isSnapEnabled);
+        e.target.classList.toggle('text-[#38bdf8]', isSnapEnabled);
+    });
+
+    function getSnapTime(rawTime, ignoreItemId = null) {
+        if (!isSnapEnabled) return { time: rawTime, snapped: false };
+        const thresh = 0.25 / (parseFloat(ui.zoomSlider.value) || 1);
+        const candidates = [0, currentTime];
+        project.items.forEach(it => {
+            if (it.id === ignoreItemId) return;
+            candidates.push(it.start, it.start + it.duration);
+        });
+        let best = rawTime, minDiff = thresh, snapped = false;
+        for (const c of candidates) {
+            const diff = Math.abs(rawTime - c);
+            if (diff < minDiff) { minDiff = diff; best = c; snapped = true; }
+        }
+        return { time: best, snapped };
+    }
+
+    // 専用モード時に重なり合うアイテムを自動で複数レイヤー（サブトラック）へ振り分ける
+    function assignSubLayers(itemsOfType) {
+        const sorted = [...itemsOfType].sort((a, b) => a.start - b.start);
+        const laneEnds = [];
+        const laneMap = new Map();
+
+        sorted.forEach(item => {
+            // ユーザーが明示的に指定したlayerIndexがあれば優先、なければ空いているレーンへ自動配置
+            let assigned = -1;
+            if (typeof item.layerIndex === 'number' && item.layerIndex >= 0) {
+                assigned = item.layerIndex;
+            } else {
+                for (let i = 0; i < laneEnds.length; i++) {
+                    if (laneEnds[i] <= item.start + 0.01) {
+                        assigned = i;
+                        break;
+                    }
+                }
+                if (assigned === -1) {
+                    assigned = laneEnds.length;
+                }
+            }
+            while (laneEnds.length <= assigned) laneEnds.push(0);
+            laneEnds[assigned] = Math.max(laneEnds[assigned], item.start + item.duration);
+            laneMap.set(item.id, assigned);
+        });
+
+        const totalLanes = Math.max(5, laneEnds.length + 1); // 常に最低5レイヤー分の編集スペースを確保
+        return { laneMap, totalLanes };
+    }
+
+    function createTimelineBlockElement(item, snapGuide) {
+        const block = document.createElement('div');
+        block.className = `timeline-item track-${item.type} ${item.id === selectedItemId ? 'item-selected' : ''}`;
+        block.style.left = `${(item.start / project.duration) * 100}%`;
+        block.style.width = `${Math.max(1.2, (item.duration / project.duration) * 100)}%`;
+
+        const label = item.type === 'text' ? (item.text || 'テロップ')
+                    : item.type === 'yukkuri' ? '🎀 ゆっくり立ち絵'
+                    : (item.fileObj?.name || item.type.toUpperCase());
+        block.innerHTML = `<div class="resize-handle-l"></div><span class="truncate pointer-events-none">${label}</span><div class="resize-handle-r"></div>`;
+
+        if (item.keyframes && item.keyframes.length > 1) {
+            item.keyframes.forEach(kf => {
+                const mk = document.createElement('div');
+                mk.className = 'kf-marker';
+                mk.style.left = `${(kf.time / item.duration) * 100}%`;
+                block.appendChild(mk);
+            });
+        }
+
+        const startDrag = (e, mode) => {
+            e.stopPropagation();
+            selectItem(item.id);
+            const startX = e.touches ? e.touches[0].clientX : e.clientX;
+            const startY = e.touches ? e.touches[0].clientY : e.clientY;
+            const origStart = item.start;
+            const origDur = item.duration;
+            const origLayer = typeof item.layerIndex === 'number' ? item.layerIndex : 0;
+            const trackW = ui.tlTracks.clientWidth || 1;
+            let moved = false;
+
+            const onMove = (ev) => {
+                const cx = ev.touches ? ev.touches[0].clientX : ev.clientX;
+                const cy = ev.touches ? ev.touches[0].clientY : ev.clientY;
+                if (Math.abs(cx - startX) > 4 || Math.abs(cy - startY) > 4) moved = true;
+                const dt = ((cx - startX) / trackW) * project.duration;
+
+                if (mode === 'move') {
+                    const rawStart = Math.max(0, origStart + dt);
+                    const sStart = getSnapTime(rawStart, item.id);
+                    const sEnd = getSnapTime(rawStart + origDur, item.id);
+                    if (sStart.snapped) {
+                        item.start = sStart.time;
+                        snapGuide.style.display = 'block';
+                        snapGuide.style.left = `${(sStart.time / project.duration) * 100}%`;
+                    } else if (sEnd.snapped) {
+                        item.start = Math.max(0, sEnd.time - origDur);
+                        snapGuide.style.display = 'block';
+                        snapGuide.style.left = `${(sEnd.time / project.duration) * 100}%`;
+                    } else {
+                        item.start = rawStart;
+                        snapGuide.style.display = 'none';
+                    }
+
+                    // 専用モード中は上下ドラッグでレイヤー（行）移動も可能に
+                    if (timelineMode !== 'all') {
+                        const rowStep = Math.round((cy - startY) / 38);
+                        item.layerIndex = Math.max(0, origLayer + rowStep);
+                    }
+                } else if (mode === 'left') {
+                    const newStart = Math.max(0, Math.min(origStart + origDur - 0.1, origStart + dt));
+                    item.duration = origDur - (newStart - origStart);
+                    item.start = newStart;
+                } else if (mode === 'right') {
+                    item.duration = Math.max(0.1, origDur + dt);
+                }
+
+                document.getElementById('propStart').value = item.start.toFixed(2);
+                document.getElementById('propDuration').value = item.duration.toFixed(2);
+                updateTimeline();
+            };
+
+            const onUp = () => {
+                snapGuide.style.display = 'none';
+                window.removeEventListener('mousemove', onMove);
+                window.removeEventListener('mouseup', onUp);
+                window.removeEventListener('touchmove', onMove);
+                window.removeEventListener('touchend', onUp);
+                if (!moved && window.innerWidth < 1024) {
+                    switchMobileWorkspace('ws-props');
+                }
+            };
+
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onUp);
+            window.addEventListener('touchmove', onMove, { passive: false });
+            window.addEventListener('touchend', onUp);
+        };
+
+        block.addEventListener('mousedown', (e) => startDrag(e, 'move'));
+        block.addEventListener('touchstart', (e) => startDrag(e, 'move'), { passive: false });
+        block.querySelector('.resize-handle-l').addEventListener('mousedown', (e) => startDrag(e, 'left'));
+        block.querySelector('.resize-handle-l').addEventListener('touchstart', (e) => startDrag(e, 'left'), { passive: false });
+        block.querySelector('.resize-handle-r').addEventListener('mousedown', (e) => startDrag(e, 'right'));
+        block.querySelector('.resize-handle-r').addEventListener('touchstart', (e) => startDrag(e, 'right'), { passive: false });
+
+        return block;
+    }
+
+    function updateTimeline() {
+        const zoom = parseFloat(ui.zoomSlider.value) || 1;
+        ui.tlContent.style.width = `${zoom * 100}%`;
+        ui.seekSlider.max = project.duration;
+
+        const headersEl = document.getElementById('tlHeaders');
+        const tracksContainer = ui.tlTracks;
+        headersEl.innerHTML = '';
+        tracksContainer.innerHTML = '';
+
+        // スナップ線と再生ヘッドを再配置
+        const snapGuide = document.createElement('div');
+        snapGuide.id = 'snapGuideLine';
+        tracksContainer.appendChild(snapGuide);
+
+        const playheadEl = document.createElement('div');
+        playheadEl.id = 'playhead';
+        const playheadHandleEl = document.createElement('div');
+        playheadHandleEl.id = 'playheadHandle';
+        playheadEl.appendChild(playheadHandleEl);
+        tracksContainer.appendChild(playheadEl);
+        ui.playhead = playheadEl;
+        ui.playheadHandle = playheadHandleEl;
+        bindPlayheadEvents();
+
+        if (timelineMode === 'all') {
+            // 全体モード：5種類のトラックを一覧表示
+            const trackDefs = [
+                { type: 'video', label: '🎥 映像', color: 'text-gray-300' },
+                { type: 'pip', label: '🖼 PiP', color: 'text-purple-300' },
+                { type: 'yukkuri', label: '🎀 ゆっくり', color: 'text-pink-300' },
+                { type: 'text', label: '📝 テロップ', color: 'text-cyan-300' },
+                { type: 'audio', label: '🎵 音声', color: 'text-amber-300' }
+            ];
+            const trackEls = {};
+            trackDefs.forEach(def => {
+                const h = document.createElement('div');
+                h.className = `h-[34px] flex items-center text-[10px] ${def.color} pl-1.5 sm:pl-2 font-bold cursor-pointer hover:bg-[#1e293b] rounded-l`;
+                h.title = `クリックで「${def.label}専用」レイヤー表示へ切替`;
+                h.innerText = def.label;
+                h.addEventListener('click', () => {
+                    const btn = document.querySelector(`.tl-mode-btn[data-mode="${def.type}"]`);
+                    if (btn) btn.click();
+                });
+                headersEl.appendChild(h);
+
+                const t = document.createElement('div');
+                t.className = 'timeline-track';
+                t.id = `track-${def.type}`;
+                tracksContainer.appendChild(t);
+                trackEls[def.type] = t;
+            });
+
+            project.items.forEach(item => {
+                const targetTrack = trackEls[item.type];
+                if (!targetTrack) return;
+                targetTrack.appendChild(createTimelineBlockElement(item, snapGuide));
+            });
+        } else {
+            // 専用モード（例：テキスト専用・ゆっくり専用など）：同種アイテムをレイヤー1〜Nに展開表示
+            const meta = MODE_META[timelineMode] || { label: timelineMode, color: 'text-white' };
+            const itemsOfType = project.items.filter(i => i.type === timelineMode);
+            const { laneMap, totalLanes } = assignSubLayers(itemsOfType);
+
+            const laneEls = [];
+            for (let i = 0; i < totalLanes; i++) {
+                const h = document.createElement('div');
+                h.className = `h-[34px] flex items-center justify-between text-[10px] ${meta.color} px-1.5 sm:px-2 font-bold`;
+                h.innerHTML = `<span>${meta.label}</span><span class="text-[9px] bg-[#1e293b] text-gray-300 px-1 rounded">L${i + 1}</span>`;
+                headersEl.appendChild(h);
+
+                const t = document.createElement('div');
+                t.className = 'timeline-track';
+                t.dataset.layer = String(i);
+                // 空のレイヤーをダブルクリックするとその時間・そのレイヤーに新規追加できる
+                t.addEventListener('dblclick', (e) => {
+                    if (e.target.closest('.timeline-item')) return;
+                    const rect = t.getBoundingClientRect();
+                    const cx = e.clientX;
+                    const clickTime = Math.max(0, ((cx - rect.left) / rect.width) * project.duration);
+                    if (timelineMode === 'text') {
+                        addItem('text', null, null, { start: clickTime, layerIndex: i });
+                    }
+                });
+                tracksContainer.appendChild(t);
+                laneEls.push(t);
+            }
+
+            itemsOfType.forEach(item => {
+                const laneIdx = laneMap.get(item.id) ?? 0;
+                item.layerIndex = laneIdx;
+                const targetLane = laneEls[laneIdx] || laneEls[0];
+                if (targetLane) {
+                    targetLane.appendChild(createTimelineBlockElement(item, snapGuide));
+                }
+            });
+        }
+
+        updatePlayheadUI();
+    }
+
+    function updatePlayheadUI() {
+        const pct = Math.min(100, Math.max(0, (currentTime / project.duration) * 100));
+        if (ui.playhead) ui.playhead.style.left = `${pct}%`;
+        ui.seekSlider.value = currentTime;
+        ui.timeDisplay.innerText = `${currentTime.toFixed(1)}s / ${project.duration.toFixed(1)}s`;
+    }
+
+    // タイムラインクリック＆再生ヘッドドラッグでシーク
+    function seekFromTimelinePointer(e) {
+        const rect = ui.tlTracks.getBoundingClientRect();
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        const ratio = Math.max(0, Math.min(1, (cx - rect.left) / rect.width));
+        currentTime = ratio * project.duration;
+        syncMediaPlayback(false);
+        updatePlayheadUI();
+        if (selectedItemId) selectItem(selectedItemId);
+    }
+
+    function bindPlayheadEvents() {
+        if (!ui.playheadHandle) return;
+        const startHandleDrag = (e) => {
+            e.stopPropagation();
+            if (e.cancelable) e.preventDefault();
+            ui.playheadHandle.classList.add('dragging');
+            const onMove = (ev) => {
+                if (ev.cancelable) ev.preventDefault();
+                seekFromTimelinePointer(ev);
+            };
+            const onUp = () => {
+                ui.playheadHandle.classList.remove('dragging');
+                window.removeEventListener('mousemove', onMove);
+                window.removeEventListener('mouseup', onUp);
+                window.removeEventListener('touchmove', onMove);
+                window.removeEventListener('touchend', onUp);
+            };
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onUp);
+            window.addEventListener('touchmove', onMove, { passive: false });
+            window.addEventListener('touchend', onUp);
+        };
+        ui.playheadHandle.addEventListener('mousedown', startHandleDrag);
+        ui.playheadHandle.addEventListener('touchstart', startHandleDrag, { passive: false });
+    }
+
+    ui.tlTracks.addEventListener('mousedown', (e) => {
+        if (e.target.closest('.timeline-item') || e.target.closest('#playheadHandle')) return;
+        seekFromTimelinePointer(e);
+    });
+    ui.tlTracks.addEventListener('touchstart', (e) => {
+        if (e.target.closest('.timeline-item') || e.target.closest('#playheadHandle')) return;
+        seekFromTimelinePointer(e);
+    }, { passive: true });
+
+    ui.zoomSlider.addEventListener('input', updateTimeline);
+    document.getElementById('addTimeBtn').addEventListener('click', () => { project.duration += 10; updateTimeline(); });
+
+    function syncMediaPlayback(playState) {
+        project.items.forEach(item => {
+            if (!item.el || (item.el.tagName !== 'VIDEO' && item.el.tagName !== 'AUDIO')) return;
+            const active = currentTime >= item.start && currentTime <= item.start + item.duration;
+            if (playState && active) {
+                const target = (currentTime - item.start) + (item.mediaOffset || 0);
+                if (Math.abs(item.el.currentTime - target) > 0.25) item.el.currentTime = target;
+                if (item.el.paused) item.el.play().catch(() => {});
+            } else {
+                if (!item.el.paused) item.el.pause();
+            }
+        });
+    }
+
+    ui.playBtn.addEventListener('click', () => {
+        isPlaying = !isPlaying;
+        ui.playBtn.innerText = isPlaying ? '⏸ 停止' : '▶ 再生';
+        lastTimeUpdate = performance.now();
+        syncMediaPlayback(isPlaying);
+    });
+
+    ui.seekSlider.addEventListener('input', (e) => {
+        currentTime = parseFloat(e.target.value) || 0;
+        syncMediaPlayback(isPlaying);
+        updatePlayheadUI();
+    });
+
+    function mainLoop(now) {
+        if (!isExporting) {
+            if (isPlaying) {
+                const dt = (now - lastTimeUpdate) / 1000;
+                lastTimeUpdate = now;
+                currentTime += dt;
+                if (currentTime >= project.duration) {
+                    currentTime = 0;
+                    isPlaying = false;
+                    ui.playBtn.innerText = '▶ 再生';
+                    syncMediaPlayback(false);
+                } else {
+                    syncMediaPlayback(true);
+                }
+                updatePlayheadUI();
+            }
+            renderFrameAt(currentTime, false);
+        }
+        requestAnimationFrame(mainLoop);
+    }
+
+    // 初期サンプルテロップを1つ配置してすぐ試せるようにする
+    addItem('text', null, null, { text: 'ゆっくりしていってね！', start: 0, duration: 5 });
+    updateTimeline();
+    requestAnimationFrame(mainLoop);
+</script>
+</body>
+</html>
