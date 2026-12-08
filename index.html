@@ -60,6 +60,9 @@
         </div>
         <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <div id="statusMsg" class="text-[11px] sm:text-xs text-[#facc15] font-mono mr-1 hidden animate-pulse">処理中...</div>
+            <input type="file" id="ymeUploadInput" accept=".yme,.json" class="hidden">
+            <button id="loadYmeBtn" onclick="document.getElementById('ymeUploadInput').click()" class="bg-[#1e293b] hover:bg-[#334155] text-[#fbbf24] border border-[#f59e0b]/50 px-2.5 py-1.5 rounded text-[11px] sm:text-xs font-bold transition" title=".ymeプロジェクトファイルを開いて編集を再開">📂 .yme読込</button>
+            <button id="saveYmeBtn" class="bg-[#1e293b] hover:bg-[#334155] text-[#38bdf8] border border-[#38bdf8]/50 px-2.5 py-1.5 rounded text-[11px] sm:text-xs font-bold transition" title="現在の編集状況を独自形式(.yme)で保存">💾 .yme書き出し</button>
             <button id="shmlBtn" class="bg-[#1e293b] hover:bg-[#334155] text-[#a78bfa] border border-[#7c3aed]/50 px-2.5 py-1.5 rounded text-[11px] sm:text-xs font-bold transition">🧩 .shml</button>
             <button id="thumbSnapBtn" class="bg-[#1e293b] hover:bg-[#334155] text-[#34d399] border border-[#10b981]/50 px-2.5 py-1.5 rounded text-[11px] sm:text-xs font-bold transition">📸 スクショ</button>
             <button id="exportBtn" class="bg-gradient-to-r from-[#38bdf8] to-[#3b82f6] hover:opacity-90 text-black px-3 sm:px-5 py-1.5 rounded text-[11px] sm:text-xs font-black transition shadow-lg">🎬 MP4書き出し</button>
@@ -764,7 +767,10 @@
         };
 
         if ((type === 'video' || type === 'pip') && src) {
-            const isImage = fileObj && fileObj.type && fileObj.type.startsWith('image/');
+            const isImage = (fileObj && fileObj.type && fileObj.type.startsWith('image/')) ||
+                            (typeof src === 'string' && src.startsWith('data:image/')) ||
+                            !!extraProps.isImage;
+            item.isImage = isImage;
             if (isImage) {
                 const img = new Image();
                 img.src = src;
@@ -1049,6 +1055,315 @@
         } catch (err) {
             showToast('❌ .shml 実行エラー: ' + err.message);
         }
+    });
+
+    // =========================================================================
+    // 独自プロジェクト形式 (.yme) 書き出し・読み込みエンジン
+    // =========================================================================
+    function fileOrBlobToDataUrl(fileOrBlob) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(new Error('メディア変換に失敗しました'));
+            reader.readAsDataURL(fileOrBlob);
+        });
+    }
+
+    function imageElementToDataUrl(imgEl) {
+        if (!imgEl) return null;
+        if (imgEl.src && imgEl.src.startsWith('data:')) return imgEl.src;
+        try {
+            const w = imgEl.naturalWidth || imgEl.width;
+            const h = imgEl.naturalHeight || imgEl.height;
+            if (!w || !h) return null;
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            c.getContext('2d').drawImage(imgEl, 0, 0, w, h);
+            return c.toDataURL('image/png');
+        } catch (_) {
+            return null;
+        }
+    }
+
+    function dataUrlToFile(dataUrl, fileName = 'media.bin', fallbackMime = 'application/octet-stream') {
+        try {
+            const [header, base64] = dataUrl.split(',');
+            const mimeMatch = header.match(/:(.*?);/);
+            const mime = mimeMatch ? mimeMatch[1] : fallbackMime;
+            const bin = atob(base64);
+            const len = bin.length;
+            const u8 = new Uint8Array(len);
+            for (let i = 0; i < len; i++) u8[i] = bin.charCodeAt(i);
+            return new File([u8], fileName, { type: mime });
+        } catch (_) {
+            return null;
+        }
+    }
+
+    // .yme プロジェクト書き出し
+    async function exportProjectYme() {
+        ui.statusMsg.classList.remove('hidden');
+        ui.statusMsg.innerText = '.yme プロジェクト書き出し中...';
+        try {
+            // 同一ファイル参照の重複エンコードを避けるキャッシュ
+            const fileCache = new Map();
+            const serializedItems = [];
+
+            for (const item of project.items) {
+                let embeddedDataUrl = null;
+                let fileName = item.fileObj?.name || item.savedFileName || `${item.type}_${item.id}`;
+                let fileMime = item.fileObj?.type || item.savedFileMime || '';
+
+                if (item.fileObj) {
+                    if (fileCache.has(item.fileObj)) {
+                        embeddedDataUrl = fileCache.get(item.fileObj);
+                    } else {
+                        embeddedDataUrl = await fileOrBlobToDataUrl(item.fileObj);
+                        fileCache.set(item.fileObj, embeddedDataUrl);
+                    }
+                } else if (typeof item.src === 'string' && item.src.startsWith('data:')) {
+                    embeddedDataUrl = item.src;
+                } else if (typeof item.src === 'string' && item.src.startsWith('blob:')) {
+                    try {
+                        const resp = await fetch(item.src);
+                        const blob = await resp.blob();
+                        fileMime = fileMime || blob.type;
+                        embeddedDataUrl = await fileOrBlobToDataUrl(blob);
+                    } catch (_) {}
+                }
+
+                const closedImgData = item.type === 'yukkuri' ? imageElementToDataUrl(item.closedImg) : null;
+                const openImgData = item.type === 'yukkuri' ? imageElementToDataUrl(item.openImg) : null;
+
+                serializedItems.push({
+                    id: item.id,
+                    type: item.type,
+                    start: item.start,
+                    duration: item.duration,
+                    mediaOffset: item.mediaOffset || 0,
+                    layerIndex: item.layerIndex,
+                    muted: !!item.muted,
+                    isImage: !!item.isImage,
+                    fileName,
+                    fileMime,
+                    mediaData: embeddedDataUrl,
+                    closedImgData,
+                    openImgData,
+                    text: item.text,
+                    rubyScale: item.rubyScale,
+                    font: item.font,
+                    bold: item.bold,
+                    italic: item.italic,
+                    underline: item.underline,
+                    strikethrough: item.strikethrough,
+                    color: item.color,
+                    strokeColor: item.strokeColor,
+                    strokeWidth: item.strokeWidth,
+                    outerColor: item.outerColor,
+                    outerWidth: item.outerWidth,
+                    shadowColor: item.shadowColor,
+                    shadowBlur: item.shadowBlur,
+                    size: item.size,
+                    entrances: item.entrances ? [...item.entrances] : [],
+                    loops: item.loops ? [...item.loops] : [],
+                    exits: item.exits ? [...item.exits] : [],
+                    animIntensity: item.animIntensity,
+                    animDuration: item.animDuration,
+                    chroma: !!item.chroma,
+                    chromaColor: item.chromaColor,
+                    chromaTol: item.chromaTol,
+                    deform: item.deform ? JSON.parse(JSON.stringify(item.deform)) : { enabled: false, tl: { x: 0, y: 0 }, tr: { x: 0, y: 0 }, br: { x: 0, y: 0 }, bl: { x: 0, y: 0 } },
+                    transIn: item.transIn || 'none',
+                    transOut: item.transOut || 'none',
+                    transDur: item.transDur !== undefined ? item.transDur : 0.5,
+                    anim: item.anim || 'none',
+                    keyframes: item.keyframes ? JSON.parse(JSON.stringify(item.keyframes)) : []
+                });
+            }
+
+            const ymePayload = {
+                format: 'YuJitsuMasterEditProject',
+                version: '0.4',
+                exportedAt: new Date().toISOString(),
+                projectMeta: {
+                    duration: project.duration,
+                    currentTime,
+                    timelineMode,
+                    isSnapEnabled,
+                    zoom: parseFloat(ui.zoomSlider.value) || 1
+                },
+                yukkuriSet: {
+                    closedImgData: imageElementToDataUrl(yukkuriTemp.closedImg),
+                    openImgData: imageElementToDataUrl(yukkuriTemp.openImg)
+                },
+                items: serializedItems
+            };
+
+            const jsonStr = JSON.stringify(ymePayload);
+            const blob = new Blob([jsonStr], { type: 'application/x-yujitsu-master-edit+json' });
+            const url = URL.createObjectURL(blob);
+            const now = new Date();
+            const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `yujitsu_project_${stamp}.yme`;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            showToast(`💾 プロジェクトを .yme 形式で書き出しました (${serializedItems.length}アイテム)`);
+        } catch (err) {
+            console.error(err);
+            showToast('❌ .yme 書き出しエラー: ' + (err.message || err));
+        } finally {
+            ui.statusMsg.classList.add('hidden');
+        }
+    }
+
+    // .yme プロジェクト読み込み
+    async function importProjectYme(file) {
+        if (!file) return;
+        ui.statusMsg.classList.remove('hidden');
+        ui.statusMsg.innerText = '.yme プロジェクト読み込み中...';
+        try {
+            isPlaying = false;
+            ui.playBtn.innerText = '▶ 再生';
+            syncMediaPlayback(false);
+
+            const text = await file.text();
+            const data = JSON.parse(text);
+            if (!data || data.format !== 'YuJitsuMasterEditProject' || !Array.isArray(data.items)) {
+                throw new Error('有効な .yme プロジェクトファイルではありません。');
+            }
+
+            // 既存のBlob URLを解放してプロジェクトをリセット
+            project.items.forEach(it => {
+                if (typeof it.src === 'string' && it.src.startsWith('blob:')) {
+                    try { URL.revokeObjectURL(it.src); } catch (_) {}
+                }
+            });
+            project.items = [];
+            selectedItemId = null;
+
+            const meta = data.projectMeta || {};
+            project.duration = Math.max(5, Number(meta.duration) || 30);
+            currentTime = Math.max(0, Math.min(project.duration, Number(meta.currentTime) || 0));
+            if (meta.zoom) ui.zoomSlider.value = meta.zoom;
+
+            // ゆっくり立ち絵セットの復元
+            if (data.yukkuriSet) {
+                if (data.yukkuriSet.closedImgData) {
+                    const imgC = new Image();
+                    imgC.src = data.yukkuriSet.closedImgData;
+                    yukkuriTemp.closedImg = imgC;
+                } else {
+                    yukkuriTemp.closedImg = null;
+                }
+                if (data.yukkuriSet.openImgData) {
+                    const imgO = new Image();
+                    imgO.src = data.yukkuriSet.openImgData;
+                    yukkuriTemp.openImg = imgO;
+                } else {
+                    yukkuriTemp.openImg = null;
+                }
+                const statusEl = document.getElementById('yukkuriPreviewStatus');
+                if (statusEl) {
+                    statusEl.innerText = (yukkuriTemp.closedImg || yukkuriTemp.openImg)
+                        ? `通常顔: ${yukkuriTemp.closedImg ? '設定済' : '未設定'} / 発声顔: ${yukkuriTemp.openImg ? '設定済' : '未設定'}`
+                        : '未設定（片方だけでも配置可能）';
+                }
+            }
+
+            // 各タイムラインアイテムを復元
+            for (const raw of data.items) {
+                let restoredFile = null;
+                let restoredSrc = null;
+
+                if (raw.mediaData) {
+                    restoredFile = dataUrlToFile(raw.mediaData, raw.fileName || `${raw.type}.bin`, raw.fileMime || '');
+                    restoredSrc = restoredFile ? URL.createObjectURL(restoredFile) : raw.mediaData;
+                }
+
+                let closedImg = null;
+                let openImg = null;
+                if (raw.type === 'yukkuri') {
+                    if (raw.closedImgData) {
+                        closedImg = new Image();
+                        closedImg.src = raw.closedImgData;
+                    }
+                    if (raw.openImgData) {
+                        openImg = new Image();
+                        openImg.src = raw.openImgData;
+                    }
+                    if (!closedImg) closedImg = openImg;
+                    if (!openImg) openImg = closedImg;
+                }
+
+                const restoredItem = addItem(raw.type, restoredSrc, restoredFile, {
+                    start: raw.start,
+                    duration: raw.duration,
+                    mediaOffset: raw.mediaOffset || 0,
+                    layerIndex: raw.layerIndex,
+                    muted: !!raw.muted,
+                    isImage: !!raw.isImage,
+                    text: raw.text,
+                    rubyScale: raw.rubyScale,
+                    font: raw.font,
+                    bold: raw.bold,
+                    italic: raw.italic,
+                    underline: raw.underline,
+                    strikethrough: raw.strikethrough,
+                    color: raw.color,
+                    strokeColor: raw.strokeColor,
+                    strokeWidth: raw.strokeWidth,
+                    outerColor: raw.outerColor,
+                    outerWidth: raw.outerWidth,
+                    shadowColor: raw.shadowColor,
+                    shadowBlur: raw.shadowBlur,
+                    size: raw.size,
+                    entrances: raw.entrances,
+                    loops: raw.loops,
+                    exits: raw.exits,
+                    animIntensity: raw.animIntensity,
+                    animDuration: raw.animDuration,
+                    chroma: raw.chroma,
+                    chromaColor: raw.chromaColor,
+                    chromaTol: raw.chromaTol,
+                    deform: raw.deform,
+                    transIn: raw.transIn,
+                    transOut: raw.transOut,
+                    transDur: raw.transDur,
+                    anim: raw.anim,
+                    closedImg,
+                    openImg,
+                    keyframes: raw.keyframes
+                });
+                if (raw.id) restoredItem.id = raw.id;
+                if (raw.fileName) restoredItem.savedFileName = raw.fileName;
+                if (raw.fileMime) restoredItem.savedFileMime = raw.fileMime;
+            }
+
+            if (project.items.length > 0) {
+                selectItem(project.items[0].id);
+            } else {
+                selectItem(null);
+            }
+            updateTimeline();
+            updatePlayheadUI();
+            showToast(`📂 「${file.name}」を読み込みました (${project.items.length}アイテム)`);
+        } catch (err) {
+            console.error(err);
+            showToast('❌ .yme 読み込みエラー: ' + (err.message || err));
+        } finally {
+            ui.statusMsg.classList.add('hidden');
+        }
+    }
+
+    document.getElementById('saveYmeBtn').addEventListener('click', exportProjectYme);
+    document.getElementById('ymeUploadInput').addEventListener('change', async (e) => {
+        const f = e.target.files[0];
+        if (f) await importProjectYme(f);
+        e.target.value = '';
     });
 
     // サムネイル用高画質スクショ出力 & MP4書き出し設定モーダル制御
