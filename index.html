@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>YuJitsuMasterEdit v.0.7 - All-in-One Studio</title>
+    <title>YuJitsuMasterEdit v.0.8 - All-in-One Studio</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=Hachi+Maru+Pop&family=M+PLUS+Rounded+1c:wght@400;700;800&family=Noto+Sans+JP:wght@400;700;900&family=Noto+Serif+JP:wght@400;700;900&family=Reggae+One&family=RocknRoll+One&family=Zen+Maru+Gothic:wght@400;700;900&display=swap" rel="stylesheet">
@@ -59,7 +59,7 @@
             <div class="bg-gradient-to-br from-[#38bdf8] to-[#818cf8] text-black font-black px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-sm sm:text-base shadow">YM</div>
             <div>
                 <h1 class="text-sm sm:text-base font-extrabold text-white tracking-wide flex items-center gap-1.5 sm:gap-2">
-                    YuJitsuMasterEdit <span class="text-[9px] sm:text-[10px] font-bold bg-[#38bdf8]/20 text-[#38bdf8] border border-[#38bdf8]/50 px-1.5 sm:px-2 py-0.5 rounded-full">v.0.7</span>
+                    YuJitsuMasterEdit <span class="text-[9px] sm:text-[10px] font-bold bg-[#38bdf8]/20 text-[#38bdf8] border border-[#38bdf8]/50 px-1.5 sm:px-2 py-0.5 rounded-full">v.0.8</span>
                 </h1>
             </div>
         </div>
@@ -297,6 +297,31 @@
                     <div id="chromaControls" class="grid grid-cols-2 gap-2 hidden pt-1">
                         <div><label class="text-[10px] text-gray-400">透過色</label><input type="color" id="propChromaColor" value="#00ff00" class="input-ui !h-6 !p-0"></div>
                         <div><label class="text-[10px] text-gray-400">許容度: <span id="chromaVal">100</span></label><input type="range" id="propChromaTol" min="10" max="250" value="100" class="w-full accent-[#10b981]"></div>
+                    </div>
+                </div>
+
+                <!-- フィルター・カラーエフェクト（10種類） -->
+                <div id="filterArea" class="bg-[#030712] p-2 rounded border border-[#1f2937] space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-[#a78bfa]">🎨 フィルターエフェクト (10種)</span>
+                        <span id="filterIntensityVal" class="text-[10px] text-[#a78bfa] font-bold">100%</span>
+                    </div>
+                    <select id="propFilterType" class="input-ui !py-1">
+                        <option value="none">なし（標準）</option>
+                        <option value="rainbow">🌈 虹（レインボーシフト）</option>
+                        <option value="retro">📻 レトロ（ヴィンテージ・走査線）</option>
+                        <option value="mono">🎬 モノクロ（白黒）</option>
+                        <option value="invert">🔄 反転（ネガポジ反転）</option>
+                        <option value="sepia">📜 セピア（懐古調）</option>
+                        <option value="vivid">✨ ビビッド（鮮やか強調）</option>
+                        <option value="cyber">🌃 サイバーネオン（青紫発光）</option>
+                        <option value="vignette">🔦 ビネット（周辺減光・映画風）</option>
+                        <option value="blur">💧 ソフトブラー（ふんわりぼかし）</option>
+                        <option value="glitch">⚡ デジタルグリッチ（RGBズレ）</option>
+                    </select>
+                    <div id="filterIntensityRow" class="hidden pt-1">
+                        <label class="block text-[10px] text-gray-400 mb-0.5">フィルター適用度</label>
+                        <input type="range" id="propFilterIntensity" min="10" max="100" step="5" value="100" class="w-full accent-[#a78bfa]">
                     </div>
                 </div>
 
@@ -586,12 +611,17 @@
             <div class="space-y-3 max-h-80 overflow-y-auto pr-1 text-xs">
                 <div class="bg-[#030712] p-3 rounded border border-[#38bdf8]/50 space-y-1.5">
                     <div class="flex items-center justify-between">
-                        <span class="font-black text-[#38bdf8] text-sm">🆕 v.0.7 最新アップデート</span>
+                        <span class="font-black text-[#38bdf8] text-sm">🆕 v.0.8 最新アップデート</span>
                         <span class="text-[10px] bg-[#38bdf8]/20 text-[#38bdf8] px-2 py-0.5 rounded-full font-bold">NEW</span>
                     </div>
                     <ul class="list-disc list-inside space-y-1 text-gray-200">
-                        <li><b>書き出し方法の選択機能を追加</b>：従来の「⚡ WebCodecs 爆速MP4書き出し」に加え、スマホや全ブラウザで安定動作する「🎥 動画を再生し録画する（リアルタイム録画書き出し）」方式を選択可能に！</li>
-                        <li><b>v.0.7 アップデート</b>：書き出し設定モーダルから録画方式・FPS・解像度を自由に組み合わせて出力できるよう改善しました。</li>
+                        <li><b>10種類のフィルターエフェクトを追加</b>：🌈虹・📻レトロ・🎬モノクロ・🔄反転・📜セピア・✨ビビッド・🌃サイバーネオン・🔦ビネット・💧ソフトブラー・⚡デジタルグリッチを搭載！適用度スライダーで微調整できます。</li>
+                    </ul>
+                </div>
+                <div class="bg-[#030712] p-3 rounded border border-[#1f2937] space-y-1.5">
+                    <span class="font-bold text-gray-300">📦 v.0.7 アップデート履歴</span>
+                    <ul class="list-disc list-inside space-y-1 text-gray-400">
+                        <li>書き出し方式の選択機能（「⚡ WebCodecs 爆速MP4書き出し」＆「🎥 動画を再生し録画する」）を追加</li>
                     </ul>
                 </div>
                 <div class="bg-[#030712] p-3 rounded border border-[#1f2937] space-y-1.5">
@@ -678,7 +708,7 @@
     // 1. プロジェクト状態管理
     // =========================================================================
     const project = {
-        version: '0.7',
+        version: '0.8',
         aspect: 'landscape', // 'landscape' (1920x1080) | 'shorts' (1080x1920)
         bgColor: '#000000',
         duration: 30.0,
@@ -1094,6 +1124,7 @@
         document.getElementById('visualTimingArea').classList.toggle('hidden', isAudio);
         document.getElementById('keyframeCoordArea').classList.toggle('hidden', isAudio);
         document.getElementById('quadDeformArea').classList.toggle('hidden', isAudio);
+        document.getElementById('filterArea').classList.toggle('hidden', isAudio || item.type === 'mosaic');
 
         document.getElementById('detachAudioBtn').classList.toggle('hidden', item.type !== 'video');
         document.getElementById('aiTrackBtn').classList.toggle('hidden', item.type !== 'video');
@@ -1101,41 +1132,13 @@
         document.getElementById('chromaArea').classList.toggle('hidden', !(item.type === 'video' || item.type === 'pip'));
         document.getElementById('propTextArea').classList.toggle('hidden', item.type !== 'text');
 
-        if (isAudio) {
-            document.getElementById('audioFileNameLabel').innerText = item.name;
-            document.getElementById('audioPropStart').value = item.start.toFixed(2);
-            document.getElementById('audioPropDuration').value = item.duration.toFixed(2);
-            document.getElementById('audioPropVolume').value = item.volume ?? 1.0;
-            document.getElementById('audioVolVal').innerText = `${Math.round((item.volume ?? 1.0) * 100)}%`;
-            document.getElementById('audioFadeIn').value = item.fadeIn || 0;
-            document.getElementById('audioFadeOut').value = item.fadeOut || 0;
-        } else {
-            document.getElementById('propStart').value = item.start.toFixed(2);
-            document.getElementById('propDuration').value = item.duration.toFixed(2);
-            document.getElementById('propTransIn').value = item.transIn || 'none';
-            document.getElementById('propTransOut').value = item.transOut || 'none';
-            document.getElementById('propTransDur').value = item.transDur || 0.5;
-            document.getElementById('propAnim').value = item.anim || 'none';
-
-            const st = getInterpolatedState(item, project.currentTime);
-            document.getElementById('propX').value = Math.round(st.x);
-            document.getElementById('propY').value = Math.round(st.y);
-            document.getElementById('propScale').value = Number(st.scale).toFixed(2);
-            document.getElementById('propOpacity').value = Number(st.opacity).toFixed(2);
-
-            const defEnabled = !!(item.deform && item.deform.enabled);
-            document.getElementById('propDeformEnable').checked = defEnabled;
-            document.getElementById('deformControls').classList.toggle('hidden', !defEnabled);
-            if (item.deform) {
-                document.getElementById('defTlX').value = item.deform.tl.x;
-                document.getElementById('defTlY').value = item.deform.tl.y;
-                document.getElementById('defTrX').value = item.deform.tr.x;
-                document.getElementById('defTrY').value = item.deform.tr.y;
-                document.getElementById('defBlX').value = item.deform.bl.x;
-                document.getElementById('defBlY').value = item.deform.bl.y;
-                document.getElementById('defBrX').value = item.deform.br.x;
-                document.getElementById('defBrY').value = item.deform.br.y;
-            }
+        if (!isAudio && item.type !== 'mosaic') {
+            const fType = item.filterType || 'none';
+            const fInt = item.filterIntensity !== undefined ? item.filterIntensity : 100;
+            document.getElementById('propFilterType').value = fType;
+            document.getElementById('propFilterIntensity').value = fInt;
+            document.getElementById('filterIntensityVal').innerText = `${fInt}%`;
+            document.getElementById('filterIntensityRow').classList.toggle('hidden', fType === 'none');
         }
 
         if (item.type === 'mosaic') {
@@ -1232,6 +1235,17 @@
     bindPropInput('propChromaTol', (it, el) => {
         it.chroma.tolerance = parseInt(el.value, 10) || 100;
         document.getElementById('chromaVal').innerText = it.chroma.tolerance;
+    });
+
+    // フィルターエフェクト（10種類）
+    bindPropInput('propFilterType', (it, el) => {
+        it.filterType = el.value;
+        if (it.filterIntensity === undefined) it.filterIntensity = 100;
+        document.getElementById('filterIntensityRow').classList.toggle('hidden', el.value === 'none');
+    }, 'change');
+    bindPropInput('propFilterIntensity', (it, el) => {
+        it.filterIntensity = parseInt(el.value, 10) || 100;
+        document.getElementById('filterIntensityVal').innerText = `${it.filterIntensity}%`;
     });
 
     // テロップ詳細
@@ -1557,7 +1571,7 @@
         }
         const payload = {
             format: 'YuJitsuMasterEditProject',
-            version: '0.7',
+            version: '0.8',
             savedAt: new Date().toISOString(),
             project: {
                 aspect: project.aspect,
@@ -1569,7 +1583,7 @@
         const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = `project_v0.7_${Date.now()}.yme`;
+        a.download = `project_v0.8_${Date.now()}.yme`;
         a.click();
         showToast('✅ .yme ファイルを保存しました！');
     });
@@ -2121,6 +2135,40 @@
             const dw = w * scale;
             const dh = h * scale;
 
+            // 10種フィルター適用ヘルパー（CSS filter + 後処理オーバーレイ）
+            const fType = item.filterType || 'none';
+            const fRatio = Math.max(0, Math.min(1, (item.filterIntensity !== undefined ? item.filterIntensity : 100) / 100));
+            let activeCssFilters = [];
+            if (targetCtx.filter && targetCtx.filter !== 'none') activeCssFilters.push(targetCtx.filter);
+
+            if (fType !== 'none' && fRatio > 0) {
+                if (fType === 'rainbow') {
+                    const hue = Math.round((t * 140) % 360);
+                    activeCssFilters.push(`hue-rotate(${hue}deg) saturate(${100 + Math.round(80 * fRatio)}%)`);
+                } else if (fType === 'retro') {
+                    activeCssFilters.push(`sepia(${Math.round(55 * fRatio)}%) contrast(${100 + Math.round(25 * fRatio)}%) brightness(${100 - Math.round(8 * fRatio)}%) saturate(${100 - Math.round(25 * fRatio)}%)`);
+                } else if (fType === 'mono') {
+                    activeCssFilters.push(`grayscale(${Math.round(100 * fRatio)}%) contrast(${100 + Math.round(15 * fRatio)}%)`);
+                } else if (fType === 'invert') {
+                    activeCssFilters.push(`invert(${Math.round(100 * fRatio)}%)`);
+                } else if (fType === 'sepia') {
+                    activeCssFilters.push(`sepia(${Math.round(100 * fRatio)}%)`);
+                } else if (fType === 'vivid') {
+                    activeCssFilters.push(`saturate(${100 + Math.round(120 * fRatio)}%) contrast(${100 + Math.round(20 * fRatio)}%)`);
+                } else if (fType === 'cyber') {
+                    activeCssFilters.push(`hue-rotate(${Math.round(220 * fRatio)}deg) saturate(${100 + Math.round(110 * fRatio)}%) contrast(${100 + Math.round(25 * fRatio)}%)`);
+                } else if (fType === 'blur') {
+                    activeCssFilters.push(`blur(${(12 * fRatio).toFixed(1)}px)`);
+                } else if (fType === 'glitch') {
+                    const gx = Math.sin(t * 55) * 14 * fRatio;
+                    activeCssFilters.push(`contrast(${100 + Math.round(35 * fRatio)}%) saturate(${100 + Math.round(60 * fRatio)}%)`);
+                    if (Math.sin(t * 37) > 0.3) targetCtx.translate(gx, 0);
+                }
+            }
+            if (activeCssFilters.length > 0 && 'filter' in targetCtx) {
+                targetCtx.filter = activeCssFilters.join(' ');
+            }
+
             if (item.type === 'mosaic') {
                 const rx = Math.max(0, Math.round(cx - dw / 2));
                 const ry = Math.max(0, Math.round(cy - dh / 2));
@@ -2162,6 +2210,32 @@
                     } else {
                         targetCtx.drawImage(item.mediaEl, cx - dw / 2, cy - dh / 2, dw, dh);
                     }
+                }
+            }
+
+            // レトロ走査線・ビネット・グリッチ色収差オーバーレイ
+            if (fType !== 'none' && fRatio > 0 && item.type !== 'mosaic') {
+                targetCtx.filter = 'none';
+                const left = cx - dw / 2;
+                const top = cy - dh / 2;
+                if (fType === 'retro') {
+                    targetCtx.fillStyle = `rgba(255, 210, 140, ${0.12 * fRatio})`;
+                    targetCtx.fillRect(left, top, dw, dh);
+                    targetCtx.fillStyle = `rgba(0, 0, 0, ${0.22 * fRatio})`;
+                    for (let sy = top; sy < top + dh; sy += 6) {
+                        targetCtx.fillRect(left, sy, dw, 2);
+                    }
+                } else if (fType === 'vignette') {
+                    const grad = targetCtx.createRadialGradient(cx, cy, Math.min(dw, dh) * 0.22, cx, cy, Math.max(dw, dh) * 0.65);
+                    grad.addColorStop(0, 'rgba(0,0,0,0)');
+                    grad.addColorStop(1, `rgba(0,0,0,${0.82 * fRatio})`);
+                    targetCtx.fillStyle = grad;
+                    targetCtx.fillRect(left, top, dw, dh);
+                } else if (fType === 'glitch' && Math.cos(t * 43) > 0.2) {
+                    targetCtx.fillStyle = `rgba(0, 255, 255, ${0.18 * fRatio})`;
+                    targetCtx.fillRect(left - 8 * fRatio, top + (Math.sin(t * 30) * dh * 0.3), dw, 14);
+                    targetCtx.fillStyle = `rgba(255, 0, 100, ${0.18 * fRatio})`;
+                    targetCtx.fillRect(left + 8 * fRatio, top + (Math.cos(t * 25) * dh * 0.3), dw, 10);
                 }
             }
 
@@ -2611,7 +2685,7 @@
                 const blob = new Blob([muxer.target.buffer], { type: 'video/mp4' });
                 const a = document.createElement('a');
                 a.href = URL.createObjectURL(blob);
-                a.download = `yujitsu_v0.7_${outW}x${outH}.mp4`;
+                a.download = `yujitsu_v0.8_${outW}x${outH}.mp4`;
                 a.click();
                 progText.innerText = '✅ 爆速MP4書き出し完了！';
                 progPct.innerText = '100%';
