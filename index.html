@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>YuJitsuMasterEdit v.0.9 - All-in-One Studio</title>
+    <title>YuJitsuMasterEdit v.0.91 - All-in-One Studio</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=Hachi+Maru+Pop&family=M+PLUS+Rounded+1c:wght@400;700;800&family=Noto+Sans+JP:wght@400;700;900&family=Noto+Serif+JP:wght@400;700;900&family=Reggae+One&family=RocknRoll+One&family=Zen+Maru+Gothic:wght@400;700;900&display=swap" rel="stylesheet">
@@ -59,7 +59,7 @@
             <div class="bg-gradient-to-br from-[#38bdf8] to-[#818cf8] text-black font-black px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-sm sm:text-base shadow">YM</div>
             <div>
                 <h1 class="text-sm sm:text-base font-extrabold text-white tracking-wide flex items-center gap-1.5 sm:gap-2">
-                    YuJitsuMasterEdit <span class="text-[9px] sm:text-[10px] font-bold bg-[#38bdf8]/20 text-[#38bdf8] border border-[#38bdf8]/50 px-1.5 sm:px-2 py-0.5 rounded-full">v.0.9</span>
+                    YuJitsuMasterEdit <span class="text-[9px] sm:text-[10px] font-bold bg-[#38bdf8]/20 text-[#38bdf8] border border-[#38bdf8]/50 px-1.5 sm:px-2 py-0.5 rounded-full">v.0.91</span>
                 </h1>
             </div>
         </div>
@@ -611,10 +611,16 @@
             <div class="space-y-3 max-h-80 overflow-y-auto pr-1 text-xs">
                 <div class="bg-[#030712] p-3 rounded border border-[#38bdf8]/50 space-y-1.5">
                     <div class="flex items-center justify-between">
-                        <span class="font-black text-[#38bdf8] text-sm">🆕 v.0.9 最新アップデート</span>
+                        <span class="font-black text-[#38bdf8] text-sm">🆕 v.0.91 バグ修正アップデート</span>
                         <span class="text-[10px] bg-[#38bdf8]/20 text-[#38bdf8] px-2 py-0.5 rounded-full font-bold">NEW</span>
                     </div>
                     <ul class="list-disc list-inside space-y-1 text-gray-200">
+                        <li><b>録画書き出しの途中停止・完了後に音が消える不具合を修正</b>：Web Audio API のルーティングを永続キャッシュ化し、録画を途中でキャンセル・停止しても通常のプレビュー再生で音声が正常に鳴り続けるよう修正しました。</li>
+                    </ul>
+                </div>
+                <div class="bg-[#030712] p-3 rounded border border-[#1f2937] space-y-1.5">
+                    <span class="font-bold text-gray-300">📦 v.0.9 アップデート履歴</span>
+                    <ul class="list-disc list-inside space-y-1 text-gray-400">
                         <li><b>タイムライン常時 +30秒 自動拡張</b>：クリップの移動・延長や再生ヘッド移動に合わせて、常に末尾から30秒先まで右スクロール＆編集スペースが自動拡張されるようになりました。</li>
                     </ul>
                 </div>
@@ -714,7 +720,7 @@
     // 1. プロジェクト状態管理
     // =========================================================================
     const project = {
-        version: '0.9',
+        version: '0.91',
         aspect: 'landscape', // 'landscape' (1920x1080) | 'shorts' (1080x1920)
         bgColor: '#000000',
         duration: 30.0,
@@ -1577,7 +1583,7 @@
         }
         const payload = {
             format: 'YuJitsuMasterEditProject',
-            version: '0.9',
+            version: '0.91',
             savedAt: new Date().toISOString(),
             project: {
                 aspect: project.aspect,
@@ -1589,7 +1595,7 @@
         const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = `project_v0.9_${Date.now()}.yme`;
+        a.download = `project_v0.91_${Date.now()}.yme`;
         a.click();
         showToast('✅ .yme ファイルを保存しました！');
     });
@@ -2489,6 +2495,9 @@
     }
 
     function syncMediaElements(t, playing) {
+        if (playing && sharedRecordAudioCtx && sharedRecordAudioCtx.state === 'suspended') {
+            sharedRecordAudioCtx.resume().catch(() => {});
+        }
         for (const it of project.items) {
             if (!it.mediaEl || (it.mediaEl.tagName !== 'VIDEO' && it.mediaEl.tagName !== 'AUDIO')) continue;
             const active = t >= it.start && t <= it.start + it.duration;
@@ -2622,7 +2631,7 @@
             outCanvas.toBlob((blob) => {
                 const a = document.createElement('a');
                 a.href = URL.createObjectURL(blob);
-                a.download = `thumbnail_v0.9_${Date.now()}.${ext}`;
+                a.download = `thumbnail_v0.91_${Date.now()}.${ext}`;
                 a.click();
                 renderPreview();
                 closeExportModal();
@@ -2650,6 +2659,10 @@
         }
     });
 
+    // 共有AudioContextと要素ごとのSourceNodeを保持（close()による音消失バグ防止）
+    let sharedRecordAudioCtx = null;
+    const mediaElementSourceMap = new WeakMap();
+
     async function runRealtimeRecordExport(width, height, fps, progText, progPct, progBar, confirmBtn) {
         const totalDur = getProjectContentDuration();
         const recCanvas = document.createElement('canvas');
@@ -2658,17 +2671,26 @@
         const recCtx = recCanvas.getContext('2d');
 
         const stream = recCanvas.captureStream(fps);
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const dest = audioCtx.createMediaStreamDestination();
-        const connectedEls = new WeakSet();
+        if (!sharedRecordAudioCtx || sharedRecordAudioCtx.state === 'closed') {
+            sharedRecordAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (sharedRecordAudioCtx.state === 'suspended') {
+            await sharedRecordAudioCtx.resume().catch(() => {});
+        }
+        const dest = sharedRecordAudioCtx.createMediaStreamDestination();
+        const activeSources = [];
 
         for (const it of project.items) {
-            if (it.mediaEl && (it.mediaEl.tagName === 'VIDEO' || it.mediaEl.tagName === 'AUDIO') && !connectedEls.has(it.mediaEl)) {
+            if (it.mediaEl && (it.mediaEl.tagName === 'VIDEO' || it.mediaEl.tagName === 'AUDIO')) {
                 try {
-                    const src = audioCtx.createMediaElementSource(it.mediaEl);
+                    let src = mediaElementSourceMap.get(it.mediaEl);
+                    if (!src) {
+                        src = sharedRecordAudioCtx.createMediaElementSource(it.mediaEl);
+                        src.connect(sharedRecordAudioCtx.destination);
+                        mediaElementSourceMap.set(it.mediaEl, src);
+                    }
                     src.connect(dest);
-                    src.connect(audioCtx.destination);
-                    connectedEls.add(it.mediaEl);
+                    activeSources.push(src);
                 } catch (_) {}
             }
         }
@@ -2681,17 +2703,22 @@
         const chunks = [];
         recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
 
-        recorder.onstop = async () => {
-            syncMediaElements(0, false);
-            await audioCtx.close().catch(() => {});
+        recorder.onstop = () => {
+            // 録画用destへの接続だけ解除し、スピーカー出力(sharedRecordAudioCtx.destination)は維持する
+            for (const src of activeSources) {
+                try { src.disconnect(dest); } catch (_) {}
+            }
+            syncMediaElements(project.currentTime, false);
             if (!isExportCancelled && chunks.length > 0) {
                 const isMp4 = (recorder.mimeType || '').includes('mp4');
                 const blob = new Blob(chunks, { type: recorder.mimeType || 'video/webm' });
                 const a = document.createElement('a');
                 a.href = URL.createObjectURL(blob);
-                a.download = `yujitsu_record_v0.9_${Date.now()}.${isMp4 ? 'mp4' : 'webm'}`;
+                a.download = `yujitsu_record_v0.91_${Date.now()}.${isMp4 ? 'mp4' : 'webm'}`;
                 a.click();
                 showToast('✅ 録画書き出しが完了しました！');
+            } else if (isExportCancelled) {
+                showToast('⏹ 録画書き出しを停止しました（音声は正常に再生できます）');
             }
             confirmBtn.disabled = false;
             document.getElementById('exportModal').classList.add('hidden');
@@ -2704,7 +2731,12 @@
         const startPerf = performance.now();
 
         const tick = () => {
-            if (isExportCancelled) return;
+            if (isExportCancelled) {
+                if (recorder.state !== 'inactive') {
+                    try { recorder.stop(); } catch (_) {}
+                }
+                return;
+            }
             const elapsed = (performance.now() - startPerf) / 1000;
             project.currentTime = elapsed;
             syncMediaElements(elapsed, true);
@@ -2790,7 +2822,7 @@
                 const blob = new Blob([muxer.target.buffer], { type: 'video/mp4' });
                 const a = document.createElement('a');
                 a.href = URL.createObjectURL(blob);
-                a.download = `yujitsu_export_v0.9_${Date.now()}.mp4`;
+                a.download = `yujitsu_export_v0.91_${Date.now()}.mp4`;
                 a.click();
                 progPct.innerText = '100%';
                 progBar.style.width = '100%';
