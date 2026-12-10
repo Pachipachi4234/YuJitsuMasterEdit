@@ -1655,7 +1655,68 @@
     }
 
     document.querySelectorAll('.tl-mode-btn').forEach(btn => {
-// ... existing code ... -->
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.tl-mode-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            project.timelineMode = btn.dataset.mode;
+            updateTimeline();
+        });
+    });
+
+    document.getElementById('snapToggleBtn').addEventListener('click', (e) => {
+        project.snapEnabled = !project.snapEnabled;
+        e.target.innerText = project.snapEnabled ? '🧲 スナップ ON' : '🧲 スナップ OFF';
+        e.target.className = project.snapEnabled
+            ? 'bg-[#38bdf8]/20 border border-[#38bdf8] text-[#38bdf8] px-2 py-0.5 rounded text-[11px] font-bold transition'
+            : 'bg-[#1e293b] border border-[#374151] text-gray-400 px-2 py-0.5 rounded text-[11px] font-bold transition';
+    });
+
+    document.getElementById('zoomSlider').addEventListener('input', () => updateTimeline());
+    document.getElementById('addTimeBtn').addEventListener('click', () => {
+        project.duration += 10;
+        updateTimeDisplay();
+        updateTimeline();
+    });
+
+    function applySnap(rawTime, ignoreId = null) {
+        if (!project.snapEnabled) return rawTime;
+        const threshold = Math.max(0.15, project.duration * 0.008);
+        const candidates = [0, project.currentTime];
+        for (const it of project.items) {
+            if (it.id === ignoreId) continue;
+            candidates.push(it.start, it.start + it.duration);
+        }
+        let best = rawTime;
+        let minDiff = threshold;
+        for (const c of candidates) {
+            const diff = Math.abs(rawTime - c);
+            if (diff < minDiff) {
+                minDiff = diff;
+                best = c;
+            }
+        }
+        const guide = document.getElementById('snapGuideLine');
+        if (guide) {
+            if (best !== rawTime) {
+                guide.style.display = 'block';
+                guide.style.left = `${(best / project.duration) * 100}%`;
+                clearTimeout(guide._t);
+                guide._t = setTimeout(() => { guide.style.display = 'none'; }, 350);
+            } else {
+                guide.style.display = 'none';
+            }
+        }
+        return best;
+    }
+
+    function updateTimeline() {
+        const headersEl = document.getElementById('tlHeaders');
+        const tracksEl = document.getElementById('tlTracks');
+        if (!headersEl || !tracksEl) return;
+
+        headersEl.innerHTML = '';
+        tracksEl.innerHTML = '';
+
         const playhead = document.createElement('div');
         playhead.id = 'playhead';
         playhead.style.left = `${(project.currentTime / project.duration) * 100}%`;
@@ -1676,7 +1737,98 @@
         bindPlayheadDrag(handle, tracksEl);
 
         let rows = [];
-// ... existing code ... -->
+        const hintEl = document.getElementById('tlModeHint');
+        if (project.timelineMode === 'all') {
+            if (hintEl) hintEl.innerText = '全4トラック表示中';
+            rows = [
+                { label: '🎥 映像', filter: it => it.type === 'video', modeSwitch: 'video' },
+                { label: '🖼 PiP/モザイク', filter: it => it.type === 'pip' || it.type === 'mosaic', modeSwitch: 'pip' },
+                { label: '📝 テロップ', filter: it => it.type === 'text', modeSwitch: 'text' },
+                { label: '🎵 音声', filter: it => it.type === 'audio', modeSwitch: 'audio' }
+            ];
+        } else {
+            const modeLabels = { video: '🎥 映像', pip: '🖼 PiP', text: '📝 テロップ', audio: '🎵 音声' };
+            if (hintEl) hintEl.innerText = `${modeLabels[project.timelineMode]} L1〜L10 レイヤー編集`;
+            for (let l = 0; l < 10; l++) {
+                rows.push({
+                    label: `L${l + 1}`,
+                    layerIndex: l,
+                    filter: it => {
+                        const matchCat = project.timelineMode === 'pip'
+                            ? (it.type === 'pip' || it.type === 'mosaic')
+                            : (it.type === project.timelineMode);
+                        return matchCat && (it.layer || 0) === l;
+                    }
+                });
+            }
+        }
+
+        rows.forEach(row => {
+            const hDiv = document.createElement('div');
+            hDiv.className = 'h-[34px] flex items-center justify-between px-2 text-[10px] font-bold text-gray-300 bg-[#111827] rounded border border-[#1f2937] cursor-pointer hover:border-[#38bdf8]';
+            hDiv.innerText = row.label;
+            if (row.modeSwitch) {
+                hDiv.title = 'クリックで専用レイヤーモードへ切替';
+                hDiv.addEventListener('click', () => {
+                    const btn = document.querySelector(`.tl-mode-btn[data-mode="${row.modeSwitch}"]`);
+                    if (btn) btn.click();
+                });
+            }
+            headersEl.appendChild(hDiv);
+
+            const lane = document.createElement('div');
+            lane.className = 'timeline-track';
+            lane.addEventListener('mousedown', (e) => {
+                if (e.target !== lane) return;
+                const rect = tracksEl.getBoundingClientRect();
+                const t = Math.max(0, ((e.clientX - rect.left) / rect.width) * project.duration);
+                seekTo(applySnap(t));
+            });
+            lane.addEventListener('dblclick', (e) => {
+                if (e.target !== lane) return;
+                const rect = tracksEl.getBoundingClientRect();
+                const t = Math.max(0, ((e.clientX - rect.left) / rect.width) * project.duration);
+                if (project.timelineMode === 'text') {
+                    const item = createTextItem('新規テロップ', {}, t, row.layerIndex || 0);
+                    project.items.push(item);
+                    selectItem(item.id);
+                }
+            });
+
+            const laneItems = project.items.filter(row.filter);
+            laneItems.forEach(item => {
+                const el = document.createElement('div');
+                const clsMap = { video: 'track-video', pip: 'track-pip', mosaic: 'track-mosaic', text: 'track-text', audio: 'track-audio' };
+                el.className = `timeline-item ${clsMap[item.type] || 'track-video'} ${item.id === project.selectedId ? 'item-selected' : ''}`;
+                el.style.left = `${(item.start / project.duration) * 100}%`;
+                el.style.width = `${Math.max(0.5, (item.duration / project.duration) * 100)}%`;
+                el.innerText = item.name || item.text || item.type;
+
+                const hL = document.createElement('div');
+                hL.className = 'resize-handle-l';
+                const hR = document.createElement('div');
+                hR.className = 'resize-handle-r';
+                el.appendChild(hL);
+                el.appendChild(hR);
+
+                (item.keyframes || []).forEach(kf => {
+                    const rel = (kf.time - item.start) / Math.max(0.01, item.duration);
+                    if (rel >= 0 && rel <= 1) {
+                        const mk = document.createElement('div');
+                        mk.className = 'kf-marker';
+                        mk.style.left = `${rel * 100}%`;
+                        el.appendChild(mk);
+                    }
+                });
+
+                bindItemInteractions(el, hL, hR, item, tracksEl);
+                lane.appendChild(el);
+            });
+
+            tracksEl.appendChild(lane);
+        });
+    }
+
     function bindPlayheadDrag(handle, tracksEl) {
         const wrapper = document.getElementById('tlWrapper');
         const startDrag = (startX) => {
@@ -1697,7 +1849,39 @@
                 }
             };
             const onMouseMove = (ev) => onMove(ev.clientX);
-// ... existing code ... -->
+            const onTouchMove = (ev) => {
+                if (ev.touches && ev.touches[0]) {
+                    ev.preventDefault();
+                    onMove(ev.touches[0].clientX);
+                }
+            };
+            const onUp = () => {
+                handle.classList.remove('dragging');
+                window.removeEventListener('mousemove', onMouseMove);
+                window.removeEventListener('mouseup', onUp);
+                window.removeEventListener('touchmove', onTouchMove);
+                window.removeEventListener('touchend', onUp);
+            };
+            window.addEventListener('mousemove', onMouseMove);
+            window.addEventListener('mouseup', onUp);
+            window.addEventListener('touchmove', onTouchMove, { passive: false });
+            window.addEventListener('touchend', onUp);
+        };
+
+        handle.addEventListener('mousedown', (e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            startDrag(e.clientX);
+        });
+        handle.addEventListener('touchstart', (e) => {
+            e.stopPropagation();
+            if (e.touches && e.touches[0]) {
+                e.preventDefault();
+                startDrag(e.touches[0].clientX);
+            }
+        }, { passive: false });
+    }
+
     function bindItemInteractions(el, hL, hR, item, tracksEl) {
         const wrapper = document.getElementById('tlWrapper');
         const startAction = (mode, startX, startY) => {
@@ -1746,7 +1930,586 @@
             };
 
             const onMouseMove = (ev) => onMove(ev.clientX, ev.clientY);
-// ... existing code ... -->
+            const onTouchMove = (ev) => {
+                if (ev.touches && ev.touches[0]) {
+                    ev.preventDefault();
+                    onMove(ev.touches[0].clientX, ev.touches[0].clientY);
+                }
+            };
+            const onUp = () => {
+                window.removeEventListener('mousemove', onMouseMove);
+                window.removeEventListener('mouseup', onUp);
+                window.removeEventListener('touchmove', onTouchMove);
+                window.removeEventListener('touchend', onUp);
+            };
+            window.addEventListener('mousemove', onMouseMove);
+            window.addEventListener('mouseup', onUp);
+            window.addEventListener('touchmove', onTouchMove, { passive: false });
+            window.addEventListener('touchend', onUp);
+        };
+
+        el.addEventListener('mousedown', (e) => {
+            e.stopPropagation();
+            if (e.target === hL) startAction('resize-l', e.clientX, e.clientY);
+            else if (e.target === hR) startAction('resize-r', e.clientX, e.clientY);
+            else startAction('move', e.clientX, e.clientY);
+        });
+        el.addEventListener('touchstart', (e) => {
+            e.stopPropagation();
+            if (!e.touches || !e.touches[0]) return;
+            const t = e.touches[0];
+            if (e.target === hL) startAction('resize-l', t.clientX, t.clientY);
+            else if (e.target === hR) startAction('resize-r', t.clientX, t.clientY);
+            else startAction('move', t.clientX, t.clientY);
+        }, { passive: true });
+    }
+
+    // =========================================================================
+    // 8. プレビュー描画（フィルター10種・ルビテロップ・モザイク・4頂点変形）
+    // =========================================================================
+    const offscreenCanvas = document.createElement('canvas');
+    const offscreenCtx = offscreenCanvas.getContext('2d', { willReadFrequently: true });
+
+    function getItemBaseSize(item) {
+        if (item.type === 'mosaic') return { w: item.mosaicW || 360, h: item.mosaicH || 220 };
+        if (item.type === 'text') {
+            const lines = (item.text || '').split('\n');
+            const maxLen = Math.max(1, ...lines.map(l => l.replace(/\{([^|]+)\|[^}]+\}/g, '$1').length));
+            const sz = item.size || 60;
+            return { w: Math.max(180, maxLen * sz * 1.05), h: Math.max(80, lines.length * sz * 1.45) };
+        }
+        const nw = item.naturalWidth || canvas.width;
+        const nh = item.naturalHeight || canvas.height;
+        if (item.type === 'pip') {
+            const maxDim = Math.min(canvas.width, canvas.height) * 0.45;
+            const ratio = Math.min(1, maxDim / Math.max(nw, nh));
+            return { w: nw * ratio, h: nh * ratio };
+        }
+        const fit = Math.min(canvas.width / nw, canvas.height / nh);
+        return { w: nw * fit, h: nh * fit };
+    }
+
+    function getItemQuadCorners(item, state) {
+        const base = getItemBaseSize(item);
+        const hw = (base.w * state.scale) / 2;
+        const hh = (base.h * state.scale) / 2;
+        const d = item.deform || { tl: { x: 0, y: 0 }, tr: { x: 0, y: 0 }, br: { x: 0, y: 0 }, bl: { x: 0, y: 0 } };
+        return {
+            tl: { x: state.x - hw + (d.tl?.x || 0), y: state.y - hh + (d.tl?.y || 0) },
+            tr: { x: state.x + hw + (d.tr?.x || 0), y: state.y - hh + (d.tr?.y || 0) },
+            br: { x: state.x + hw + (d.br?.x || 0), y: state.y + hh + (d.br?.y || 0) },
+            bl: { x: state.x - hw + (d.bl?.x || 0), y: state.y + hh + (d.bl?.y || 0) }
+        };
+    }
+
+    function applyFilterToContext(targetCtx, item, t, x, y, w, h) {
+        const fType = item.filterType || 'none';
+        if (fType === 'none') return;
+        const intensity = (item.filterIntensity !== undefined ? item.filterIntensity : 100) / 100;
+
+        if (fType === 'rainbow') {
+            const hue = Math.floor((t * 140) % 360);
+            targetCtx.filter = `hue-rotate(${hue}deg) saturate(${100 + intensity * 80}%)`;
+        } else if (fType === 'retro') {
+            targetCtx.filter = `sepia(${Math.round(55 * intensity)}%) contrast(${Math.round(100 + 25 * intensity)}%) saturate(${Math.round(100 - 30 * intensity)}%)`;
+        } else if (fType === 'mono') {
+            targetCtx.filter = `grayscale(${Math.round(100 * intensity)}%) contrast(${Math.round(100 + 20 * intensity)}%)`;
+        } else if (fType === 'invert') {
+            targetCtx.filter = `invert(${Math.round(100 * intensity)}%)`;
+        } else if (fType === 'sepia') {
+            targetCtx.filter = `sepia(${Math.round(100 * intensity)}%)`;
+        } else if (fType === 'vivid') {
+            targetCtx.filter = `saturate(${Math.round(100 + 130 * intensity)}%) contrast(${Math.round(100 + 20 * intensity)}%)`;
+        } else if (fType === 'cyber') {
+            targetCtx.filter = `hue-rotate(${Math.round(210 * intensity)}deg) saturate(${Math.round(100 + 140 * intensity)}%) contrast(${Math.round(100 + 30 * intensity)}%)`;
+        } else if (fType === 'blur') {
+            targetCtx.filter = `blur(${(12 * intensity).toFixed(1)}px)`;
+        } else if (fType === 'glitch') {
+            const shift = Math.sin(t * 50) * 14 * intensity;
+            targetCtx.filter = `contrast(${Math.round(100 + 40 * intensity)}%) saturate(150%)`;
+            targetCtx.translate(shift, 0);
+        }
+    }
+
+    function drawFilterOverlay(targetCtx, item, t, x, y, w, h) {
+        const fType = item.filterType || 'none';
+        const intensity = (item.filterIntensity !== undefined ? item.filterIntensity : 100) / 100;
+        if (fType === 'retro') {
+            targetCtx.save();
+            targetCtx.fillStyle = `rgba(20, 12, 0, ${0.22 * intensity})`;
+            for (let sy = y; sy < y + h; sy += 6) {
+                targetCtx.fillRect(x, sy, w, 2);
+            }
+            targetCtx.restore();
+        } else if (fType === 'vignette') {
+            targetCtx.save();
+            const cx = x + w / 2, cy = y + h / 2;
+            const r = Math.max(w, h) * 0.65;
+            const grad = targetCtx.createRadialGradient(cx, cy, r * 0.25, cx, cy, r);
+            grad.addColorStop(0, 'rgba(0,0,0,0)');
+            grad.addColorStop(1, `rgba(0,0,0,${0.82 * intensity})`);
+            targetCtx.fillStyle = grad;
+            targetCtx.fillRect(x, y, w, h);
+            targetCtx.restore();
+        }
+    }
+
+    function parseRubySegments(line) {
+        const segs = [];
+        const regex = /\{([^|{}]+)\|([^{}]+)\}|([^\s《》{}]+)《([^》]+)》/g;
+        let lastIdx = 0;
+        let m;
+        while ((m = regex.exec(line)) !== null) {
+            if (m.index > lastIdx) segs.push({ base: line.slice(lastIdx, m.index), ruby: null });
+            if (m[1] !== undefined) segs.push({ base: m[1], ruby: m[2] });
+            else segs.push({ base: m[3], ruby: m[4] });
+            lastIdx = regex.lastIndex;
+        }
+        if (lastIdx < line.length) segs.push({ base: line.slice(lastIdx), ruby: null });
+        return segs;
+    }
+
+    function drawStyledTextItem(targetCtx, item, t, state) {
+        const timeIn = t - item.start;
+        const timeOut = item.end - t;
+        const dur = Math.max(0.1, item.animDuration || 0.5);
+        const intensity = item.animIntensity || 1.0;
+
+        let alpha = state.opacity;
+        let xOff = 0, yOff = 0, scale = state.scale, rot = 0;
+        let textStr = item.text || '';
+        let colorOverride = null;
+
+        if (timeIn < dur && Array.isArray(item.entrances)) {
+            const p = timeIn / dur;
+            item.entrances.forEach(a => {
+                if (a === 'fade') alpha *= p;
+                else if (a === 'slide-up') yOff += (1 - p) * 50 * intensity;
+                else if (a === 'slide-down') yOff -= (1 - p) * 50 * intensity;
+                else if (a === 'slide-left') xOff -= (1 - p) * 90 * intensity;
+                else if (a === 'slide-right') xOff += (1 - p) * 90 * intensity;
+                else if (a === 'zoom-in') scale *= (0.5 + 0.5 * p);
+                else if (a === 'zoom-out') scale *= (1.5 - 0.5 * p);
+                else if (a === 'bounce-in') scale *= (1 + Math.sin(p * Math.PI * 1.5) * 0.3 * (1 - p) * intensity);
+                else if (a === 'spin-in') rot += (1 - p) * Math.PI * 2;
+                else if (a === 'typewriter') textStr = textStr.slice(0, Math.ceil(p * textStr.length));
+            });
+        }
+        if (timeOut < dur && Array.isArray(item.exits)) {
+            const p = timeOut / dur;
+            item.exits.forEach(a => {
+                if (a === 'fade-out') alpha *= p;
+                else if (a === 'slide-up-out') yOff -= (1 - p) * 50 * intensity;
+                else if (a === 'slide-down-out') yOff += (1 - p) * 50 * intensity;
+                else if (a === 'zoom-out-fade') scale *= p;
+            });
+        }
+        if (Array.isArray(item.loops)) {
+            item.loops.forEach(a => {
+                if (a === 'float') yOff += Math.sin(t * 6) * 8 * intensity;
+                else if (a === 'shake') { xOff += Math.sin(t * 40) * 5 * intensity; yOff += Math.cos(t * 35) * 5 * intensity; }
+                else if (a === 'pulse') scale *= (1 + Math.sin(t * 8) * 0.08 * intensity);
+                else if (a === 'color-shift') colorOverride = `hsl(${Math.floor((t * 120) % 360)}, 100%, 70%)`;
+            });
+        }
+
+        targetCtx.save();
+        targetCtx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        applyFilterToContext(targetCtx, item, t, 0, 0, canvas.width, canvas.height);
+
+        const bx = state.x + xOff;
+        const by = state.y + yOff;
+        targetCtx.translate(bx, by);
+        if (scale !== 1) targetCtx.scale(scale, scale);
+        if (rot !== 0) targetCtx.rotate(rot);
+
+        const fontSize = item.size || 60;
+        const fontSpec = `${item.italic ? 'italic ' : ''}${item.bold ? 'bold ' : ''}${fontSize}px ${item.font || "'Noto Sans JP', sans-serif"}`;
+        targetCtx.font = fontSpec;
+        targetCtx.textBaseline = 'middle';
+        targetCtx.lineJoin = 'round';
+
+        const lines = textStr.split('\n');
+        const lineHeight = fontSize * 1.45;
+        const startY = -((lines.length - 1) * lineHeight) / 2;
+
+        lines.forEach((line, li) => {
+            const ly = startY + li * lineHeight;
+            const segs = parseRubySegments(line);
+            const widths = segs.map(s => targetCtx.measureText(s.base).width);
+            const totalW = widths.reduce((a, b) => a + b, 0);
+            let curX = -totalW / 2;
+
+            segs.forEach((seg, si) => {
+                const sw = widths[si];
+                const cx = curX + sw / 2;
+                targetCtx.textAlign = 'center';
+                targetCtx.font = fontSpec;
+
+                if (item.shadowBlur > 0) {
+                    targetCtx.shadowColor = item.shadowColor || '#000';
+                    targetCtx.shadowBlur = item.shadowBlur;
+                }
+                if (item.outerWidth > 0) {
+                    targetCtx.strokeStyle = item.outerColor || '#ff0000';
+                    targetCtx.lineWidth = (item.strokeWidth || 0) + item.outerWidth * 2;
+                    targetCtx.strokeText(seg.base, cx, ly);
+                    targetCtx.shadowBlur = 0;
+                }
+                if (item.strokeWidth > 0) {
+                    targetCtx.strokeStyle = item.strokeColor || '#000000';
+                    targetCtx.lineWidth = item.strokeWidth;
+                    targetCtx.strokeText(seg.base, cx, ly);
+                    targetCtx.shadowBlur = 0;
+                }
+                targetCtx.fillStyle = colorOverride || item.color || '#ffffff';
+                targetCtx.fillText(seg.base, cx, ly);
+
+                if (seg.ruby) {
+                    const rSize = Math.max(12, Math.round(fontSize * (item.rubyScale || 0.45)));
+                    targetCtx.font = `${item.bold ? 'bold ' : ''}${rSize}px ${item.font || "'Noto Sans JP', sans-serif"}`;
+                    const ry = ly - fontSize * 0.62 - rSize * 0.45;
+                    if (item.outerWidth > 0) {
+                        targetCtx.strokeStyle = item.outerColor || '#ff0000';
+                        targetCtx.lineWidth = Math.max(2, (item.strokeWidth || 0) * 0.6 + item.outerWidth);
+                        targetCtx.strokeText(seg.ruby, cx, ry);
+                    }
+                    if (item.strokeWidth > 0) {
+                        targetCtx.strokeStyle = item.strokeColor || '#000000';
+                        targetCtx.lineWidth = Math.max(2, item.strokeWidth * 0.6);
+                        targetCtx.strokeText(seg.ruby, cx, ry);
+                    }
+                    targetCtx.fillStyle = colorOverride || item.color || '#ffffff';
+                    targetCtx.fillText(seg.ruby, cx, ry);
+                }
+                curX += sw;
+            });
+        });
+
+        targetCtx.restore();
+    }
+
+    function drawMosaicItem(targetCtx, item, state) {
+        const w = Math.max(20, Math.round((item.mosaicW || 360) * state.scale));
+        const h = Math.max(20, Math.round((item.mosaicH || 220) * state.scale));
+        const x = Math.round(state.x - w / 2);
+        const y = Math.round(state.y - h / 2);
+        const sx = Math.max(0, x);
+        const sy = Math.max(0, y);
+        const sw = Math.min(canvas.width - sx, w - (sx - x));
+        const sh = Math.min(canvas.height - sy, h - (sy - y));
+        if (sw <= 2 || sh <= 2) return;
+
+        targetCtx.save();
+        targetCtx.globalAlpha = state.opacity;
+        if (item.mosaicType === 'blur') {
+            offscreenCanvas.width = sw;
+            offscreenCanvas.height = sh;
+            offscreenCtx.clearRect(0, 0, sw, sh);
+            offscreenCtx.filter = `blur(${item.mosaicIntensity || 24}px)`;
+            offscreenCtx.drawImage(canvas, sx, sy, sw, sh, 0, 0, sw, sh);
+            targetCtx.drawImage(offscreenCanvas, sx, sy);
+        } else {
+            const block = Math.max(4, item.mosaicIntensity || 24);
+            const pw = Math.max(1, Math.floor(sw / block));
+            const ph = Math.max(1, Math.floor(sh / block));
+            offscreenCanvas.width = pw;
+            offscreenCanvas.height = ph;
+            offscreenCtx.imageSmoothingEnabled = false;
+            offscreenCtx.clearRect(0, 0, pw, ph);
+            offscreenCtx.drawImage(canvas, sx, sy, sw, sh, 0, 0, pw, ph);
+            targetCtx.imageSmoothingEnabled = false;
+            targetCtx.drawImage(offscreenCanvas, 0, 0, pw, ph, sx, sy, sw, sh);
+            targetCtx.imageSmoothingEnabled = true;
+        }
+        targetCtx.restore();
+    }
+
+    function drawQuadDeformedSource(targetCtx, sourceCanvas, corners) {
+        const steps = 14;
+        const sw = sourceCanvas.width;
+        const sh = sourceCanvas.height;
+        const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+
+        for (let iy = 0; iy < steps; iy++) {
+            const v0 = iy / steps, v1 = (iy + 1) / steps;
+            const l0 = lerp(corners.tl, corners.bl, v0);
+            const r0 = lerp(corners.tr, corners.br, v0);
+            const l1 = lerp(corners.tl, corners.bl, v1);
+            const r1 = lerp(corners.tr, corners.br, v1);
+
+            for (let ix = 0; ix < steps; ix++) {
+                const u0 = ix / steps, u1 = (ix + 1) / steps;
+                const p00 = lerp(l0, r0, u0);
+                const p10 = lerp(l0, r0, u1);
+                const p01 = lerp(l1, r1, u0);
+                const p11 = lerp(l1, r1, u1);
+
+                const sx0 = u0 * sw, sy0 = v0 * sh, sdw = (u1 - u0) * sw, sdh = (v1 - v0) * sh;
+                drawTriangleSlice(targetCtx, sourceCanvas, sx0, sy0, sx0 + sdw, sy0, sx0, sy0 + sdh, p00, p10, p01);
+                drawTriangleSlice(targetCtx, sourceCanvas, sx0 + sdw, sy0, sx0 + sdw, sy0 + sdh, sx0, sy0 + sdh, p10, p11, p01);
+            }
+        }
+    }
+
+    function drawTriangleSlice(targetCtx, img, sx0, sy0, sx1, sy1, sx2, sy2, p0, p1, p2) {
+        targetCtx.save();
+        targetCtx.beginPath();
+        targetCtx.moveTo(p0.x, p0.y);
+        targetCtx.lineTo(p1.x, p1.y);
+        targetCtx.lineTo(p2.x, p2.y);
+        targetCtx.closePath();
+        targetCtx.clip();
+
+        const denom = (sx0 - sx2) * (sy1 - sy2) - (sx1 - sx2) * (sy0 - sy2);
+        if (Math.abs(denom) > 0.0001) {
+            const m11 = ((p0.x - p2.x) * (sy1 - sy2) - (p1.x - p2.x) * (sy0 - sy2)) / denom;
+            const m12 = ((p1.x - p2.x) * (sx0 - sx2) - (p0.x - p2.x) * (sx1 - sx2)) / denom;
+            const m21 = ((p0.y - p2.y) * (sy1 - sy2) - (p1.y - p2.y) * (sy0 - sy2)) / denom;
+            const m22 = ((p1.y - p2.y) * (sx0 - sx2) - (p0.y - p2.y) * (sx1 - sx2)) / denom;
+            const dx = p2.x - m11 * sx2 - m12 * sy2;
+            const dy = p2.y - m21 * sx2 - m22 * sy2;
+            targetCtx.transform(m11, m21, m12, m22, dx, dy);
+            targetCtx.drawImage(img, 0, 0);
+        }
+        targetCtx.restore();
+    }
+
+    function renderFrameAtTime(t, showHandles = true) {
+        ctx.fillStyle = project.bgColor || '#000000';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const order = { video: 1, pip: 2, mosaic: 3, text: 4 };
+        const visibleItems = project.items
+            .filter(it => it.type !== 'audio' && t >= it.start && t <= it.start + it.duration)
+            .sort((a, b) => (order[a.type] || 1) - (order[b.type] || 1) || (a.layer || 0) - (b.layer || 0));
+
+        for (const item of visibleItems) {
+            const state = getInterpolatedState(item, t);
+            const timeIn = t - item.start;
+            const timeOut = (item.start + item.duration) - t;
+            const tDur = Math.max(0.1, item.transDur || 0.5);
+            let alpha = state.opacity;
+            let scale = state.scale;
+            let xOff = 0;
+            let blurPx = 0;
+
+            if (item.transIn && item.transIn !== 'none' && timeIn < tDur) {
+                const p = timeIn / tDur;
+                if (item.transIn === 'crossfade') alpha *= p;
+                else if (item.transIn === 'slide-in') xOff -= (1 - p) * canvas.width * 0.4;
+                else if (item.transIn === 'zoom-trans') scale *= (0.4 + 0.6 * p);
+                else if (item.transIn === 'blur-trans') blurPx += (1 - p) * 20;
+            }
+            if (item.transOut && item.transOut !== 'none' && timeOut < tDur) {
+                const p = timeOut / tDur;
+                if (item.transOut === 'crossfade') alpha *= p;
+                else if (item.transOut === 'zoom-trans') scale *= p;
+                else if (item.transOut === 'blur-trans') blurPx += (1 - p) * 20;
+            }
+
+            if (item.type === 'mosaic') {
+                drawMosaicItem(ctx, item, { ...state, opacity: alpha, scale });
+                continue;
+            }
+
+            if (item.type === 'text') {
+                if (item.deform && item.deform.enabled) {
+                    const tmp = document.createElement('canvas');
+                    tmp.width = canvas.width;
+                    tmp.height = canvas.height;
+                    const tctx = tmp.getContext('2d');
+                    drawStyledTextItem(tctx, item, t, { x: canvas.width / 2, y: canvas.height / 2, scale: 1, opacity: 1 });
+                    const corners = getItemQuadCorners(item, state);
+                    drawQuadDeformedSource(ctx, tmp, corners);
+                } else {
+                    drawStyledTextItem(ctx, item, t, { ...state, x: state.x + xOff, opacity: alpha, scale });
+                }
+                continue;
+            }
+
+            const el = item.mediaEl;
+            if (!el) continue;
+            if (el.tagName === 'VIDEO' && el.readyState < 2) continue;
+            if (el.tagName === 'IMG' && !el.complete) continue;
+
+            const base = getItemBaseSize(item);
+            const dw = base.w * scale;
+            const dh = base.h * scale;
+            const dx = state.x + xOff - dw / 2;
+            const dy = state.y - dh / 2;
+
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+            if (blurPx > 0) ctx.filter = `blur(${blurPx}px)`;
+            applyFilterToContext(ctx, item, t, dx, dy, dw, dh);
+
+            if (item.deform && item.deform.enabled) {
+                offscreenCanvas.width = Math.max(2, Math.round(base.w));
+                offscreenCanvas.height = Math.max(2, Math.round(base.h));
+                offscreenCtx.clearRect(0, 0, offscreenCanvas.width, offscreenCanvas.height);
+                offscreenCtx.drawImage(el, 0, 0, offscreenCanvas.width, offscreenCanvas.height);
+                const corners = getItemQuadCorners(item, state);
+                drawQuadDeformedSource(ctx, offscreenCanvas, corners);
+            } else {
+                ctx.drawImage(el, dx, dy, dw, dh);
+                drawFilterOverlay(ctx, item, t, dx, dy, dw, dh);
+            }
+            ctx.restore();
+        }
+
+        // 選択中の図形変形（4頂点ハンドル）UI描画
+        if (showHandles) {
+            const sel = getSelectedItem();
+            if (sel && sel.type !== 'audio' && t >= sel.start && t <= sel.start + sel.duration && sel.deform && sel.deform.enabled) {
+                const st = getInterpolatedState(sel, t);
+                const c = getItemQuadCorners(sel, st);
+                ctx.save();
+                ctx.strokeStyle = '#facc15';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(c.tl.x, c.tl.y);
+                ctx.lineTo(c.tr.x, c.tr.y);
+                ctx.lineTo(c.br.x, c.br.y);
+                ctx.lineTo(c.bl.x, c.bl.y);
+                ctx.closePath();
+                ctx.stroke();
+
+                [c.tl, c.tr, c.br, c.bl].forEach(pt => {
+                    ctx.fillStyle = '#ec4899';
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(pt.x, pt.y, 16, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                });
+                ctx.restore();
+            }
+        }
+    }
+
+    function renderPreview() {
+        renderFrameAtTime(project.currentTime, true);
+    }
+
+    // プレビューキャンバス上のドラッグ操作（位置移動＆4頂点コーナーピン移動）
+    (function bindCanvasInteractions() {
+        let dragMode = null;
+        let activeCorner = null;
+        let startPt = { x: 0, y: 0 };
+        let origVal = { x: 0, y: 0 };
+
+        const toCanvasCoords = (clientX, clientY) => {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: ((clientX - rect.left) / rect.width) * canvas.width,
+                y: ((clientY - rect.top) / rect.height) * canvas.height
+            };
+        };
+
+        const onDown = (clientX, clientY) => {
+            const sel = getSelectedItem();
+            if (!sel || sel.type === 'audio') return;
+            const pt = toCanvasCoords(clientX, clientY);
+            const st = getInterpolatedState(sel, project.currentTime);
+
+            if (sel.deform && sel.deform.enabled) {
+                const c = getItemQuadCorners(sel, st);
+                for (const key of ['tl', 'tr', 'br', 'bl']) {
+                    if (Math.hypot(pt.x - c[key].x, pt.y - c[key].y) < 36) {
+                        dragMode = 'corner';
+                        activeCorner = key;
+                        startPt = pt;
+                        origVal = { x: sel.deform[key].x, y: sel.deform[key].y };
+                        return;
+                    }
+                }
+            }
+            dragMode = 'move';
+            startPt = pt;
+            origVal = { x: sel.x, y: sel.y };
+        };
+
+        const onMove = (clientX, clientY) => {
+            if (!dragMode) return;
+            const sel = getSelectedItem();
+            if (!sel) return;
+            const pt = toCanvasCoords(clientX, clientY);
+            const dx = pt.x - startPt.x;
+            const dy = pt.y - startPt.y;
+
+            if (dragMode === 'corner' && activeCorner && sel.deform) {
+                sel.deform[activeCorner].x = Math.round(origVal.x + dx);
+                sel.deform[activeCorner].y = Math.round(origVal.y + dy);
+                const idMap = { tl: ['defTlX', 'defTlY'], tr: ['defTrX', 'defTrY'], bl: ['defBlX', 'defBlY'], br: ['defBrX', 'defBrY'] };
+                const [ix, iy] = idMap[activeCorner];
+                if (document.getElementById(ix)) document.getElementById(ix).value = sel.deform[activeCorner].x;
+                if (document.getElementById(iy)) document.getElementById(iy).value = sel.deform[activeCorner].y;
+            } else if (dragMode === 'move') {
+                sel.x = Math.round(origVal.x + dx);
+                sel.y = Math.round(origVal.y + dy);
+                if (document.getElementById('propX')) document.getElementById('propX').value = sel.x;
+                if (document.getElementById('propY')) document.getElementById('propY').value = sel.y;
+            }
+            renderPreview();
+        };
+
+        const onUp = () => { dragMode = null; activeCorner = null; };
+
+        canvas.addEventListener('mousedown', (e) => onDown(e.clientX, e.clientY));
+        window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+        window.addEventListener('mouseup', onUp);
+
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches && e.touches[0]) onDown(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+        window.addEventListener('touchmove', (e) => {
+            if (dragMode && e.touches && e.touches[0]) {
+                e.preventDefault();
+                onMove(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: false });
+        window.addEventListener('touchend', onUp);
+    })();
+
+    // =========================================================================
+    // 9. 再生同期＆トランスポート
+    // =========================================================================
+    function updateTimeDisplay() {
+        const disp = document.getElementById('timeDisplay');
+        const slider = document.getElementById('seekSlider');
+        const ph = document.getElementById('playhead');
+        if (disp) disp.innerText = `${project.currentTime.toFixed(1)}s / ${project.duration.toFixed(1)}s`;
+        if (slider) {
+            slider.max = project.duration;
+            slider.value = project.currentTime;
+        }
+        if (ph) ph.style.left = `${(project.currentTime / project.duration) * 100}%`;
+    }
+
+    function syncMediaElements(t, playing) {
+        for (const it of project.items) {
+            if (!it.mediaEl || (it.mediaEl.tagName !== 'VIDEO' && it.mediaEl.tagName !== 'AUDIO')) continue;
+            const active = t >= it.start && t <= it.start + it.duration;
+            if (active) {
+                const localT = (t - it.start) + (it.mediaOffset || 0);
+                if (Math.abs(it.mediaEl.currentTime - localT) > 0.25) {
+                    try { it.mediaEl.currentTime = Math.max(0, localT); } catch (_) {}
+                }
+                const baseVol = it.volume !== undefined ? it.volume : 1.0;
+                let fadeMul = 1.0;
+                if (it.fadeIn > 0 && (t - it.start) < it.fadeIn) fadeMul *= (t - it.start) / it.fadeIn;
+                if (it.fadeOut > 0 && (it.start + it.duration - t) < it.fadeOut) fadeMul *= (it.start + it.duration - t) / it.fadeOut;
+                it.mediaEl.volume = Math.max(0, Math.min(1, baseVol * fadeMul));
+                if (playing && it.mediaEl.paused) it.mediaEl.play().catch(() => {});
+                if (!playing && !it.mediaEl.paused) it.mediaEl.pause();
+            } else {
+                if (!it.mediaEl.paused) it.mediaEl.pause();
+            }
+        }
+    }
+
     function seekTo(t) {
         project.currentTime = Math.max(0, t);
         ensureTimelineHeadroom(30);
@@ -1756,7 +2519,292 @@
     }
 
     function playbackLoop(now) {
-// ... existing code ... -->
+        if (!project.isPlaying) return;
+        const dt = (now - lastFrameTimestamp) / 1000;
+        lastFrameTimestamp = now;
+        project.currentTime += dt;
+        ensureTimelineHeadroom(30);
+        syncMediaElements(project.currentTime, true);
+        updateTimeDisplay();
+        renderPreview();
+        playbackRafId = requestAnimationFrame(playbackLoop);
+    }
+
+    function togglePlay() {
+        project.isPlaying = !project.isPlaying;
+        const btn = document.getElementById('playBtn');
+        if (project.isPlaying) {
+            btn.innerText = '⏸ 停止';
+            lastFrameTimestamp = performance.now();
+            syncMediaElements(project.currentTime, true);
+            playbackRafId = requestAnimationFrame(playbackLoop);
+        } else {
+            btn.innerText = '▶ 再生';
+            cancelAnimationFrame(playbackRafId);
+            syncMediaElements(project.currentTime, false);
+        }
+    }
+
+    document.getElementById('playBtn').addEventListener('click', togglePlay);
+    document.getElementById('seekSlider').addEventListener('input', (e) => {
+        seekTo(parseFloat(e.target.value) || 0);
+    });
+
+    // =========================================================================
+    // 10. MP4 / サムネイル書き出し（WebCodecs高速合成 ＆ リアルタイム録画対応）
+    // =========================================================================
+    let currentExportMode = 'mp4';
+
+    function openExportModal(mode) {
+        currentExportMode = mode;
+        isExportCancelled = false;
+        const isThumb = mode === 'thumb';
+        document.getElementById('exportModalTitle').innerText = isThumb ? '📸 サムネイル書き出し設定' : '🎬 MP4書き出し設定';
+        document.getElementById('exportMethodField').classList.toggle('hidden', isThumb);
+        document.getElementById('exportFpsField').classList.toggle('hidden', isThumb);
+        document.getElementById('exportThumbFormatField').classList.toggle('hidden', !isThumb);
+        document.getElementById('exportProgressArea').classList.add('hidden');
+        document.getElementById('confirmExportBtn').disabled = false;
+        document.getElementById('exportModal').classList.remove('hidden');
+    }
+
+    document.getElementById('exportBtn').addEventListener('click', () => openExportModal('mp4'));
+    document.getElementById('thumbSnapBtn').addEventListener('click', () => openExportModal('thumb'));
+
+    document.getElementById('exportMethodSelect').addEventListener('change', (e) => {
+        const desc = document.getElementById('exportMethodDesc');
+        desc.innerText = e.target.value === 'realtime-record'
+            ? '先頭から動画を再生しながらキャンバス映像と音声をリアルタイム録画します。'
+            : 'フレーム単位で高速合成してMP4を生成します。';
+    });
+
+    function closeExportModal() {
+        isExportCancelled = true;
+        if (activeRealtimeRecorder && activeRealtimeRecorder.state !== 'inactive') {
+            try { activeRealtimeRecorder.stop(); } catch (_) {}
+        }
+        document.getElementById('exportModal').classList.add('hidden');
+    }
+    document.getElementById('closeExportModalBtn').addEventListener('click', closeExportModal);
+    document.getElementById('cancelExportBtn').addEventListener('click', closeExportModal);
+
+    function getExportDimensions(qualityH) {
+        const h = parseInt(qualityH, 10) || 1080;
+        if (project.aspect === 'shorts') {
+            const w = Math.round((h * 9) / 16);
+            return { width: w % 2 === 0 ? w : w - 1, height: h % 2 === 0 ? h : h - 1 };
+        }
+        const w = Math.round((h * 16) / 9);
+        return { width: w % 2 === 0 ? w : w - 1, height: h % 2 === 0 ? h : h - 1 };
+    }
+
+    function getProjectContentDuration() {
+        let maxEnd = 0;
+        for (const it of project.items) {
+            maxEnd = Math.max(maxEnd, (it.start || 0) + (it.duration || 0));
+        }
+        return Math.max(1.0, maxEnd > 0 ? maxEnd : 5.0);
+    }
+
+    document.getElementById('confirmExportBtn').addEventListener('click', async () => {
+        if (project.isPlaying) togglePlay();
+        const qualityH = document.getElementById('exportQualitySelect').value;
+        const { width, height } = getExportDimensions(qualityH);
+
+        if (currentExportMode === 'thumb') {
+            const mime = document.getElementById('exportThumbFormatSelect').value;
+            const ext = mime === 'image/jpeg' ? 'jpg' : 'png';
+            renderFrameAtTime(project.currentTime, false);
+            const outCanvas = document.createElement('canvas');
+            outCanvas.width = width;
+            outCanvas.height = height;
+            outCanvas.getContext('2d').drawImage(canvas, 0, 0, width, height);
+            outCanvas.toBlob((blob) => {
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `thumbnail_v0.9_${Date.now()}.${ext}`;
+                a.click();
+                renderPreview();
+                closeExportModal();
+                showToast('📸 サムネイル画像を保存しました！');
+            }, mime, 0.95);
+            return;
+        }
+
+        const method = document.getElementById('exportMethodSelect').value;
+        const fps = parseInt(document.getElementById('exportFpsSelect').value, 10) || 30;
+        const progArea = document.getElementById('exportProgressArea');
+        const progText = document.getElementById('exportProgressText');
+        const progPct = document.getElementById('exportProgressPct');
+        const progBar = document.getElementById('exportProgressBar');
+        const confirmBtn = document.getElementById('confirmExportBtn');
+
+        progArea.classList.remove('hidden');
+        confirmBtn.disabled = true;
+        isExportCancelled = false;
+
+        if (method === 'realtime-record') {
+            await runRealtimeRecordExport(width, height, fps, progText, progPct, progBar, confirmBtn);
+        } else {
+            await runWebCodecsExport(width, height, fps, progText, progPct, progBar, confirmBtn);
+        }
+    });
+
+    async function runRealtimeRecordExport(width, height, fps, progText, progPct, progBar, confirmBtn) {
+        const totalDur = getProjectContentDuration();
+        const recCanvas = document.createElement('canvas');
+        recCanvas.width = width;
+        recCanvas.height = height;
+        const recCtx = recCanvas.getContext('2d');
+
+        const stream = recCanvas.captureStream(fps);
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const dest = audioCtx.createMediaStreamDestination();
+        const connectedEls = new WeakSet();
+
+        for (const it of project.items) {
+            if (it.mediaEl && (it.mediaEl.tagName === 'VIDEO' || it.mediaEl.tagName === 'AUDIO') && !connectedEls.has(it.mediaEl)) {
+                try {
+                    const src = audioCtx.createMediaElementSource(it.mediaEl);
+                    src.connect(dest);
+                    src.connect(audioCtx.destination);
+                    connectedEls.add(it.mediaEl);
+                } catch (_) {}
+            }
+        }
+        dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
+
+        const mimeCandidates = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
+        const mimeType = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
+        const recorder = mimeType ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 6_000_000 }) : new MediaRecorder(stream);
+        activeRealtimeRecorder = recorder;
+        const chunks = [];
+        recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+
+        recorder.onstop = async () => {
+            syncMediaElements(0, false);
+            await audioCtx.close().catch(() => {});
+            if (!isExportCancelled && chunks.length > 0) {
+                const isMp4 = (recorder.mimeType || '').includes('mp4');
+                const blob = new Blob(chunks, { type: recorder.mimeType || 'video/webm' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `yujitsu_record_v0.9_${Date.now()}.${isMp4 ? 'mp4' : 'webm'}`;
+                a.click();
+                showToast('✅ 録画書き出しが完了しました！');
+            }
+            confirmBtn.disabled = false;
+            document.getElementById('exportModal').classList.add('hidden');
+            renderPreview();
+        };
+
+        project.currentTime = 0;
+        syncMediaElements(0, true);
+        recorder.start(200);
+        const startPerf = performance.now();
+
+        const tick = () => {
+            if (isExportCancelled) return;
+            const elapsed = (performance.now() - startPerf) / 1000;
+            project.currentTime = elapsed;
+            syncMediaElements(elapsed, true);
+            renderFrameAtTime(elapsed, false);
+            recCtx.drawImage(canvas, 0, 0, width, height);
+            updateTimeDisplay();
+
+            const pct = Math.min(100, Math.round((elapsed / totalDur) * 100));
+            progText.innerText = `🎥 再生録画中... (${elapsed.toFixed(1)}s / ${totalDur.toFixed(1)}s)`;
+            progPct.innerText = `${pct}%`;
+            progBar.style.width = `${pct}%`;
+
+            if (elapsed >= totalDur) {
+                if (recorder.state !== 'inactive') recorder.stop();
+            } else {
+                requestAnimationFrame(tick);
+            }
+        };
+        requestAnimationFrame(tick);
+    }
+
+    async function runWebCodecsExport(width, height, fps, progText, progPct, progBar, confirmBtn) {
+        if (!window.VideoEncoder || !window.Mp4Muxer) {
+            progText.innerText = '⚠️ WebCodecs非対応のため「動画を再生し録画する」方式へ切り替えます...';
+            return runRealtimeRecordExport(width, height, fps, progText, progPct, progBar, confirmBtn);
+        }
+        try {
+            const totalDur = getProjectContentDuration();
+            const totalFrames = Math.max(1, Math.ceil(totalDur * fps));
+            const frameDurUs = Math.round(1_000_000 / fps);
+            const scaleCanvas = document.createElement('canvas');
+            scaleCanvas.width = width;
+            scaleCanvas.height = height;
+            const scaleCtx = scaleCanvas.getContext('2d');
+
+            const muxer = new Mp4Muxer.Muxer({
+                target: new Mp4Muxer.ArrayBufferTarget(),
+                video: { codec: 'avc', width, height },
+                fastStart: 'in-memory'
+            });
+
+            const encoder = new VideoEncoder({
+                output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+                error: (e) => { throw e; }
+            });
+            encoder.configure({ codec: 'avc1.42001E', width, height, bitrate: 5_000_000, framerate: fps });
+
+            for (let f = 0; f < totalFrames; f++) {
+                if (isExportCancelled) break;
+                const t = f / fps;
+                for (const it of project.items) {
+                    if (it.mediaEl && it.mediaEl.tagName === 'VIDEO' && t >= it.start && t <= it.start + it.duration) {
+                        const targetT = (t - it.start) + (it.mediaOffset || 0);
+                        if (Math.abs(it.mediaEl.currentTime - targetT) > 0.02) {
+                            await new Promise(res => {
+                                const onS = () => { it.mediaEl.removeEventListener('seeked', onS); res(); };
+                                it.mediaEl.addEventListener('seeked', onS);
+                                it.mediaEl.currentTime = targetT;
+                            });
+                        }
+                    }
+                }
+                renderFrameAtTime(t, false);
+                scaleCtx.drawImage(canvas, 0, 0, width, height);
+                const frame = new VideoFrame(scaleCanvas, { timestamp: f * frameDurUs, duration: frameDurUs });
+                encoder.encode(frame, { keyFrame: f % (fps * 2) === 0 });
+                frame.close();
+
+                if (f % 5 === 0) {
+                    const pct = Math.min(99, Math.round((f / totalFrames) * 100));
+                    progText.innerText = `⚡ WebCodecs 合成中... (${f}/${totalFrames})`;
+                    progPct.innerText = `${pct}%`;
+                    progBar.style.width = `${pct}%`;
+                    if (encoder.encodeQueueSize > 12) await encoder.flush();
+                    await new Promise(r => setTimeout(r, 0));
+                }
+            }
+
+            if (!isExportCancelled) {
+                await encoder.flush();
+                encoder.close();
+                muxer.finalize();
+                const blob = new Blob([muxer.target.buffer], { type: 'video/mp4' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `yujitsu_export_v0.9_${Date.now()}.mp4`;
+                a.click();
+                progPct.innerText = '100%';
+                progBar.style.width = '100%';
+                showToast('🎬 MP4書き出しが完了しました！');
+            }
+        } catch (err) {
+            showToast('❌ 書き出しエラー: ' + err.message);
+        } finally {
+            confirmBtn.disabled = false;
+            document.getElementById('exportModal').classList.add('hidden');
+            renderPreview();
+        }
+    }
+
     // 初期起動
     ensureTimelineHeadroom(30);
     updateTimeline();
