@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>YuJitsuMasterEdit v.0.96 - All-in-One Studio</title>
+    <title>YuJitsuMasterEdit v.0.97 - All-in-One Studio</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=Hachi+Maru+Pop&family=M+PLUS+Rounded+1c:wght@400;700;800&family=Noto+Sans+JP:wght@400;700;900&family=Noto+Serif+JP:wght@400;700;900&family=Reggae+One&family=RocknRoll+One&family=Zen+Maru+Gothic:wght@400;700;900&display=swap" rel="stylesheet">
@@ -58,7 +58,7 @@
             <div class="bg-gradient-to-br from-[#38bdf8] to-[#818cf8] text-black font-black px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-sm sm:text-base shadow">YM</div>
             <div>
                 <h1 class="text-sm sm:text-base font-extrabold text-white tracking-wide flex items-center gap-1.5">
-                    YuJitsuMasterEdit <span class="text-[10px] sm:text-xs bg-[#1e293b] text-[#38bdf8] border border-[#38bdf8]/40 px-1.5 py-0.5 rounded font-mono">v.0.96</span>
+                    YuJitsuMasterEdit <span class="text-[10px] sm:text-xs bg-[#1e293b] text-[#38bdf8] border border-[#38bdf8]/40 px-1.5 py-0.5 rounded font-mono">v.0.97</span>
                 </h1>
                 <p class="hidden sm:block text-[10px] text-gray-400">マルチレイヤー・4頂点図形変形(ルビ)・モザイク・10種フィルター・AutoStudioテロップ</p>
             </div>
@@ -514,11 +514,19 @@
             <div class="space-y-3 max-h-80 overflow-y-auto text-xs pr-1">
                 <div class="bg-[#030712] p-3 rounded border border-sky-500/40 space-y-1.5">
                     <div class="flex justify-between items-center">
-                        <span class="font-black text-sky-400">v.0.96 (最新)</span>
+                        <span class="font-black text-sky-400">v.0.97 (最新)</span>
                         <span class="text-[10px] bg-sky-500/20 text-sky-300 px-1.5 py-0.5 rounded">NEW</span>
                     </div>
                     <ul class="list-disc list-inside text-gray-300 space-y-1 text-[11px]">
-                        <li><b class="text-sky-300">24秒以降が表示されない不具合を修正：</b>タイムラインの各トラック幅を全体の最大時間（常時+30秒）に合わせて拡張し、どこまで右へスクロールしても表示・操作できるように修正</li>
+                        <li><b class="text-sky-300">同一レイヤー内のクリップ重複防止（自動押し出し・整列）：</b>同じトラック・同じレイヤー上でクリップ同士が重ならないよう、ドラッグ移動・リサイズ・新規追加・レイヤー変更時に自動で後ろへ押し出して整列するように改善</li>
+                    </ul>
+                </div>
+                <div class="bg-[#030712] p-3 rounded border border-[#1f2937] space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-gray-300">v.0.96</span>
+                    </div>
+                    <ul class="list-disc list-inside text-gray-400 space-y-1 text-[11px]">
+                        <li>タイムラインの24秒以降が表示・操作できない不具合を修正</li>
                     </ul>
                 </div>
                 <div class="bg-[#030712] p-3 rounded border border-[#1f2937] space-y-1.5">
@@ -623,7 +631,7 @@
     </div>
 
 <script>
-const APP_VERSION = 'v.0.96';
+const APP_VERSION = 'v.0.97';
 
 const project = {
     aspect: '16:9',
@@ -816,6 +824,35 @@ function findAvailableLayer(type, start, duration) {
     return 1;
 }
 
+// 同一タイプ・同一レイヤー内でクリップ同士が絶対に重ならないよう自動整列（押し出し）
+function resolveLayerCollisions(type, layer, priorityId = null) {
+    const list = project.items
+        .filter(it => it.type === type && it.layer === layer)
+        .sort((a, b) => {
+            if (Math.abs(a.start - b.start) > 0.001) return a.start - b.start;
+            // 同じ開始時刻の場合は今動かした（優先）クリップを先に配置
+            if (a.id === priorityId) return -1;
+            if (b.id === priorityId) return 1;
+            return 0;
+        });
+
+    let cursor = 0;
+    for (const it of list) {
+        if (it.start < cursor - 0.001) {
+            it.start = Number(cursor.toFixed(3));
+        }
+        cursor = it.start + it.duration;
+    }
+}
+
+function resolveAllCollisions(priorityId = null) {
+    const pairs = new Set(project.items.map(it => `${it.type}:${it.layer}`));
+    pairs.forEach(p => {
+        const [type, layerStr] = p.split(':');
+        resolveLayerCollisions(type, parseInt(layerStr, 10), priorityId);
+    });
+}
+
 async function addUploadedFiles(files, forcePip = false) {
     const baseStart = project.currentTime;
     for (const f of files) {
@@ -840,6 +877,7 @@ async function addUploadedFiles(files, forcePip = false) {
             scale: type === 'pip' ? 35 : 100
         });
         project.items.push(item);
+        resolveLayerCollisions(type, targetLayer, item.id);
         selectItem(item.id, false);
     }
     updateInspector();
@@ -1278,6 +1316,7 @@ function attachTimelineItemEvents(el, hL, hR, it) {
         snapGuide.style.transform = '';
         window.removeEventListener('pointermove', onPointerMove);
         window.removeEventListener('pointerup', up);
+        resolveLayerCollisions(it.type, it.layer, it.id);
         ensureTimelineHeadroom();
         updateInspector();
         updateTimeline();
@@ -1864,108 +1903,36 @@ document.getElementById('snapToggle').addEventListener('change', e => project.sn
 document.getElementById('mediaUpload').addEventListener('change', e => { if (e.target.files?.length) addUploadedFiles(e.target.files, false); e.target.value = ''; });
 document.getElementById('pipUpload').addEventListener('change', e => { if (e.target.files?.length) addUploadedFiles(e.target.files, true); e.target.value = ''; });
 document.getElementById('addTextBtn').addEventListener('click', () => {
-    const it = createBaseItem('text', { text: 'テロップテキスト' });
+    const targetLayer = findAvailableLayer('text', project.currentTime, 4.0);
+    const it = createBaseItem('text', { text: 'テロップテキスト', layer: targetLayer });
     project.items.push(it);
+    resolveLayerCollisions('text', it.layer, it.id);
     selectItem(it.id);
+    updateTimeline();
 });
 document.getElementById('addMosaicBtn').addEventListener('click', () => {
-    const it = createBaseItem('mosaic', { name: 'モザイク' });
+    const targetLayer = findAvailableLayer('mosaic', project.currentTime, 4.0);
+    const it = createBaseItem('mosaic', { name: 'モザイク', layer: targetLayer });
     project.items.push(it);
+    resolveLayerCollisions('mosaic', it.layer, it.id);
     selectItem(it.id);
+    updateTimeline();
 });
 
 // プリセット追加
 document.querySelectorAll('.preset-btn').forEach(btn => {
     btn.addEventListener('click', () => {
         const p = btn.dataset.preset;
-        let opts = { text: '強調テロップ！' };
-        if (p === 'telop-pop') opts = { text: 'ポップ強調！', font: "'M PLUS Rounded 1c', sans-serif", color: '#fde047', stroke1Color: '#000000', stroke2Color: '#ef4444', entrances: ['bounce-in'] };
-        else if (p === 'telop-horror') opts = { text: '恐怖の演出…', font: "'Reggae One', sans-serif", color: '#ef4444', stroke1Color: '#000000', stroke2Color: '#450a0a', loops: ['shake'] };
-        else if (p === 'telop-news') opts = { text: '【速報】最新ニュース', font: "'Dela Gothic One', sans-serif", color: '#ffffff', stroke1Color: '#1e3a8a', stroke2Color: '#38bdf8', y: 15 };
-        else if (p === 'telop-gaming') opts = { text: 'ゲーミング虹色テロップ', font: "'RocknRoll One', sans-serif", color: '#ffffff', filterType: 'rainbow', loops: ['pulse'] };
+        const targetLayer = findAvailableLayer('text', project.currentTime, 4.0);
+        let opts = { text: '強調テロップ！', layer: targetLayer };
+        if (p === 'telop-pop') opts = { ...opts, text: 'ポップ強調！', font: "'M PLUS Rounded 1c', sans-serif", color: '#fde047', stroke1Color: '#000000', stroke2Color: '#ef4444', entrances: ['bounce-in'] };
+        else if (p === 'telop-horror') opts = { ...opts, text: '恐怖の演出…', font: "'Reggae One', sans-serif", color: '#ef4444', stroke1Color: '#000000', stroke2Color: '#450a0a', loops: ['shake'] };
+        else if (p === 'telop-news') opts = { ...opts, text: '【速報】最新ニュース', font: "'Dela Gothic One', sans-serif", color: '#ffffff', stroke1Color: '#1e3a8a', stroke2Color: '#38bdf8', y: 15 };
+        else if (p === 'telop-gaming') opts = { ...opts, text: 'ゲーミング虹色テロップ', font: "'RocknRoll One', sans-serif", color: '#ffffff', filterType: 'rainbow', loops: ['pulse'] };
         const it = createBaseItem('text', opts);
         project.items.push(it);
+        resolveLayerCollisions('text', it.layer, it.id);
         selectItem(it.id);
-    });
-});
-
-// 一括台本テロップ化
-document.getElementById('runAutoScriptBtn').addEventListener('click', () => {
-    const lines = document.getElementById('autoScriptInput').value.split('\n').map(s => s.trim()).filter(Boolean);
-    const dur = parseFloat(document.getElementById('autoScriptDur').value) || 2.5;
-    let cur = project.currentTime;
-    lines.forEach(line => {
-        project.items.push(createBaseItem('text', { name: line.slice(0, 10), text: line, start: cur, duration: dur }));
-        cur += dur;
-    });
-    ensureTimelineHeadroom();
-    updateTimeline();
-    showToast(`💬 ${lines.length}個のテロップを生成しました`);
-});
-
-// .shml スクリプト実行
-function executeShml(xmlStr) {
-    try {
-        const doc = new DOMParser().parseFromString(xmlStr, 'text/xml');
-        const nodes = doc.querySelectorAll('add');
-        let count = 0;
-        nodes.forEach(n => {
-            const type = n.getAttribute('type') || 'text';
-            const it = createBaseItem(type, {
-                text: n.getAttribute('text') || 'SHMLテキスト',
-                start: parseFloat(n.getAttribute('start')) || project.currentTime,
-                duration: parseFloat(n.getAttribute('dur')) || 3,
-                color: n.getAttribute('color') || '#ffffff',
-                x: parseFloat(n.getAttribute('x')) || 50,
-                y: parseFloat(n.getAttribute('y')) || 80
-            });
-            project.items.push(it);
-            count++;
-        });
-        ensureTimelineHeadroom();
-        updateTimeline();
-        showToast(`🧩 .shml から ${count}件の要素を生成しました`);
-    } catch (e) {
-        showToast('❌ .shml の解析に失敗しました');
-    }
-}
-document.getElementById('runShmlBtn').addEventListener('click', () => executeShml(document.getElementById('shmlEditor').value));
-document.getElementById('shmlUpload').addEventListener('change', async e => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    const txt = await f.text();
-    document.getElementById('shmlEditor').value = txt;
-    executeShml(txt);
-    e.target.value = '';
-});
-
-// 再生コントロール
-const btnPlayPause = document.getElementById('btnPlayPause');
-function togglePlayPause() {
-    project.isPlaying = !project.isPlaying;
-    btnPlayPause.textContent = project.isPlaying ? '⏸ 停止' : '▶ 再生';
-}
-btnPlayPause.addEventListener('click', togglePlayPause);
-document.getElementById('btnPrevFrame').addEventListener('click', () => { project.currentTime = Math.max(0, project.currentTime - 1 / 30); updatePlayhead(); });
-document.getElementById('btnNextFrame').addEventListener('click', () => { project.currentTime += 1 / 30; ensureTimelineHeadroom(); updatePlayhead(); });
-document.getElementById('btnSplit').addEventListener('click', splitSelectedItem);
-document.getElementById('btnDelete').addEventListener('click', deleteSelectedItem);
-
-window.addEventListener('keydown', e => {
-    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
-    if (e.code === 'Space') { e.preventDefault(); togglePlayPause(); }
-    if (e.key === 's' || e.key === 'S') splitSelectedItem();
-    if (e.key === 'Delete' || e.key === 'Backspace') deleteSelectedItem();
-});
-
-// ズーム & レイヤーモード & タイムラインシーク
-document.getElementById('zoomSlider').addEventListener('input', e => { project.zoom = parseFloat(e.target.value) || 50; updateTimeline(); });
-document.querySelectorAll('.tl-mode-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-        document.querySelectorAll('.tl-mode-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        project.timelineMode = btn.dataset.mode;
-        document.getElementById('tlModeHint').textContent = project.timelineMode === 'all' ? '各ジャンル L1〜L3 を一括表示' : '選択ジャンル L1〜L10 を展開表示';
         updateTimeline();
     });
 });
@@ -1997,6 +1964,9 @@ function bindInput(id, key, num = false, extra = null) {
         if (num && isNaN(val)) return;
         it[key] = val;
         if (extra) extra(it, val);
+        if (key === 'start' || key === 'duration' || key === 'layer' || key === 'speed') {
+            resolveLayerCollisions(it.type, it.layer, it.id);
+        }
         ensureTimelineHeadroom();
         updateTimeline();
     });
@@ -2029,6 +1999,7 @@ document.querySelectorAll('.speed-preset-btn').forEach(btn => {
         const sp = parseFloat(btn.dataset.speed);
         it.speed = sp;
         if (it.mediaEl?.duration) it.duration = Math.max(0.2, (it.mediaEl.duration - (it.trimOffset || 0)) / sp);
+        resolveLayerCollisions(it.type, it.layer, it.id);
         updateInspector();
         updateTimeline();
     });
@@ -2277,6 +2248,7 @@ document.getElementById('importYmeInput').addEventListener('change', async e => 
         canvas.width = project.aspect === '16:9' ? 1280 : 720;
         canvas.height = project.aspect === '16:9' ? 720 : 1280;
         project.items = (p.items || []).map(it => createBaseItem(it.type, it));
+        resolveAllCollisions();
         project.selectedId = null;
         updateInspector();
         updateTimeline();
