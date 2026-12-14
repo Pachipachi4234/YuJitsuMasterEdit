@@ -8,7 +8,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=Hachi+Maru+Pop&family=M+PLUS+Rounded+1c:wght@400;700;800&family=Noto+Sans+JP:wght@400;700;900&family=Noto+Serif+JP:wght@400;700;900&family=Reggae+One&family=RocknRoll+One&family=Zen+Maru+Gothic:wght@400;700;900&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- MP4多重化ライブラリ (UMD版) -->
     <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js"></script>
     <style>
         body { background-color: #090d16; color: #e2e8f0; font-family: 'Noto Sans JP', sans-serif; user-select: none; }
@@ -61,290 +60,330 @@
                 <h1 class="text-sm sm:text-base font-extrabold text-white tracking-wide flex items-center gap-1.5">
                     YuJitsuMasterEdit <span class="text-[10px] sm:text-xs bg-[#1e293b] text-[#38bdf8] border border-[#38bdf8]/40 px-1.5 py-0.5 rounded font-mono">v.0.94</span>
                 </h1>
-                <p class="hidden sm:block text-[10px] text-gray-400">動画・PiP・モザイク・テロップ・音声 統合型スタジオ</p>
+                <p class="hidden sm:block text-[10px] text-gray-400">マルチレイヤー・4頂点図形変形(ルビ)・モザイク・10種フィルター・AutoStudioテロップ</p>
             </div>
         </div>
-
-        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <button id="exportYmeBtn" class="bg-[#1e293b] hover:bg-[#334155] border border-[#334155] text-xs font-bold px-2.5 py-1.5 rounded text-sky-300 transition">💾 .yme書き出し</button>
-            <label class="bg-[#1e293b] hover:bg-[#334155] border border-[#334155] text-xs font-bold px-2.5 py-1.5 rounded text-amber-300 cursor-pointer transition">
+        <div class="flex items-center gap-1.5 sm:gap-2 ml-auto">
+            <button id="exportYmeBtn" class="bg-[#1e293b] hover:bg-[#334155] border border-[#334155] px-2.5 py-1.5 rounded text-xs font-bold text-amber-300 shadow flex items-center gap-1" title="編集状況を.ymeファイルとして保存">
+                💾 .yme書き出し
+            </button>
+            <label class="bg-[#1e293b] hover:bg-[#334155] border border-[#334155] px-2.5 py-1.5 rounded text-xs font-bold text-emerald-300 shadow cursor-pointer flex items-center gap-1" title=".ymeプロジェクトを読み込み">
                 📂 .yme読込
                 <input type="file" id="importYmeInput" accept=".yme,.json" class="hidden">
             </label>
-            <button id="openThumbModalBtn" class="bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-bold px-2.5 py-1.5 rounded shadow transition">📸 サムネ書き出し</button>
-            <button id="openMp4ModalBtn" class="bg-gradient-to-r from-[#2563eb] to-[#7c3aed] hover:opacity-90 text-white text-xs font-bold px-3 py-1.5 rounded shadow transition">🎬 MP4書き出し</button>
+            <button id="exportFrameBtn" class="bg-[#1e293b] hover:bg-[#334155] border border-[#334155] px-2.5 py-1.5 rounded text-xs font-bold text-gray-200 shadow">📸 スクショ</button>
+            <button id="exportMp4Btn" class="bg-gradient-to-r from-[#2563eb] to-[#7c3aed] hover:from-[#1d4ed8] hover:to-[#6d28d9] text-white px-3 py-1.5 rounded text-xs font-bold shadow flex items-center gap-1">
+                <span>🎬 MP4書き出し</span>
+            </button>
         </div>
     </header>
 
-    <!-- モバイル用ナビゲーション -->
-    <div class="flex lg:hidden gap-1 bg-[#111827] p-1 rounded-lg border border-[#1f2937] flex-none">
-        <button class="mobile-nav-btn active flex-1 text-xs font-bold py-1.5 rounded border border-transparent" data-pane="left">📁 素材・ツール</button>
-        <button class="mobile-nav-btn flex-1 text-xs font-bold py-1.5 rounded border border-transparent" data-pane="center">🎬 プレビュー</button>
-        <button class="mobile-nav-btn flex-1 text-xs font-bold py-1.5 rounded border border-transparent" data-pane="right">⚙️ 選択設定</button>
-    </div>
+    <!-- モバイル用ナビゲーションバー -->
+    <nav class="flex lg:hidden gap-1 bg-[#111827] p-1 rounded border border-[#1f2937] flex-none">
+        <button class="mobile-nav-btn active flex-1 py-1.5 text-xs font-bold rounded border border-transparent text-gray-400" data-target="leftPane">📁 素材・ツール</button>
+        <button class="mobile-nav-btn flex-1 py-1.5 text-xs font-bold rounded border border-transparent text-gray-400" data-target="centerPane">🎬 プレビュー</button>
+        <button class="mobile-nav-btn flex-1 py-1.5 text-xs font-bold rounded border border-transparent text-gray-400" data-target="rightPane">⚙️ 選択設定</button>
+    </nav>
 
-    <!-- メイン3ペインエリア -->
-    <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-1.5 sm:gap-2 min-h-0">
+    <!-- メイン3カラム -->
+    <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-2 lg:overflow-hidden min-h-0">
         
-        <!-- 左ペイン：素材・自動化・プラグイン・便利ツール -->
-        <aside id="pane-left" class="panel lg:col-span-3 flex flex-col min-h-0 overflow-hidden">
-            <div class="flex border-b border-[#1f2937] text-xs font-bold flex-none overflow-x-auto">
-                <button class="tab-btn active flex-1 py-2 px-2 whitespace-nowrap" data-tab="assets">📁 素材追加</button>
-                <button class="tab-btn flex-1 py-2 px-2 whitespace-nowrap" data-tab="auto">⚡ 自動化</button>
-                <button class="tab-btn flex-1 py-2 px-2 whitespace-nowrap" data-tab="tools">🛠 便利ツール</button>
+        <!-- 左カラム：素材・自動化・プラグイン・便利ツール -->
+        <div id="leftPane" class="panel lg:col-span-3 flex flex-col lg:overflow-hidden min-h-0">
+            <div class="flex border-b border-[#1f2937] text-[11px] font-bold flex-none overflow-x-auto">
+                <button class="tab-btn active flex-1 py-2 px-1 text-center text-gray-400 hover:text-white whitespace-nowrap" data-tab="tab-media">📁 素材</button>
+                <button class="tab-btn flex-1 py-2 px-1 text-center text-gray-400 hover:text-white whitespace-nowrap" data-tab="tab-auto">⚡ 自動化</button>
+                <button class="tab-btn flex-1 py-2 px-1 text-center text-gray-400 hover:text-white whitespace-nowrap" data-tab="tab-tools">🛠 便利ツール</button>
+                <button class="tab-btn flex-1 py-2 px-1 text-center text-gray-400 hover:text-white whitespace-nowrap" data-tab="tab-plugin">🧩 .shml</button>
             </div>
 
-            <!-- タブ1：素材追加 -->
-            <div id="tab-assets" class="p-3 space-y-3 overflow-y-auto flex-1 text-xs">
-                <div class="bg-[#030712] p-2.5 rounded border border-[#1f2937] space-y-2">
-                    <div class="font-bold text-emerald-400">🎥 映像・画像・音声トラックへ追加</div>
-                    <label class="block w-full text-center bg-[#16a34a] hover:bg-[#15803d] text-white font-bold py-2 px-3 rounded cursor-pointer transition">
-                        ＋ 動画 / 画像 / 音声を追加
+            <!-- タブ1: 素材・追加 -->
+            <div id="tab-media" class="tab-content p-3 space-y-3 overflow-y-auto flex-1 text-xs">
+                <div class="space-y-2 border-b border-[#1f2937] pb-3">
+                    <h3 class="font-bold text-[#38bdf8]">1. メディア追加</h3>
+                    <label class="block w-full bg-[#1e293b] hover:bg-[#334155] border border-dashed border-[#475569] rounded p-2 text-center cursor-pointer transition">
+                        <span class="block font-bold text-white mb-0.5">🎥 映像 / 🖼 画像 / 🔊 音声ファイル追加</span>
+                        <span class="text-[10px] text-gray-400">動画・画像は「映像」へ、音声は「音声」へ自動配置</span>
                         <input type="file" id="mediaUpload" accept="video/*,image/*,audio/*" multiple class="hidden">
                     </label>
-                    <p class="text-[10px] text-gray-400">※動画・画像は「🎥 映像」トラック、音声は「🔊 音声」トラックへ自動配置されます。</p>
-                </div>
-
-                <div class="bg-[#030712] p-2.5 rounded border border-[#1f2937] space-y-2">
-                    <div class="font-bold text-purple-400">🖼 ピクチャーインピクチャー (PiP)</div>
-                    <label class="block w-full text-center bg-[#7c3aed] hover:bg-[#6d28d9] text-white font-bold py-2 px-3 rounded cursor-pointer transition">
-                        ＋ PiP画像・動画を追加
+                    <label class="block w-full bg-[#2e1065] hover:bg-[#3b0764] border border-[#6b21a8] rounded p-2 text-center cursor-pointer transition">
+                        <span class="block font-bold text-purple-200 mb-0.5">🖼 画像・動画をワイプ(PiP)追加</span>
+                        <span class="text-[10px] text-purple-300">図形変形(ルビ)対応のoverlay配置</span>
                         <input type="file" id="pipUpload" accept="image/*,video/*" multiple class="hidden">
                     </label>
                 </div>
 
-                <div class="bg-[#030712] p-2.5 rounded border border-[#1f2937] space-y-2">
-                    <div class="font-bold text-sky-400">💬 テロップ・テキスト</div>
-                    <button id="addTextBtn" class="w-full bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold py-2 px-3 rounded transition">
-                        ＋ テロップを追加
-                    </button>
-                </div>
-
-                <div class="bg-[#030712] p-2.5 rounded border border-[#1f2937] space-y-2">
-                    <div class="font-bold text-teal-400">🧩 モザイク・ぼかし</div>
+                <div class="space-y-2 border-b border-[#1f2937] pb-3">
+                    <h3 class="font-bold text-[#38bdf8]">2. テロップ・モザイク追加</h3>
                     <div class="grid grid-cols-2 gap-1.5">
-                        <button id="addMosaicPixelBtn" class="bg-[#0d9488] hover:bg-[#0f766e] text-white font-bold py-2 px-2 rounded transition">
-                            ＋ ピクセルモザイク
-                        </button>
-                        <button id="addMosaicBlurBtn" class="bg-[#0f766e] hover:bg-[#115e59] text-white font-bold py-2 px-2 rounded transition">
-                            ＋ ブラー(ぼかし)
-                        </button>
+                        <button id="addTextBtn" class="bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold py-2 px-2 rounded shadow text-center">＋ 💬 テロップ</button>
+                        <button id="addMosaicBtn" class="bg-[#0d9488] hover:bg-[#0f766e] text-white font-bold py-2 px-2 rounded shadow text-center">＋ 🧩 モザイク</button>
+                    </div>
+                    <p class="text-[10px] text-gray-400">※モザイクは右設定で「ピクセル状」「ブラー(ぼかし)」や強さ・座標を変更できます。</p>
+                </div>
+
+                <div class="space-y-2">
+                    <h3 class="font-bold text-[#38bdf8]">3. クイック演出プリセット</h3>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button class="preset-btn bg-[#1f2937] hover:bg-[#374151] p-2 rounded text-left border border-[#374151]" data-preset="telop-pop">✨ ポップ強調テロップ</button>
+                        <button class="preset-btn bg-[#1f2937] hover:bg-[#374151] p-2 rounded text-left border border-[#374151]" data-preset="telop-horror">👻 ホラー震えテロップ</button>
+                        <button class="preset-btn bg-[#1f2937] hover:bg-[#374151] p-2 rounded text-left border border-[#374151]" data-preset="telop-news">📺 ニュース見出し風</button>
+                        <button class="preset-btn bg-[#1f2937] hover:bg-[#374151] p-2 rounded text-left border border-[#374151]" data-preset="telop-gaming">🌈 ゲーミング虹色</button>
                     </div>
                 </div>
             </div>
 
-            <!-- タブ2：自動化・一括操作 -->
-            <div id="tab-auto" class="hidden p-3 space-y-3 overflow-y-auto flex-1 text-xs">
-                <div class="bg-[#030712] p-2.5 rounded border border-[#1f2937] space-y-2">
-                    <div class="font-bold text-amber-400">✂️ タイムライン編集操作</div>
-                    <button id="splitBtn" class="w-full bg-[#334155] hover:bg-[#475569] text-white font-bold py-2 px-3 rounded transition">
-                        ✂️ 赤線位置で選択クリップを分割 (S)
-                    </button>
-                    <button id="deleteSelectedBtn" class="w-full bg-[#991b1b] hover:bg-[#b91c1c] text-white font-bold py-2 px-3 rounded transition">
-                        🗑 選択クリップを削除 (Del)
-                    </button>
+            <!-- タブ2: 自動化 -->
+            <div id="tab-auto" class="tab-content hidden p-3 space-y-4 overflow-y-auto flex-1 text-xs">
+                <div class="space-y-2 border-b border-[#1f2937] pb-3">
+                    <h3 class="font-bold text-amber-400 flex items-center gap-1">⚡ 動画/音声からの無音自動カット</h3>
+                    <p class="text-[11px] text-gray-400">選択中の映像または音声クリップから無音区間を自動検出し、発話部分だけを詰めて並べ直します。</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div><label class="text-[10px] text-gray-400">無音しきい値 (dB)</label><input type="number" id="autoCutThresh" value="-35" class="input-ui"></div>
+                        <div><label class="text-[10px] text-gray-400">最小無音長 (秒)</label><input type="number" id="autoCutMinDur" value="0.4" step="0.1" class="input-ui"></div>
+                    </div>
+                    <button id="runAutoCutBtn" class="w-full bg-amber-600 hover:bg-amber-500 text-black font-bold py-2 rounded mt-1">✂️ 自動ジェットカット実行</button>
                 </div>
 
-                <div class="bg-[#030712] p-2.5 rounded border border-[#1f2937] space-y-2">
-                    <div class="font-bold text-sky-400">📝 台本テキスト一括テロップ生成</div>
-                    <textarea id="bulkScriptInput" rows="5" class="input-ui" placeholder="1行ごとにテロップを自動生成します&#10;例：&#10;こんにちは！&#10;今回は動画編集の手順を解説します"></textarea>
+                <div class="space-y-2">
+                    <h3 class="font-bold text-emerald-400 flex items-center gap-1">📝 台本テキスト一括テロップ化</h3>
+                    <p class="text-[11px] text-gray-400">改行区切りの台本からテロップブロックを連続生成します。</p>
+                    <textarea id="autoScriptInput" rows="4" class="input-ui" placeholder="ここにセリフを入力&#10;1行ごとに1ブロックになります"></textarea>
                     <div class="flex items-center gap-2">
-                        <span class="text-[11px] text-gray-400">1行あたりの秒数:</span>
-                        <input type="number" id="bulkDurationInput" value="2.5" step="0.5" min="0.5" class="input-ui w-20">
+                        <label class="text-[10px] text-gray-400">1行あたりの秒数:</label>
+                        <input type="number" id="autoScriptDur" value="2.5" step="0.5" class="input-ui w-20">
                     </div>
-                    <button id="bulkGenerateBtn" class="w-full bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold py-2 px-3 rounded transition">
-                        ⚡ 一括生成してタイムライン配置
-                    </button>
+                    <button id="runAutoScriptBtn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 rounded">💬 一括テロップ生成</button>
                 </div>
             </div>
 
-            <!-- タブ3：便利ツール（filenup! / ギガファイル便） -->
-            <div id="tab-tools" class="hidden flex-col flex-1 min-h-0 p-2 gap-2 text-xs">
-                <div class="flex items-center gap-1 flex-none">
-                    <button class="tool-switch-btn active flex-1 bg-[#1e293b] text-sky-300 border border-sky-500/40 font-bold py-1.5 px-2 rounded" data-url="https://Pachipachi4234.github.io/filenup/">📦 filenup!</button>
-                    <button class="tool-switch-btn flex-1 bg-[#030712] text-gray-300 border border-[#374151] font-bold py-1.5 px-2 rounded" data-url="https://gigafile.nu">🚀 ギガファイル便</button>
-                    <a id="toolExternalLink" href="https://Pachipachi4234.github.io/filenup/" target="_blank" rel="noopener noreferrer" class="bg-[#334155] hover:bg-[#475569] text-white px-2 py-1.5 rounded font-bold" title="別タブで開く">↗</a>
+            <!-- タブ3: 便利ツール（filenup! / ギガファイル便 埋め込み） -->
+            <div id="tab-tools" class="tab-content hidden flex-col flex-1 min-h-0 p-2 gap-2 text-xs">
+                <div class="flex items-center justify-between gap-1 flex-none bg-[#030712] p-1.5 rounded border border-[#1f2937]">
+                    <div class="flex gap-1 flex-1">
+                        <button class="quick-tool-btn active flex-1 bg-[#0284c7] text-white font-bold py-1 px-2 rounded text-[11px]" data-url="https://Pachipachi4234.github.io/filenup/">📦 filenup!</button>
+                        <button class="quick-tool-btn flex-1 bg-[#1e293b] hover:bg-[#334155] text-gray-300 font-bold py-1 px-2 rounded text-[11px]" data-url="https://gigafile.nu">🚀 ギガファイル便</button>
+                    </div>
+                    <a id="quickToolExternal" href="https://Pachipachi4234.github.io/filenup/" target="_blank" rel="noopener noreferrer" class="bg-[#1e293b] hover:bg-[#334155] text-sky-300 px-2 py-1 rounded text-[11px] font-bold border border-[#334155]" title="新しいタブで開く">↗</a>
                 </div>
-                <div class="flex-1 bg-white rounded overflow-hidden border border-[#374151] min-h-[260px]">
-                    <iframe id="toolIframe" src="https://Pachipachi4234.github.io/filenup/" class="w-full h-full border-0" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"></iframe>
+                <div class="flex-1 bg-white rounded overflow-hidden border border-[#374151] min-h-[260px] relative">
+                    <iframe id="quickToolFrame" src="https://Pachipachi4234.github.io/filenup/" class="w-full h-full border-0" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"></iframe>
                 </div>
             </div>
-        </aside>
 
-        <!-- 中央ペイン：プレビューキャンバス＆再生コントロール -->
-        <main id="pane-center" class="panel lg:col-span-6 flex flex-col min-h-0 p-2 sm:p-3 gap-2">
-            <!-- キャンバス上部バー -->
-            <div class="flex flex-wrap items-center justify-between gap-2 bg-[#030712] px-2.5 py-1.5 rounded border border-[#1f2937] text-xs flex-none">
-                <div class="flex items-center gap-2">
-                    <span class="text-gray-400 font-bold">比率:</span>
-                    <button id="aspect169Btn" class="bg-[#38bdf8] text-black font-bold px-2 py-0.5 rounded transition">🖥 横動画 (16:9)</button>
-                    <button id="aspect916Btn" class="bg-[#1e293b] text-gray-300 font-bold px-2 py-0.5 rounded transition">📱 Shorts (9:16)</button>
+            <!-- タブ4: .shml プラグイン -->
+            <div id="tab-plugin" class="tab-content hidden p-3 space-y-3 overflow-y-auto flex-1 text-xs">
+                <h3 class="font-bold text-purple-400">🧩 .shml 独自スクリプト実行</h3>
+                <p class="text-[11px] text-gray-400">独自拡張子 <code class="text-purple-300">.shml</code> のマクロを読み込むか、直接記述してタイムラインやスタイルを自動構築できます。</p>
+                <label class="block w-full bg-[#1e293b] hover:bg-[#334155] border border-purple-500/50 rounded p-2 text-center cursor-pointer">
+                    <span class="font-bold text-purple-300">📂 .shml ファイルを読込</span>
+                    <input type="file" id="shmlUpload" accept=".shml,.xml,.txt" class="hidden">
+                </label>
+                <textarea id="shmlEditor" rows="7" class="input-ui font-mono text-[11px]" placeholder='<shml version="1.0">&#10;  <add type="text" text="プラグインから生成！" start="0" dur="3" color="#38bdf8" />&#10;</shml>'></textarea>
+                <button id="runShmlBtn" class="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold py-2 rounded">▶ .shml スクリプト実行</button>
+            </div>
+        </div>
+
+        <!-- 中央カラム：プレビュー画面 & トランスポート -->
+        <div id="centerPane" class="panel lg:col-span-6 flex flex-col p-2.5 lg:overflow-hidden min-h-[300px]">
+            <!-- プレビュー上部バー（比率・背景色・ガイド・変形モード） -->
+            <div class="flex flex-wrap justify-between items-center gap-1.5 mb-2 text-xs flex-none bg-[#030712] p-1.5 rounded border border-[#1f2937]">
+                <div class="flex items-center gap-1.5">
+                    <span class="text-gray-400 font-bold text-[11px]">画面:</span>
+                    <button id="aspectLandscapeBtn" class="bg-[#38bdf8] text-black font-bold px-2 py-0.5 rounded text-[11px]">🖥 横動画 (16:9)</button>
+                    <button id="aspectShortsBtn" class="bg-[#1e293b] text-gray-300 hover:text-white font-bold px-2 py-0.5 rounded text-[11px]">📱 Shorts (9:16)</button>
+                    <label class="flex items-center gap-1 bg-[#1e293b] px-1.5 py-0.5 rounded border border-[#374151] cursor-pointer" title="キャンバスの背景色を変更">
+                        <span class="text-[10px] text-gray-300">背景色</span>
+                        <input type="color" id="canvasBgColorInput" value="#000000" class="w-4 h-4 bg-transparent border-0 cursor-pointer">
+                    </label>
                 </div>
                 <div class="flex items-center gap-2">
-                    <span class="text-gray-400 font-bold">背景色:</span>
-                    <input type="color" id="canvasBgColor" value="#000000" class="w-6 h-6 bg-transparent border-0 cursor-pointer">
+                    <label class="flex items-center gap-1 cursor-pointer text-[11px]"><input type="checkbox" id="showSafeZone" checked> 枠</label>
+                    <label class="flex items-center gap-1 cursor-pointer text-[11px] text-yellow-300 font-bold"><input type="checkbox" id="deformModeToggle"> 📐 4頂点変形</label>
                 </div>
             </div>
 
             <!-- キャンバスエリア -->
-            <div id="canvasContainer" class="flex-1 bg-[#030712] rounded-lg border border-[#1f2937] flex items-center justify-center overflow-hidden relative min-h-[200px]">
-                <canvas id="previewCanvas" class="max-w-full max-h-full shadow-2xl rounded cursor-move"></canvas>
+            <div id="canvasWrapper" class="flex-1 bg-black rounded border border-[#374151] relative flex items-center justify-center overflow-hidden min-h-[200px]">
+                <canvas id="mainCanvas" width="1280" height="720" class="max-w-full max-h-full object-contain shadow-2xl cursor-move"></canvas>
+                <div id="statusToast" class="hidden absolute top-2 left-1/2 -translate-x-1/2 bg-[#1e293b]/95 border border-[#38bdf8] text-white px-3 py-1.5 rounded-full text-xs shadow-lg pointer-events-none z-50 whitespace-nowrap"></div>
             </div>
 
-            <!-- 再生コントロールバー -->
-            <div class="flex flex-wrap items-center justify-between gap-2 bg-[#030712] px-3 py-2 rounded border border-[#1f2937] flex-none">
-                <div class="flex items-center gap-1.5">
-                    <button id="toStartBtn" class="bg-[#1e293b] hover:bg-[#334155] text-white px-2.5 py-1 rounded text-xs font-bold">⏮</button>
-                    <button id="playPauseBtn" class="bg-[#38bdf8] hover:bg-[#0ea5e9] text-black px-4 py-1 rounded text-xs font-black">▶ 再生</button>
-                    <button id="splitQuickBtn" class="bg-[#1e293b] hover:bg-[#334155] text-amber-300 px-2.5 py-1 rounded text-xs font-bold" title="現在位置で分割">✂️ 分割</button>
+            <!-- コントロールバー -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mt-2 bg-[#030712] p-2 rounded border border-[#1f2937] flex-none">
+                <div class="flex items-center gap-1">
+                    <button id="btnPrevFrame" class="bg-[#1f2937] hover:bg-[#374151] px-2 py-1 rounded text-xs" title="1フレーム戻る">⏮</button>
+                    <button id="btnPlayPause" class="bg-[#38bdf8] hover:bg-[#0284c7] text-black font-bold px-3 sm:px-4 py-1 rounded text-xs">▶ 再生</button>
+                    <button id="btnNextFrame" class="bg-[#1f2937] hover:bg-[#374151] px-2 py-1 rounded text-xs" title="1フレーム進む">⏭</button>
+                    <button id="btnSplit" class="bg-amber-600/20 text-amber-400 border border-amber-600/50 hover:bg-amber-600/40 px-2 py-1 rounded text-xs ml-1" title="再生ヘッド位置で分割 (S)">✂️ 分割</button>
+                    <button id="btnDelete" class="bg-red-600/20 text-red-400 border border-red-600/50 hover:bg-red-600/40 px-2 py-1 rounded text-xs" title="選択アイテムを削除 (Del)">🗑</button>
                 </div>
                 <div class="font-mono text-xs sm:text-sm font-bold text-[#38bdf8]">
-                    <span id="timeDisplay">00:00.00</span> <span class="text-gray-500">/</span> <span id="totalTimeDisplay" class="text-gray-400">00:30.00</span>
+                    <span id="timeDisplay">00:00.00</span> <span class="text-gray-600 text-xs">/</span> <span id="totalTimeDisplay" class="text-gray-400 text-xs">00:30.00</span>
                 </div>
-                <div class="flex items-center gap-1.5 text-xs">
-                    <span class="text-gray-400">ズーム:</span>
-                    <input type="range" id="zoomSlider" min="20" max="150" value="50" class="w-20 sm:w-24">
+                <div class="flex items-center gap-1">
+                    <span class="text-[10px] text-gray-400">ズーム:</span>
+                    <input type="range" id="zoomSlider" min="15" max="150" value="50" class="w-16 sm:w-20">
                 </div>
             </div>
-        </main>
+        </div>
 
-        <!-- 右ペイン：選択アイテム設定（インスペクター） -->
-        <aside id="pane-right" class="panel lg:col-span-3 flex flex-col min-h-0 overflow-hidden">
-            <div class="px-3 py-2 border-b border-[#1f2937] font-bold text-xs text-[#38bdf8] flex items-center justify-between flex-none">
+        <!-- 右カラム：選択アイテム・インスペクター -->
+        <div id="rightPane" class="panel lg:col-span-3 flex flex-col lg:overflow-hidden min-h-0">
+            <div class="p-2.5 border-b border-[#1f2937] font-bold text-xs text-[#38bdf8] flex justify-between items-center flex-none">
                 <span>⚙️ 選択アイテム設定</span>
-                <span id="selectedTypeBadge" class="text-[10px] bg-[#1e293b] px-2 py-0.5 rounded text-gray-300">未選択</span>
+                <span id="selectedBadge" class="bg-[#1e293b] text-gray-300 px-2 py-0.5 rounded text-[10px]">未選択</span>
             </div>
 
-            <div id="inspectorEmpty" class="flex-1 flex items-center justify-center p-4 text-center text-xs text-gray-500">
-                タイムライン上のクリップを選択すると、ここで詳細設定を編集できます。
+            <div id="inspectorEmpty" class="flex-1 flex items-center justify-center text-gray-500 text-xs p-4 text-center">
+                タイムライン上のアイテムをクリックして選択すると、詳細設定・エフェクト・4頂点変形・アニメーションを編集できます。
             </div>
 
-            <div id="inspectorBody" class="hidden flex-1 overflow-y-auto p-3 space-y-3 text-xs">
-                <!-- 共通：時間・名前 -->
-                <div class="bg-[#030712] p-2.5 rounded border border-[#1f2937] space-y-2">
-                    <label class="block text-[11px] text-gray-400">クリップ名</label>
-                    <input type="text" id="propName" class="input-ui">
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label class="block text-[11px] text-gray-400">開始 (秒)</label>
-                            <input type="number" id="propStart" step="0.05" min="0" class="input-ui">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] text-gray-400">長さ (秒)</label>
-                            <input type="number" id="propDuration" step="0.05" min="0.1" class="input-ui">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 音声専用エリア -->
-                <div id="audioOnlyArea" class="hidden bg-[#030712] p-2.5 rounded border border-[#1f2937] space-y-2.5">
-                    <div class="font-bold text-amber-400">🔊 音声コントロール</div>
-                    <div>
-                        <div class="flex justify-between text-[11px] mb-1"><span>音量</span><span id="audioVolLabel">100%</span></div>
-                        <input type="range" id="propAudioVolume" min="0" max="200" value="100" class="w-full">
-                    </div>
-                    <div>
-                        <div class="flex justify-between text-[11px] mb-1"><span>⚡ 再生速度</span><span id="audioSpeedLabel">1.00x</span></div>
-                        <input type="range" id="propAudioSpeed" min="0.25" max="3.0" step="0.05" value="1.0" class="w-full">
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label class="block text-[11px] text-gray-400">フェードイン (秒)</label>
-                            <input type="number" id="propFadeIn" step="0.1" min="0" value="0" class="input-ui">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] text-gray-400">フェードアウト (秒)</label>
-                            <input type="number" id="propFadeOut" step="0.1" min="0" value="0" class="input-ui">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 映像・PiP（動画）メディア設定 -->
-                <div id="videoMediaArea" class="hidden bg-[#030712] p-2.5 rounded border border-[#1f2937] space-y-2">
-                    <div class="font-bold text-emerald-400">🎞 動画メディア設定</div>
-                    <div>
-                        <div class="flex justify-between text-[11px] mb-1"><span>🔊 音量</span><span id="videoVolLabel">100%</span></div>
-                        <input type="range" id="propVideoVolume" min="0" max="200" value="100" class="w-full">
-                    </div>
-                    <div>
-                        <div class="flex justify-between text-[11px] mb-1"><span>⚡ 再生速度</span><span id="videoSpeedLabel">1.00x</span></div>
-                        <input type="range" id="propVideoSpeed" min="0.25" max="3.0" step="0.05" value="1.0" class="w-full">
-                    </div>
-                </div>
-
-                <!-- モザイク専用設定 -->
-                <div id="mosaicArea" class="hidden bg-[#030712] p-2.5 rounded border border-[#1f2937] space-y-2">
-                    <div class="font-bold text-teal-400">🧩 モザイク設定</div>
-                    <div>
-                        <label class="block text-[11px] text-gray-400 mb-1">種類</label>
-                        <select id="propMosaicMode" class="input-ui">
-                            <option value="pixel">ピクセル状（ブロック）</option>
-                            <option value="blur">ブラー（ぼかし）</option>
-                        </select>
-                    </div>
-                    <div>
-                        <div class="flex justify-between text-[11px] mb-1"><span>強さ / 粗さ</span><span id="mosaicStrengthLabel">16</span></div>
-                        <input type="range" id="propMosaicStrength" min="2" max="60" value="16" class="w-full">
-                    </div>
-                </div>
-
-                <!-- テロップ専用設定 -->
-                <div id="textArea" class="hidden bg-[#030712] p-2.5 rounded border border-[#1f2937] space-y-2">
-                    <div class="font-bold text-sky-400">💬 テロップ内容・装飾</div>
-                    <textarea id="propText" rows="3" class="input-ui"></textarea>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label class="block text-[11px] text-gray-400">フォント</label>
-                            <select id="propFont" class="input-ui">
-                                <option value="'Noto Sans JP', sans-serif">Noto Sans JP</option>
-                                <option value="'M PLUS Rounded 1c', sans-serif">M PLUS 丸ゴシック</option>
-                                <option value="'Zen Maru Gothic', sans-serif">Zen 丸ゴシック</option>
-                                <option value="'Dela Gothic One', sans-serif">デラゴシック</option>
-                                <option value="'RocknRoll One', sans-serif">ロックンロール One</option>
-                                <option value="'Reggae One', sans-serif">レゲエOne</option>
-                                <option value="'Hachi Maru Pop', cursive">はちまるポップ</option>
-                                <option value="'DotGothic16', sans-serif">ドットゴシック16</option>
-                                <option value="'Noto Serif JP', serif">明朝体</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-[11px] text-gray-400">文字サイズ</label>
-                            <input type="number" id="propFontSize" min="10" max="300" value="64" class="input-ui">
-                        </div>
-                    </div>
+            <div id="inspectorContent" class="hidden flex-1 overflow-y-auto p-3 space-y-3 text-xs">
+                <!-- 基本時間（全種共通） -->
+                <div class="bg-[#030712] p-2 rounded border border-[#1f2937] space-y-2">
+                    <div class="font-bold text-gray-300">⏱ タイミング・レイヤー</div>
                     <div class="grid grid-cols-3 gap-1.5">
-                        <div>
-                            <label class="block text-[10px] text-gray-400">文字色</label>
-                            <input type="color" id="propColor" value="#ffffff" class="w-full h-7 bg-transparent cursor-pointer">
+                        <div><label class="text-[10px] text-gray-400">開始 (秒)</label><input type="number" id="propStart" step="0.05" class="input-ui"></div>
+                        <div><label class="text-[10px] text-gray-400">長さ (秒)</label><input type="number" id="propDur" step="0.05" class="input-ui"></div>
+                        <div><label class="text-[10px] text-gray-400">レイヤー (1-10)</label><input type="number" id="propLayer" min="1" max="10" class="input-ui"></div>
+                    </div>
+                </div>
+
+                <!-- 音声専用コントロール（音声選択時はここだけが表示される） -->
+                <div id="audioOnlySection" class="hidden bg-[#030712] p-2.5 rounded border border-amber-500/40 space-y-2.5">
+                    <div class="font-bold text-amber-400 flex items-center gap-1">🔊 音声専用コントロール</div>
+                    <div>
+                        <label class="text-[10px] text-gray-400 flex justify-between"><span>音量 (ボリューム)</span><span id="audioVolVal" class="text-amber-300 font-bold">100%</span></label>
+                        <input type="range" id="propAudioVolume" min="0" max="200" value="100" class="w-full mt-1">
+                    </div>
+                    <div>
+                        <label class="text-[10px] text-gray-400 flex justify-between"><span>⚡ 再生速度</span><span id="audioSpeedVal" class="text-sky-300 font-bold">1.00x</span></label>
+                        <input type="range" id="propAudioSpeed" min="0.25" max="3.0" step="0.05" value="1.0" class="w-full mt-1">
+                        <div class="grid grid-cols-4 gap-1 mt-1">
+                            <button type="button" class="speed-preset-btn bg-[#1e293b] hover:bg-[#334155] text-[10px] py-0.5 rounded" data-target="audio" data-speed="0.5">0.5x</button>
+                            <button type="button" class="speed-preset-btn bg-[#1e293b] hover:bg-[#334155] text-[10px] py-0.5 rounded" data-target="audio" data-speed="1.0">1.0x</button>
+                            <button type="button" class="speed-preset-btn bg-[#1e293b] hover:bg-[#334155] text-[10px] py-0.5 rounded" data-target="audio" data-speed="1.5">1.5x</button>
+                            <button type="button" class="speed-preset-btn bg-[#1e293b] hover:bg-[#334155] text-[10px] py-0.5 rounded" data-target="audio" data-speed="2.0">2.0x</button>
                         </div>
-                        <div>
-                            <label class="block text-[10px] text-gray-400">縁取り色</label>
-                            <input type="color" id="propStrokeColor" value="#000000" class="w-full h-7 bg-transparent cursor-pointer">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] text-gray-400">縁太さ</label>
-                            <input type="number" id="propStrokeWidth" min="0" max="30" value="8" class="input-ui">
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <div><label class="text-[10px] text-gray-400">フェードイン (秒)</label><input type="number" id="propFadeIn" min="0" max="10" step="0.1" value="0" class="input-ui"></div>
+                        <div><label class="text-[10px] text-gray-400">フェードアウト (秒)</label><input type="number" id="propFadeOut" min="0" max="10" step="0.1" value="0" class="input-ui"></div>
+                    </div>
+                    <button id="detachAudioFromAudioBtn" class="hidden w-full bg-[#1e293b] hover:bg-[#334155] text-gray-300 py-1 rounded text-[11px]">🔇 ミュート / 解除</button>
+                </div>
+
+                <!-- 映像・PiP（動画）メディア速度・音量設定 -->
+                <div id="videoMediaSection" class="hidden bg-[#030712] p-2.5 rounded border border-emerald-500/40 space-y-2.5">
+                    <div class="font-bold text-emerald-400 flex items-center gap-1">🎞 動画メディア設定 (速度・音量)</div>
+                    <div>
+                        <label class="text-[10px] text-gray-400 flex justify-between"><span>🔊 音量 (ボリューム)</span><span id="videoVolVal" class="text-emerald-300 font-bold">100%</span></label>
+                        <input type="range" id="propVideoVolume" min="0" max="200" value="100" class="w-full mt-1">
+                    </div>
+                    <div>
+                        <label class="text-[10px] text-gray-400 flex justify-between"><span>⚡ 再生速度</span><span id="videoSpeedVal" class="text-sky-300 font-bold">1.00x</span></label>
+                        <input type="range" id="propVideoSpeed" min="0.25" max="3.0" step="0.05" value="1.0" class="w-full mt-1">
+                        <div class="grid grid-cols-4 gap-1 mt-1">
+                            <button type="button" class="speed-preset-btn bg-[#1e293b] hover:bg-[#334155] text-[10px] py-0.5 rounded" data-target="video" data-speed="0.5">0.5x</button>
+                            <button type="button" class="speed-preset-btn bg-[#1e293b] hover:bg-[#334155] text-[10px] py-0.5 rounded" data-target="video" data-speed="1.0">1.0x</button>
+                            <button type="button" class="speed-preset-btn bg-[#1e293b] hover:bg-[#334155] text-[10px] py-0.5 rounded" data-target="video" data-speed="1.5">1.5x</button>
+                            <button type="button" class="speed-preset-btn bg-[#1e293b] hover:bg-[#334155] text-[10px] py-0.5 rounded" data-target="video" data-speed="2.0">2.0x</button>
                         </div>
                     </div>
                 </div>
 
-                <!-- 視覚共通：座標・サイズ・透明度・フィルター（音声以外で表示） -->
-                <div id="visualCommonArea" class="space-y-3">
-                    <div class="bg-[#030712] p-2.5 rounded border border-[#1f2937] space-y-2">
-                        <div class="font-bold text-gray-300">📐 位置・サイズ・回転・不透明度</div>
-                        <div class="grid grid-cols-2 gap-2">
-                            <div><label class="block text-[10px] text-gray-400">X座標 (%)</label><input type="number" id="propX" step="1" class="input-ui"></div>
-                            <div><label class="block text-[10px] text-gray-400">Y座標 (%)</label><input type="number" id="propY" step="1" class="input-ui"></div>
-                            <div><label class="block text-[10px] text-gray-400">幅 (%)</label><input type="number" id="propW" step="1" min="1" class="input-ui"></div>
-                            <div><label class="block text-[10px] text-gray-400">高さ (%)</label><input type="number" id="propH" step="1" min="1" class="input-ui"></div>
-                            <div><label class="block text-[10px] text-gray-400">回転 (度)</label><input type="number" id="propRot" step="1" class="input-ui"></div>
-                            <div><label class="block text-[10px] text-gray-400">不透明度 (%)</label><input type="number" id="propOpacity" min="0" max="100" class="input-ui"></div>
+                <!-- 視覚アイテム専用セクション（音声選択時は非表示） -->
+                <div id="visualInspectorSection" class="space-y-3">
+                    <!-- 座標・サイズ・透明度 -->
+                    <div class="bg-[#030712] p-2 rounded border border-[#1f2937] space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold text-gray-300">📐 位置・サイズ・透明度</span>
+                            <button id="addKeyframeBtn" class="bg-yellow-500/20 text-yellow-300 border border-yellow-500/50 px-1.5 py-0.5 rounded text-[10px] hover:bg-yellow-500/30">◆ キーフレーム追加</button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <div><label class="text-[10px] text-gray-400">X座標 (%)</label><input type="number" id="propX" step="1" class="input-ui"></div>
+                            <div><label class="text-[10px] text-gray-400">Y座標 (%)</label><input type="number" id="propY" step="1" class="input-ui"></div>
+                            <div><label class="text-[10px] text-gray-400">拡大率 / 幅 (%)</label><input type="number" id="propScale" step="1" class="input-ui"></div>
+                            <div><label class="text-[10px] text-gray-400">回転 (度)</label><input type="number" id="propRot" step="1" class="input-ui"></div>
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-gray-400 flex justify-between"><span>不透明度</span><span id="opacityVal">100%</span></label>
+                            <input type="range" id="propOpacity" min="0" max="100" value="100" class="w-full">
+                        </div>
+                        <div id="keyframeList" class="text-[10px] text-yellow-400 space-y-1"></div>
+                    </div>
+
+                    <!-- モザイク専用設定 -->
+                    <div id="mosaicSection" class="hidden bg-[#030712] p-2 rounded border border-teal-500/40 space-y-2">
+                        <div class="font-bold text-teal-300">🧩 モザイク・ぼかし設定</div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <div>
+                                <label class="text-[10px] text-gray-400">種類</label>
+                                <select id="propMosaicType" class="input-ui">
+                                    <option value="pixel">ピクセル状 (モザイク)</option>
+                                    <option value="blur">ブラー (ぼかし)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-[10px] text-gray-400">縦横比 (高さ%)</label>
+                                <input type="number" id="propMosaicHeight" min="5" max="100" value="25" class="input-ui">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-gray-400 flex justify-between"><span>強さ・粗さ</span><span id="mosaicStrengthVal">16</span></label>
+                            <input type="range" id="propMosaicStrength" min="2" max="60" value="16" class="w-full">
                         </div>
                     </div>
 
-                    <!-- 10種フィルターエフェクト -->
-                    <div class="bg-[#030712] p-2.5 rounded border border-[#1f2937] space-y-2">
-                        <div class="font-bold text-pink-400">🎨 フィルターエフェクト (10種)</div>
+                    <!-- 4頂点自由変形（ルビ変形） -->
+                    <div id="deformSection" class="bg-[#030712] p-2 rounded border border-yellow-500/40 space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold text-yellow-300">🔷 図形変形（4頂点ルビ）</span>
+                            <button id="resetDeformBtn" class="text-[10px] bg-[#1f2937] hover:bg-[#374151] px-1.5 py-0.5 rounded text-gray-300">リセット</button>
+                        </div>
+                        <p class="text-[10px] text-gray-400">プレビュー上の「4頂点変形」をONにするか、下のプリセットで台形・遠近パース変形できます。</p>
+                        <div class="grid grid-cols-3 gap-1">
+                            <button class="deform-preset bg-[#1e293b] hover:bg-[#334155] py-1 rounded text-[10px]" data-d="trapezoid-up">上すぼまり</button>
+                            <button class="deform-preset bg-[#1e293b] hover:bg-[#334155] py-1 rounded text-[10px]" data-d="skew-right">右斜めパース</button>
+                            <button class="deform-preset bg-[#1e293b] hover:bg-[#334155] py-1 rounded text-[10px]" data-d="perspective-floor">床面奥行き</button>
+                        </div>
+                    </div>
+
+                    <!-- トランジション（フェードイン/アウト） -->
+                    <div class="bg-[#030712] p-2 rounded border border-[#1f2937] space-y-2">
+                        <div class="font-bold text-purple-300">🎞 トランジション (IN / OUT)</div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <div>
+                                <label class="text-[10px] text-gray-400">開始エフェクト</label>
+                                <select id="propTransIn" class="input-ui">
+                                    <option value="none">なし</option>
+                                    <option value="fade">クロスフェード</option>
+                                    <option value="wipe-right">ワイプ (右へ)</option>
+                                    <option value="slide-up">スライドイン(下)</option>
+                                    <option value="zoom">ズームイン</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-[10px] text-gray-400">終了エフェクト</label>
+                                <select id="propTransOut" class="input-ui">
+                                    <option value="none">なし</option>
+                                    <option value="fade">フェードアウト</option>
+                                    <option value="wipe-left">ワイプ (左へ)</option>
+                                    <option value="slide-down">スライドアウト</option>
+                                    <option value="zoom">ズームアウト</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div><label class="text-[10px] text-gray-400">トランジション時間 (秒)</label><input type="number" id="propTransDur" value="0.5" step="0.1" min="0.1" class="input-ui"></div>
+                    </div>
+
+                    <!-- 色調・フィルター（10種） -->
+                    <div class="bg-[#030712] p-2 rounded border border-[#1f2937] space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold text-pink-400">🎨 フィルターエフェクト (10種)</span>
+                            <button id="resetFilterBtn" class="text-[10px] bg-[#1f2937] hover:bg-[#374151] px-1.5 py-0.5 rounded text-gray-300">標準に戻す</button>
+                        </div>
                         <select id="propFilterType" class="input-ui">
                             <option value="none">なし（標準）</option>
                             <option value="rainbow">🌈 虹（レインボーシフト）</option>
@@ -353,1377 +392,1797 @@
                             <option value="invert">🔄 反転（ネガポジ反転）</option>
                             <option value="sepia">📜 セピア（懐古調）</option>
                             <option value="vivid">✨ ビビッド（鮮やか強調）</option>
-                            <option value="neon">🌃 サイバーネオン</option>
-                            <option value="vignette">🔦 ビネット（周辺減光）</option>
-                            <option value="blur">💧 ソフトブラー</option>
-                            <option value="glitch">⚡ デジタルグリッチ</option>
+                            <option value="neon">🌃 サイバーネオン（青紫発光）</option>
+                            <option value="vignette">🔦 ビネット（周辺減光・映画風）</option>
+                            <option value="blur">💧 ソフトブラー（ふんわりぼかし）</option>
+                            <option value="glitch">⚡ デジタルグリッチ（RGBズレ）</option>
                         </select>
                         <div>
-                            <div class="flex justify-between text-[11px] mb-1"><span>エフェクト強度</span><span id="filterIntensityLabel">100%</span></div>
-                            <input type="range" id="propFilterIntensity" min="10" max="100" value="100" class="w-full">
+                            <label class="text-[10px] text-gray-400 flex justify-between"><span>エフェクト適用度</span><span id="filterStrengthVal" class="text-pink-300 font-bold">100%</span></label>
+                            <input type="range" id="propFilterStrength" min="10" max="100" value="100" class="w-full">
                         </div>
                     </div>
-                </div>
-            </div>
-        </aside>
-    </div>
 
-    <!-- 下部タイムラインパネル -->
-    <section class="panel h-56 sm:h-64 flex flex-col flex-none overflow-hidden">
-        <!-- タイムラインモード切替バー -->
-        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 border-b border-[#1f2937] bg-[#030712] text-xs flex-none">
-            <div class="flex flex-wrap items-center gap-1">
-                <span class="text-gray-400 font-bold mr-1">表示レイヤー:</span>
-                <button class="tl-mode-btn active px-2 py-0.5 rounded border border-[#374151] font-bold" data-mode="all">🎛 すべて</button>
-                <button class="tl-mode-btn px-2 py-0.5 rounded border border-[#374151] font-bold" data-mode="video">🎥 映像 (L1-10)</button>
-                <button class="tl-mode-btn px-2 py-0.5 rounded border border-[#374151] font-bold" data-mode="pip">🖼 PiP (L1-10)</button>
-                <button class="tl-mode-btn px-2 py-0.5 rounded border border-[#374151] font-bold" data-mode="mosaic">🧩 モザイク (L1-10)</button>
-                <button class="tl-mode-btn px-2 py-0.5 rounded border border-[#374151] font-bold" data-mode="text">💬 テロップ (L1-10)</button>
-                <button class="tl-mode-btn px-2 py-0.5 rounded border border-[#374151] font-bold" data-mode="audio">🔊 音声 (L1-10)</button>
-            </div>
-            <div class="text-[10px] text-gray-400 hidden sm:block">※タイムライン右端は常に+30秒余裕を確保します</div>
-        </div>
+                    <!-- テロップ専用設定（AutoStudio完全移植） -->
+                    <div id="textSection" class="hidden bg-[#030712] p-2 rounded border border-sky-500/40 space-y-2">
+                        <div class="font-bold text-[#38bdf8]">💬 テロップテキスト & 装飾</div>
+                        <textarea id="propText" rows="2" class="input-ui"></textarea>
+                        
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <div>
+                                <label class="text-[10px] text-gray-400">フォント</label>
+                                <select id="propFont" class="input-ui">
+                                    <option value="'Noto Sans JP', sans-serif">Noto Sans JP</option>
+                                    <option value="'M PLUS Rounded 1c', sans-serif">M PLUS 丸ゴシック</option>
+                                    <option value="'Zen Maru Gothic', sans-serif">Zen 丸ゴシック</option>
+                                    <option value="'Dela Gothic One', sans-serif">デラゴシック</option>
+                                    <option value="'RocknRoll One', sans-serif">ロックンロール One</option>
+                                    <option value="'Reggae One', sans-serif">レゲエOne</option>
+                                    <option value="'Hachi Maru Pop', cursive">はちまるポップ</option>
+                                    <option value="'DotGothic16', sans-serif">ドットゴシック16</option>
+                                    <option value="'Noto Serif JP', serif">明朝体</option>
+                                </select>
+                            </div>
+                            <div><label class="text-[10px] text-gray-400">文字サイズ</label><input type="number" id="propFontSize" value="60" class="input-ui"></div>
+                        </div>
 
-        <!-- タイムライン本体 -->
-        <div class="flex-1 flex min-h-0 overflow-hidden">
-            <!-- 左側トラックラベル列 -->
-            <div id="trackLabelsCol" class="w-24 sm:w-28 bg-[#030712] border-r border-[#1f2937] overflow-y-hidden flex-none pt-6 space-y-1 px-1.5 text-[10px] font-bold"></div>
+                        <div class="grid grid-cols-4 gap-1 text-[10px] bg-[#111827] p-1.5 rounded">
+                            <label class="flex items-center gap-1"><input type="checkbox" id="propBold" checked> 太字</label>
+                            <label class="flex items-center gap-1"><input type="checkbox" id="propItalic"> 斜体</label>
+                            <label class="flex items-center gap-1"><input type="checkbox" id="propUnderline"> 下線</label>
+                            <label class="flex items-center gap-1"><input type="checkbox" id="propStrike"> 取消</label>
+                        </div>
 
-            <!-- 右側スクロール可能なトラックキャンバス -->
-            <div id="timelineScrollArea" class="flex-1 overflow-auto relative bg-[#090d16]">
-                <div id="timelineInner" class="relative min-h-full">
-                    <!-- ルーラー（時間目盛り） -->
-                    <div id="timelineRuler" class="h-6 bg-[#111827] border-b border-[#1f2937] sticky top-0 z-30 cursor-pointer"></div>
-                    <!-- トラック群 -->
-                    <div id="tracksContainer" class="space-y-1 py-1 relative"></div>
-                    <!-- スナップガイド線 -->
-                    <div id="snapGuideLine"></div>
-                    <!-- 再生ヘッド（赤線＋丸つまみ） -->
-                    <div id="playhead" style="left: 0px;">
-                        <div id="playheadHandle"></div>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <div><label class="text-[10px] text-gray-400">文字色</label><input type="color" id="propColor" value="#ffffff" class="input-ui h-6 p-0"></div>
+                            <div><label class="text-[10px] text-gray-400">内縁色</label><input type="color" id="propStroke1Color" value="#000000" class="input-ui h-6 p-0"></div>
+                            <div><label class="text-[10px] text-gray-400">外縁色</label><input type="color" id="propStroke2Color" value="#ff0000" class="input-ui h-6 p-0"></div>
+                            <div><label class="text-[10px] text-gray-400">内縁太さ</label><input type="number" id="propStroke1Width" value="6" class="input-ui"></div>
+                            <div><label class="text-[10px] text-gray-400">外縁太さ</label><input type="number" id="propStroke2Width" value="4" class="input-ui"></div>
+                            <div><label class="text-[10px] text-gray-400">影Blur</label><input type="number" id="propShadowBlur" value="0" class="input-ui"></div>
+                        </div>
+
+                        <!-- AutoStudio 45種アニメーション -->
+                        <details class="bg-[#111827] border border-[#374151] rounded p-1.5">
+                            <summary class="cursor-pointer font-bold text-[#38bdf8] text-[11px]">🎬 45種アニメーション (登場/ループ/退場)</summary>
+                            <div class="mt-2 space-y-2">
+                                <div class="grid grid-cols-2 gap-1">
+                                    <div><label class="text-[10px]">強さ</label><input type="range" id="propAnimIntensity" min="0.2" max="3.0" step="0.1" value="1.0" class="w-full"></div>
+                                    <div><label class="text-[10px]">時間(s)</label><input type="range" id="propAnimDur" min="0.1" max="2.0" step="0.1" value="0.5" class="w-full"></div>
+                                </div>
+                                <div><span class="font-bold text-[10px] text-sky-300">① 登場:</span><div id="animEntranceBox" class="grid grid-cols-2 gap-1 max-h-24 overflow-y-auto mt-1"></div></div>
+                                <div><span class="font-bold text-[10px] text-emerald-300">② ループ:</span><div id="animLoopBox" class="grid grid-cols-2 gap-1 max-h-24 overflow-y-auto mt-1"></div></div>
+                                <div><span class="font-bold text-[10px] text-rose-300">③ 退場:</span><div id="animExitBox" class="grid grid-cols-2 gap-1 max-h-24 overflow-y-auto mt-1"></div></div>
+                            </div>
+                        </details>
                     </div>
                 </div>
+
+                <!-- 音声分離ボタン（動画のみ） -->
+                <div id="videoActionSection" class="hidden pt-2 border-t border-[#1f2937]">
+                    <button id="extractAudioBtn" class="w-full bg-amber-600/20 hover:bg-amber-600/40 text-amber-300 border border-amber-500/50 py-1.5 rounded font-bold">🔊 この動画から音声トラックを分離</button>
+                </div>
             </div>
         </div>
-    </section>
+    </div>
 
-    <!-- モーダル1：更新履歴 (📪️) -->
-    <div id="changelogModal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
-        <div class="panel max-w-md w-full p-4 space-y-3 border-2 border-[#38bdf8]">
-            <div class="flex items-center justify-between border-b border-[#1f2937] pb-2">
-                <h2 class="text-sm font-black text-[#38bdf8]">📪️ アップデート履歴 (最新: v.0.94)</h2>
-                <button id="closeChangelogBtn" class="text-gray-400 hover:text-white font-bold px-2">✕</button>
+    <!-- 下部：マルチトラック・タイムライン -->
+    <div class="panel h-52 sm:h-60 flex flex-col flex-none overflow-hidden">
+        <div class="flex flex-wrap justify-between items-center gap-1 px-2 sm:px-3 py-1.5 bg-[#030712] border-b border-[#1f2937] text-xs flex-none">
+            <div class="flex flex-wrap items-center gap-1">
+                <button class="tl-mode-btn active px-2 py-0.5 rounded border border-[#374151] text-[11px] font-bold text-gray-300" data-mode="all">🎛 すべて</button>
+                <button class="tl-mode-btn px-2 py-0.5 rounded border border-[#374151] text-[11px] font-bold text-gray-300" data-mode="video">🎥 映像</button>
+                <button class="tl-mode-btn px-2 py-0.5 rounded border border-[#374151] text-[11px] font-bold text-gray-300" data-mode="pip">🖼 PiP</button>
+                <button class="tl-mode-btn px-2 py-0.5 rounded border border-[#374151] text-[11px] font-bold text-gray-300" data-mode="mosaic">🧩 モザイク</button>
+                <button class="tl-mode-btn px-2 py-0.5 rounded border border-[#374151] text-[11px] font-bold text-gray-300" data-mode="text">💬 テロップ</button>
+                <button class="tl-mode-btn px-2 py-0.5 rounded border border-[#374151] text-[11px] font-bold text-gray-300" data-mode="audio">🔊 音声</button>
+                <span id="tlModeHint" class="text-[10px] text-gray-500 ml-1 hidden sm:inline">各ジャンル L1〜L3 を一括表示</span>
             </div>
-            <div class="space-y-2.5 text-xs max-h-80 overflow-y-auto pr-1">
-                <div class="bg-[#030712] p-2.5 rounded border border-sky-500/40">
-                    <div class="font-bold text-sky-300">v.0.94（最新）</div>
-                    <ul class="list-disc list-inside text-gray-300 mt-1 space-y-0.5">
-                        <li>クリップをスプリット（分割）した際、ファイルの最初からではなく分割した位置から再生が続くよう修正</li>
-                        <li>画面UIおよびタイムライン描画の安定性を復元</li>
+            <div class="flex items-center gap-2">
+                <span class="text-[10px] text-gray-500 hidden md:inline">ドラッグ移動 / 左右端トリム</span>
+                <label class="flex items-center gap-1 text-[11px] text-yellow-300 font-bold cursor-pointer bg-[#1e293b] px-2 py-0.5 rounded border border-yellow-500/30">
+                    <input type="checkbox" id="snapToggle" checked> 🧲 スナップ吸着
+                </label>
+            </div>
+        </div>
+        
+        <div id="timelineScroll" class="flex-1 overflow-auto relative flex">
+            <!-- トラック名ラベル列 -->
+            <div id="trackLabels" class="w-24 sm:w-28 flex-none bg-[#030712] border-r border-[#1f2937] z-30 sticky left-0 text-[10px] font-bold text-gray-300">
+                <div class="h-6 border-b border-[#1f2937] flex items-center justify-center text-gray-500">トラック</div>
+            </div>
+            
+            <!-- トラックタイムライン本体 -->
+            <div id="timelineArea" class="flex-1 relative min-w-[1200px]">
+                <div id="timeRuler" class="h-6 bg-[#030712] border-b border-[#1f2937] relative cursor-pointer sticky top-0 z-20"></div>
+                <div id="tracksContainer" class="relative"></div>
+                <div id="snapGuideLine"></div>
+                <div id="playhead" style="left: 0px;">
+                    <div id="playheadHandle" title="左右にドラッグして再生位置を移動"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 更新履歴モーダル (📪️) -->
+    <div id="changelogModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+        <div class="panel w-full max-w-md p-4 space-y-3 border border-[#38bdf8] shadow-2xl">
+            <div class="flex justify-between items-center border-b border-[#1f2937] pb-2">
+                <h2 class="text-sm font-bold text-[#38bdf8] flex items-center gap-1.5">📪️ 更新履歴・アップデート情報</h2>
+                <button id="closeChangelogBtn" class="text-gray-400 hover:text-white text-base font-bold px-2">✕</button>
+            </div>
+            <div class="space-y-3 max-h-80 overflow-y-auto text-xs pr-1">
+                <div class="bg-[#030712] p-3 rounded border border-sky-500/40 space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <span class="font-black text-sky-400">v.0.94 (最新)</span>
+                        <span class="text-[10px] bg-sky-500/20 text-sky-300 px-1.5 py-0.5 rounded">NEW</span>
+                    </div>
+                    <ul class="list-disc list-inside text-gray-300 space-y-1 text-[11px]">
+                        <li><b class="text-amber-300">スプリット(分割)位置からの継続再生：</b>分割した後半クリップがファイルの最初からではなく、分割した地点から繋がって再生されるよう修正</li>
+                        <li><b class="text-emerald-300">元の高機能UIの完全維持：</b>4頂点図形変形(ルビ)・AutoStudio 45種アニメーション・`.shml`・`.yme`・トランジション・無音自動カットの全機能を保持</li>
                     </ul>
                 </div>
-                <div class="bg-[#030712] p-2.5 rounded border border-[#1f2937]">
-                    <div class="font-bold text-emerald-300">v.0.92 〜 v.0.93</div>
-                    <ul class="list-disc list-inside text-gray-300 mt-1 space-y-0.5">
-                        <li>画像も「🎥 映像」トラックへ直接追加可能に</li>
+                <div class="bg-[#030712] p-3 rounded border border-[#1f2937] space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-gray-300">v.0.92 〜 v.0.93</span>
+                    </div>
+                    <ul class="list-disc list-inside text-gray-400 space-y-1 text-[11px]">
+                        <li>画像も「🎥 映像」トラックへ直接アップロード可能に</li>
                         <li>映像・音声・PiPに「⚡ 再生速度」「🔊 音量」調整を追加</li>
-                        <li>1080p高画質MP4書き出しのコーデック自動判定を強化</li>
+                        <li>1080p高画質MP4書き出しのコーデックレベル自動判定を強化</li>
                     </ul>
                 </div>
-                <div class="bg-[#030712] p-2.5 rounded border border-[#1f2937]">
-                    <div class="font-bold text-amber-300">v.0.8 〜 v.0.91</div>
-                    <ul class="list-disc list-inside text-gray-300 mt-1 space-y-0.5">
+                <div class="bg-[#030712] p-3 rounded border border-[#1f2937] space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-gray-300">v.0.8 〜 v.0.91</span>
+                    </div>
+                    <ul class="list-disc list-inside text-gray-400 space-y-1 text-[11px]">
                         <li>タイムライン右端の常時+30秒自動拡張</li>
                         <li>虹・レトロ・モノクロ・反転など10種のフィルターエフェクト追加</li>
                         <li>録画書き出し停止後に音が消える不具合を修正</li>
                     </ul>
                 </div>
             </div>
+            <div class="flex justify-end pt-1">
+                <button id="okChangelogBtn" class="bg-[#38bdf8] hover:bg-[#0284c7] text-black font-bold px-4 py-1.5 rounded text-xs">閉じる</button>
+            </div>
         </div>
     </div>
 
-    <!-- モーダル2：MP4 / サムネイル書き出し設定 -->
+    <!-- 書き出し設定モーダル -->
     <div id="exportModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
-        <div class="panel max-w-md w-full p-4 space-y-3 border-2 border-[#38bdf8]">
-            <div class="flex items-center justify-between border-b border-[#1f2937] pb-2">
-                <h2 id="exportModalTitle" class="text-sm font-black text-white">🎬 MP4書き出し設定</h2>
-                <button id="closeExportModalBtn" class="text-gray-400 hover:text-white font-bold px-2">✕</button>
+        <div class="panel w-full max-w-md p-4 space-y-4 border border-[#38bdf8] shadow-2xl">
+            <div class="flex justify-between items-center border-b border-[#1f2937] pb-2">
+                <h2 id="exportModalTitle" class="text-sm font-bold text-[#38bdf8] flex items-center gap-1.5">🎬 MP4書き出し設定</h2>
+                <button id="closeExportModalBtn" class="text-gray-400 hover:text-white text-base font-bold px-2">✕</button>
             </div>
 
             <div class="space-y-3 text-xs">
-                <!-- 書き出し方式（MP4のみ表示） -->
-                <div id="exportMethodRow">
+                <div id="exportMethodField">
                     <label class="block text-gray-300 font-bold mb-1">⚙️ 書き出し方式</label>
                     <select id="exportMethodSelect" class="input-ui">
-                        <option value="webcodecs">⚡ WebCodecs 爆速MP4書き出し（PC推奨）</option>
-                        <option value="record">🎥 動画を再生し録画する（全ブラウザ・スマホ対応）</option>
+                        <option value="webcodecs" selected>⚡ WebCodecs 爆速MP4書き出し (フレーム合成)</option>
+                        <option value="record">🎥 動画を再生し録画する (リアルタイム録画・スマホ/全ブラウザ対応)</option>
                     </select>
                 </div>
 
-                <!-- フレームレート（MP4のみ表示・サムネ時は非表示） -->
-                <div id="exportFpsRow">
+                <div id="exportFpsField">
                     <label class="block text-gray-300 font-bold mb-1">🎞 フレームレート (FPS)</label>
                     <select id="exportFpsSelect" class="input-ui">
-                        <option value="30" selected>30 FPS（標準）</option>
-                        <option value="60">60 FPS（ぬるぬる高画質）</option>
-                        <option value="24">24 FPS（軽量・映画風）</option>
+                        <option value="30" selected>30 FPS (標準・バランス)</option>
+                        <option value="60">60 FPS (ぬるぬる高フレームレート)</option>
+                        <option value="24">24 FPS (軽量・映画風)</option>
                     </select>
                 </div>
 
-                <!-- 画質選択（MP4・サムネ共通） -->
                 <div>
-                    <label class="block text-gray-300 font-bold mb-1">📺 画質（解像度）</label>
+                    <label class="block text-gray-300 font-bold mb-1">📺 画質 (解像度)</label>
                     <select id="exportQualitySelect" class="input-ui">
                         <option value="1080" selected>1080p 高画質 (Full HD)</option>
                         <option value="720">720p 標準画質 (HD)</option>
-                        <option value="480">480p 軽量 (SD)</option>
+                        <option value="480">480p 軽量画質 (SD)</option>
                     </select>
                 </div>
 
-                <!-- 画像形式（サムネのみ表示） -->
-                <div id="exportImageFormatRow" class="hidden">
+                <div id="exportImageFormatField" class="hidden">
                     <label class="block text-gray-300 font-bold mb-1">🖼 画像フォーマット</label>
                     <select id="exportImageFormatSelect" class="input-ui">
-                        <option value="image/png" selected>PNG（高画質・劣化なし）</option>
-                        <option value="image/jpeg">JPEG（軽量）</option>
+                        <option value="image/png" selected>PNG (高画質・劣化なし)</option>
+                        <option value="image/jpeg">JPEG (軽量)</option>
                     </select>
                 </div>
 
-                <!-- 進捗表示 -->
-                <div id="exportStatusArea" class="hidden bg-[#030712] p-2.5 rounded border border-[#1f2937] space-y-1.5">
-                    <div class="w-full bg-[#1f2937] h-2 rounded-full overflow-hidden">
-                        <div id="exportProgressBar" class="bg-[#38bdf8] h-full transition-all duration-100" style="width: 0%"></div>
+                <div id="exportProgressArea" class="hidden space-y-1.5 bg-[#030712] p-2.5 rounded border border-[#1f2937]">
+                    <div class="w-full bg-[#1f2937] rounded-full h-2 overflow-hidden">
+                        <div id="exportProgressBar" class="bg-gradient-to-r from-[#38bdf8] to-[#818cf8] h-2 transition-all duration-100" style="width: 0%"></div>
                     </div>
                     <div id="exportStatusText" class="text-[11px] text-sky-300 font-mono">準備中...</div>
                 </div>
+            </div>
 
-                <div class="flex gap-2 pt-1">
-                    <button id="cancelExportBtn" class="hidden flex-1 bg-[#991b1b] hover:bg-[#b91c1c] text-white font-bold py-2 rounded">⏹ 停止・中断</button>
-                    <button id="startExportBtn" class="flex-1 bg-gradient-to-r from-[#2563eb] to-[#7c3aed] hover:opacity-90 text-white font-bold py-2 rounded shadow">🚀 書き出し開始</button>
-                </div>
+            <div class="flex justify-end gap-2 pt-2 border-t border-[#1f2937]">
+                <button id="cancelExportBtn" class="bg-[#1f2937] hover:bg-[#374151] text-gray-300 px-3 py-1.5 rounded text-xs font-bold">キャンセル</button>
+                <button id="confirmExportBtn" class="bg-gradient-to-r from-[#2563eb] to-[#7c3aed] hover:from-[#1d4ed8] hover:to-[#6d28d9] text-white px-4 py-1.5 rounded text-xs font-bold shadow">書き出し実行</button>
             </div>
         </div>
     </div>
 
 <script>
-(() => {
-    const VERSION = 'v.0.94';
-    const project = {
-        aspect: '16:9',
-        bgColor: '#000000',
-        currentTime: 0,
-        maxDuration: 30,
-        zoom: 50, // px per second
-        isPlaying: false,
-        timelineMode: 'all',
-        selectedId: null,
-        items: []
+const APP_VERSION = 'v.0.94';
+
+const project = {
+    aspect: '16:9',
+    bgColor: '#000000',
+    currentTime: 0,
+    maxDuration: 30,
+    zoom: 50,
+    isPlaying: false,
+    timelineMode: 'all',
+    selectedId: null,
+    deformMode: false,
+    snapEnabled: true,
+    items: []
+};
+
+let itemIdCounter = 1;
+let exportMode = 'mp4';
+let isExporting = false;
+let cancelExportRequested = false;
+let activeMediaRecorder = null;
+
+// 共有AudioContext（録画書き出しの停止後も音声が消えないよう永続維持）
+let sharedRecordAudioCtx = null;
+const mediaSourceNodeCache = new WeakMap();
+
+const canvas = document.getElementById('mainCanvas');
+const ctx = canvas.getContext('2d');
+
+function showToast(msg) {
+    const el = document.getElementById('statusToast');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.add('hidden'), 2600);
+}
+
+function formatTime(sec) {
+    const s = Math.max(0, sec);
+    const m = Math.floor(s / 60);
+    const r = Math.floor(s % 60);
+    const cs = Math.floor((s % 1) * 100);
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
+}
+
+function ensureTimelineHeadroom() {
+    let maxEnd = project.currentTime;
+    for (const it of project.items) {
+        const e = it.start + it.duration;
+        if (e > maxEnd) maxEnd = e;
+    }
+    const target = Math.max(30, Math.ceil(maxEnd + 30));
+    project.maxDuration = target;
+    document.getElementById('totalTimeDisplay').textContent = formatTime(project.maxDuration);
+}
+
+// 45種アニメーション定義
+const ENTRANCE_ANIMS = [
+    { id: 'fade', name: 'フェードイン' }, { id: 'slide-up', name: '下からスライド' },
+    { id: 'slide-down', name: '上からスライド' }, { id: 'slide-left', name: '左からスライド' },
+    { id: 'slide-right', name: '右からスライド' }, { id: 'zoom-in', name: 'ズームイン' },
+    { id: 'zoom-out', name: 'ズームアウト' }, { id: 'bounce-in', name: 'バウンスイン' },
+    { id: 'spin-in', name: '回転イン' }, { id: 'flip-in', name: 'フリップイン' },
+    { id: 'blur-in', name: 'ブラー解除' }, { id: 'typewriter', name: 'タイピング風' },
+    { id: 'drop-in', name: '上から落下' }, { id: 'stretch-in', name: '引き伸ばし' },
+    { id: 'elastic-in', name: '弾性バネ' }
+];
+const LOOP_ANIMS = [
+    { id: 'float', name: 'ふわふわ浮遊' }, { id: 'shake', name: '小刻みシェイク' },
+    { id: 'pulse', name: '脈動パルス' }, { id: 'glow', name: 'ネオン発光' },
+    { id: 'wave', name: '波打ち' }, { id: 'spin-slow', name: 'ゆっくり回転' },
+    { id: 'skew-swing', name: '傾きスイング' }, { id: 'color-shift', name: '虹色変化' },
+    { id: 'heartbeat', name: 'ハートビート' }, { id: 'jiggle', name: 'ぶるぶる' },
+    { id: 'glitch-micro', name: 'グリッチ' }, { id: 'breath', name: '呼吸ブレス' },
+    { id: 'pendulum', name: '振り子' }, { id: 'wave-scale', name: '伸縮ウェーブ' },
+    { id: 'float-side', name: '左右ゆらゆら' }
+];
+const EXIT_ANIMS = [
+    { id: 'fade-out', name: 'フェードアウト' }, { id: 'slide-up-out', name: '上へ退場' },
+    { id: 'slide-down-out', name: '下へ退場' }, { id: 'slide-left-out', name: '左へ退場' },
+    { id: 'slide-right-out', name: '右へ退場' }, { id: 'zoom-out-fade', name: '縮小フェード' },
+    { id: 'zoom-in-out', name: '急拡大消滅' }, { id: 'bounce-out', name: '弾んで退場' },
+    { id: 'spin-out', name: '回転退場' }, { id: 'flip-out', name: 'フリップアウト' },
+    { id: 'blur-out', name: 'ボケ消滅' }, { id: 'shatter-out', name: '拡散消滅' },
+    { id: 'drop-out', name: '落下退場' }, { id: 'compress-out', name: '圧縮消滅' },
+    { id: 'elastic-out', name: 'バネ収縮' }
+];
+
+function initAnimBoxes() {
+    const build = (boxId, list, cat) => {
+        const box = document.getElementById(boxId);
+        box.innerHTML = list.map(a => `<label class="flex items-center gap-1 text-[10px]"><input type="checkbox" data-anim-cat="${cat}" value="${a.id}"> ${a.name}</label>`).join('');
     };
+    build('animEntranceBox', ENTRANCE_ANIMS, 'entrances');
+    build('animLoopBox', LOOP_ANIMS, 'loops');
+    build('animExitBox', EXIT_ANIMS, 'exits');
+}
+initAnimBoxes();
 
-    let itemCounter = 1;
-    let exportMode = 'mp4'; // 'mp4' | 'thumb'
-    let isExporting = false;
-    let abortExportFlag = false;
-    let activeRecorder = null;
+function createBaseItem(type, opts = {}) {
+    return {
+        id: 'it_' + (itemIdCounter++),
+        type,
+        layer: opts.layer || 1,
+        name: opts.name || (type === 'text' ? 'テロップ' : type === 'mosaic' ? 'モザイク' : 'メディア'),
+        start: opts.start ?? project.currentTime,
+        duration: opts.duration ?? 4.0,
+        trimOffset: opts.trimOffset ?? 0, // スプリット時の再生開始オフセット
+        speed: opts.speed ?? 1.0,
+        volume: opts.volume ?? 100,
+        muted: opts.muted ?? false,
+        fadeIn: opts.fadeIn ?? 0,
+        fadeOut: opts.fadeOut ?? 0,
+        x: opts.x ?? 50,
+        y: opts.y ?? (type === 'text' ? 85 : 50),
+        scale: opts.scale ?? (type === 'pip' ? 35 : type === 'mosaic' ? 25 : 100),
+        mosaicHeight: opts.mosaicHeight ?? 25,
+        mosaicType: opts.mosaicType ?? 'pixel',
+        mosaicStrength: opts.mosaicStrength ?? 16,
+        rotation: opts.rotation ?? 0,
+        opacity: opts.opacity ?? 100,
+        quad: opts.quad ? JSON.parse(JSON.stringify(opts.quad)) : { tl: { x: 0, y: 0 }, tr: { x: 0, y: 0 }, br: { x: 0, y: 0 }, bl: { x: 0, y: 0 } },
+        transIn: opts.transIn ?? 'none',
+        transOut: opts.transOut ?? 'none',
+        transDur: opts.transDur ?? 0.5,
+        filterType: opts.filterType ?? 'none',
+        filterStrength: opts.filterStrength ?? 100,
+        keyframes: opts.keyframes ? JSON.parse(JSON.stringify(opts.keyframes)) : [],
+        // Text props
+        text: opts.text ?? '新規テロップ',
+        font: opts.font ?? "'Noto Sans JP', sans-serif",
+        fontSize: opts.fontSize ?? 60,
+        bold: opts.bold ?? true,
+        italic: opts.italic ?? false,
+        underline: opts.underline ?? false,
+        strike: opts.strike ?? false,
+        color: opts.color ?? '#ffffff',
+        stroke1Color: opts.stroke1Color ?? '#000000',
+        stroke1Width: opts.stroke1Width ?? 6,
+        stroke2Color: opts.stroke2Color ?? '#ff0000',
+        stroke2Width: opts.stroke2Width ?? 4,
+        shadowBlur: opts.shadowBlur ?? 0,
+        animIntensity: opts.animIntensity ?? 1.0,
+        animDur: opts.animDur ?? 0.5,
+        entrances: opts.entrances ? [...opts.entrances] : [],
+        loops: opts.loops ? [...opts.loops] : [],
+        exits: opts.exits ? [...opts.exits] : [],
+        // Media props
+        mediaType: opts.mediaType || null,
+        srcUrl: opts.srcUrl || null,
+        mediaEl: opts.mediaEl || null
+    };
+}
 
-    // 共有AudioContext（録画停止後の無音バグ防止用）
-    let sharedRecordAudioCtx = null;
-    const mediaSourceNodeCache = new WeakMap();
-
-    const canvas = document.getElementById('previewCanvas');
-    const ctx = canvas.getContext('2d');
-
-    function updateCanvasDimensions() {
-        if (project.aspect === '16:9') {
-            canvas.width = 1280;
-            canvas.height = 720;
-        } else {
-            canvas.width = 720;
-            canvas.height = 1280;
-        }
-    }
-    updateCanvasDimensions();
-
-    function formatTime(sec) {
-        const s = Math.max(0, sec);
-        const mins = Math.floor(s / 60);
-        const secs = Math.floor(s % 60);
-        const cs = Math.floor((s % 1) * 100);
-        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
-    }
-
-    // タイムラインは常に末尾から+30秒右へ行けるように確保
-    function ensureTimelineHeadroom() {
-        let maxEnd = project.currentTime;
-        for (const it of project.items) {
-            const end = it.start + it.duration;
-            if (end > maxEnd) maxEnd = end;
-        }
-        const needed = Math.ceil(maxEnd + 30);
-        if (project.maxDuration !== needed) {
-            project.maxDuration = Math.max(30, needed);
-        }
-        document.getElementById('totalTimeDisplay').textContent = formatTime(project.maxDuration);
-    }
-
-    // 表示するトラック一覧を生成
-    function getVisibleTracks() {
-        const types = [
-            { type: 'text', label: '💬 テロップ', colorClass: 'track-text' },
-            { type: 'mosaic', label: '🧩 モザイク', colorClass: 'track-mosaic' },
-            { type: 'pip', label: '🖼 PiP', colorClass: 'track-pip' },
-            { type: 'video', label: '🎥 映像', colorClass: 'track-video' },
-            { type: 'audio', label: '🔊 音声', colorClass: 'track-audio' }
-        ];
-        const list = [];
-        if (project.timelineMode === 'all') {
-            for (const t of types) {
-                for (let l = 1; l <= 3; l++) {
-                    list.push({ type: t.type, layer: l, label: `${t.label} L${l}`, colorClass: t.colorClass });
-                }
-            }
-        } else {
-            const target = types.find(t => t.type === project.timelineMode) || types[0];
-            for (let l = 1; l <= 10; l++) {
-                list.push({ type: target.type, layer: l, label: `${target.label} L${l}`, colorClass: target.colorClass });
-            }
-        }
-        return list;
-    }
-
-    function createBaseItem(type, overrides = {}) {
-        const isAudio = type === 'audio';
-        const isText = type === 'text';
-        const isMosaic = type === 'mosaic';
-        const isPip = type === 'pip';
-
-        return {
-            id: 'item_' + (itemCounter++),
-            type,
-            layer: 1,
-            name: overrides.name || (isText ? '新規テロップ' : isMosaic ? 'モザイク' : 'メディア'),
-            start: overrides.start ?? project.currentTime,
-            duration: overrides.duration ?? 4.0,
-            trimOffset: overrides.trimOffset ?? 0,
-            speed: overrides.speed ?? 1.0,
-            volume: overrides.volume ?? 100,
-            fadeIn: overrides.fadeIn ?? 0,
-            fadeOut: overrides.fadeOut ?? 0,
-            x: overrides.x ?? 50,
-            y: overrides.y ?? (isText ? 82 : 50),
-            w: overrides.w ?? (isPip ? 35 : isMosaic ? 25 : isText ? 80 : 100),
-            h: overrides.h ?? (isPip ? 35 : isMosaic ? 25 : isText ? 20 : 100),
-            rotation: overrides.rotation ?? 0,
-            opacity: overrides.opacity ?? 100,
-            filterType: overrides.filterType ?? 'none',
-            filterIntensity: overrides.filterIntensity ?? 100,
-            // Text
-            text: overrides.text ?? 'ここにテロップを入力',
-            font: overrides.font ?? "'Noto Sans JP', sans-serif",
-            fontSize: overrides.fontSize ?? 64,
-            color: overrides.color ?? '#ffffff',
-            strokeColor: overrides.strokeColor ?? '#000000',
-            strokeWidth: overrides.strokeWidth ?? 8,
-            // Mosaic
-            mosaicMode: overrides.mosaicMode ?? 'pixel',
-            mosaicStrength: overrides.mosaicStrength ?? 16,
-            // Media
-            mediaType: overrides.mediaType || null, // 'video' | 'image' | 'audio'
-            srcUrl: overrides.srcUrl || null,
-            mediaEl: overrides.mediaEl || null
-        };
-    }
-
-    function loadMediaElement(file, url) {
-        return new Promise((resolve) => {
-            if (file.type.startsWith('video/')) {
-                const v = document.createElement('video');
-                v.src = url;
-                v.muted = false;
-                v.playsInline = true;
-                v.preload = 'auto';
-                v.onloadedmetadata = () => resolve({ mediaType: 'video', el: v, duration: v.duration || 5 });
-                v.onerror = () => resolve({ mediaType: 'video', el: v, duration: 5 });
-            } else if (file.type.startsWith('audio/')) {
-                const a = document.createElement('audio');
-                a.src = url;
-                a.preload = 'auto';
-                a.onloadedmetadata = () => resolve({ mediaType: 'audio', el: a, duration: a.duration || 5 });
-                a.onerror = () => resolve({ mediaType: 'audio', el: a, duration: 5 });
-            } else {
-                const img = new Image();
-                img.src = url;
-                img.onload = () => resolve({ mediaType: 'image', el: img, duration: 5 });
-                img.onerror = () => resolve({ mediaType: 'image', el: img, duration: 5 });
-            }
-        });
-    }
-
-    async function handleAddMediaFiles(files, forcePip = false) {
-        for (const file of files) {
-            const url = URL.createObjectURL(file);
-            const loaded = await loadMediaElement(file, url);
-            let targetType = 'video';
-            if (forcePip && (loaded.mediaType === 'image' || loaded.mediaType === 'video')) {
-                targetType = 'pip';
-            } else if (loaded.mediaType === 'audio') {
-                targetType = 'audio';
-            } else {
-                targetType = 'video';
-            }
-
-            const item = createBaseItem(targetType, {
-                name: file.name,
-                duration: Math.max(0.5, loaded.duration),
-                mediaType: loaded.mediaType,
-                srcUrl: url,
-                mediaEl: loaded.el,
-                w: targetType === 'pip' ? 35 : 100,
-                h: targetType === 'pip' ? 35 : 100
-            });
-            project.items.push(item);
-            selectItem(item.id);
-        }
-        ensureTimelineHeadroom();
-        renderTimeline();
-    }
-
-    // 分割（スプリット）：分割位置の再生時刻を trimOffset に引き継ぐ
-    function splitSelectedItem() {
-        const item = project.items.find(i => i.id === project.selectedId);
-        if (!item) return;
-        const t = project.currentTime;
-        if (t <= item.start + 0.05 || t >= item.start + item.duration - 0.05) return;
-
-        const leftDur = t - item.start;
-        const rightDur = item.duration - leftDur;
-        const speed = item.speed || 1.0;
-        const addedMediaOffset = leftDur * speed;
-
-        item.duration = leftDur;
-
-        let clonedMediaEl = item.mediaEl;
-        if (item.srcUrl && item.mediaType === 'video') {
+function loadMediaFile(file, url) {
+    return new Promise((resolve) => {
+        if (file.type.startsWith('video/')) {
             const v = document.createElement('video');
-            v.src = item.srcUrl;
+            v.src = url;
             v.playsInline = true;
             v.preload = 'auto';
-            clonedMediaEl = v;
-        } else if (item.srcUrl && item.mediaType === 'audio') {
+            v.onloadedmetadata = () => resolve({ mediaType: 'video', el: v, duration: v.duration || 5 });
+            v.onerror = () => resolve({ mediaType: 'video', el: v, duration: 5 });
+        } else if (file.type.startsWith('audio/')) {
             const a = document.createElement('audio');
-            a.src = item.srcUrl;
+            a.src = url;
             a.preload = 'auto';
-            clonedMediaEl = a;
+            a.onloadedmetadata = () => resolve({ mediaType: 'audio', el: a, duration: a.duration || 5 });
+            a.onerror = () => resolve({ mediaType: 'audio', el: a, duration: 5 });
+        } else {
+            const img = new Image();
+            img.src = url;
+            img.onload = () => resolve({ mediaType: 'image', el: img, duration: 5 });
+            img.onerror = () => resolve({ mediaType: 'image', el: img, duration: 5 });
         }
+    });
+}
 
-        const rightItem = createBaseItem(item.type, {
-            ...item,
-            id: undefined,
-            start: t,
-            duration: rightDur,
-            trimOffset: (item.trimOffset || 0) + addedMediaOffset,
-            mediaEl: clonedMediaEl
+async function addUploadedFiles(files, forcePip = false) {
+    for (const f of files) {
+        const url = URL.createObjectURL(f);
+        const loaded = await loadMediaFile(f, url);
+        let type = 'video';
+        if (forcePip && (loaded.mediaType === 'image' || loaded.mediaType === 'video')) {
+            type = 'pip';
+        } else if (loaded.mediaType === 'audio') {
+            type = 'audio';
+        }
+        const item = createBaseItem(type, {
+            name: f.name,
+            duration: Math.max(0.5, loaded.duration),
+            mediaType: loaded.mediaType,
+            srcUrl: url,
+            mediaEl: loaded.el,
+            scale: type === 'pip' ? 35 : 100
         });
-        rightItem.layer = item.layer;
+        project.items.push(item);
+        selectItem(item.id);
+    }
+    ensureTimelineHeadroom();
+    updateTimeline();
+}
 
-        project.items.push(rightItem);
-        selectItem(rightItem.id);
-        ensureTimelineHeadroom();
-        renderTimeline();
+// スプリット（分割）：分割した位置から再生されるように trimOffset を引き継ぐ
+function splitSelectedItem() {
+    const it = project.items.find(x => x.id === project.selectedId);
+    if (!it) return showToast('分割するクリップを選択してください');
+    const t = project.currentTime;
+    if (t <= it.start + 0.05 || t >= it.start + it.duration - 0.05) {
+        return showToast('赤い再生線をクリップの途中に置いて分割してください');
     }
 
-    function deleteSelectedItem() {
-        if (!project.selectedId) return;
-        const idx = project.items.findIndex(i => i.id === project.selectedId);
-        if (idx >= 0) {
-            const it = project.items[idx];
-            if (it.mediaEl && typeof it.mediaEl.pause === 'function') it.mediaEl.pause();
-            project.items.splice(idx, 1);
-            project.selectedId = null;
-            updateInspector();
-            ensureTimelineHeadroom();
-            renderTimeline();
-        }
+    const leftDur = t - it.start;
+    const rightDur = it.duration - leftDur;
+    const speed = it.speed || 1.0;
+    const offsetDelta = leftDur * speed;
+
+    it.duration = leftDur;
+
+    let clonedEl = it.mediaEl;
+    if (it.srcUrl && it.mediaType === 'video') {
+        const v = document.createElement('video');
+        v.src = it.srcUrl;
+        v.playsInline = true;
+        v.preload = 'auto';
+        clonedEl = v;
+    } else if (it.srcUrl && it.mediaType === 'audio') {
+        const a = document.createElement('audio');
+        a.src = it.srcUrl;
+        a.preload = 'auto';
+        clonedEl = a;
     }
 
-    // 選択アイテムと右パネル（インスペクター）の同期
-    function selectItem(id) {
-        project.selectedId = id;
+    const rightItem = createBaseItem(it.type, {
+        ...it,
+        id: undefined,
+        start: t,
+        duration: rightDur,
+        trimOffset: (it.trimOffset || 0) + offsetDelta,
+        mediaEl: clonedEl
+    });
+
+    project.items.push(rightItem);
+    selectItem(rightItem.id);
+    ensureTimelineHeadroom();
+    updateTimeline();
+    showToast('✂️ クリップを分割しました');
+}
+
+function deleteSelectedItem() {
+    if (!project.selectedId) return;
+    const idx = project.items.findIndex(x => x.id === project.selectedId);
+    if (idx >= 0) {
+        const it = project.items[idx];
+        if (it.mediaEl && typeof it.mediaEl.pause === 'function') it.mediaEl.pause();
+        project.items.splice(idx, 1);
+        project.selectedId = null;
         updateInspector();
-        renderTimeline();
-    }
-
-    function updateInspector() {
-        const item = project.items.find(i => i.id === project.selectedId);
-        const emptyEl = document.getElementById('inspectorEmpty');
-        const bodyEl = document.getElementById('inspectorBody');
-        const badgeEl = document.getElementById('selectedTypeBadge');
-
-        if (!item) {
-            emptyEl.classList.remove('hidden');
-            bodyEl.classList.add('hidden');
-            badgeEl.textContent = '未選択';
-            return;
-        }
-
-        emptyEl.classList.add('hidden');
-        bodyEl.classList.remove('hidden');
-        const typeNames = { video: '🎥 映像', pip: '🖼 PiP', mosaic: '🧩 モザイク', text: '💬 テロップ', audio: '🔊 音声' };
-        badgeEl.textContent = typeNames[item.type] || item.type;
-
-        document.getElementById('propName').value = item.name;
-        document.getElementById('propStart').value = item.start.toFixed(2);
-        document.getElementById('propDuration').value = item.duration.toFixed(2);
-
-        const audioArea = document.getElementById('audioOnlyArea');
-        const videoMediaArea = document.getElementById('videoMediaArea');
-        const mosaicArea = document.getElementById('mosaicArea');
-        const textArea = document.getElementById('textArea');
-        const visualCommonArea = document.getElementById('visualCommonArea');
-
-        audioArea.classList.add('hidden');
-        videoMediaArea.classList.add('hidden');
-        mosaicArea.classList.add('hidden');
-        textArea.classList.add('hidden');
-        visualCommonArea.classList.remove('hidden');
-
-        if (item.type === 'audio') {
-            audioArea.classList.remove('hidden');
-            visualCommonArea.classList.add('hidden');
-            document.getElementById('propAudioVolume').value = item.volume;
-            document.getElementById('audioVolLabel').textContent = `${item.volume}%`;
-            document.getElementById('propAudioSpeed').value = item.speed;
-            document.getElementById('audioSpeedLabel').textContent = `${item.speed.toFixed(2)}x`;
-            document.getElementById('propFadeIn').value = item.fadeIn;
-            document.getElementById('propFadeOut').value = item.fadeOut;
-        } else {
-            if ((item.type === 'video' || item.type === 'pip') && item.mediaType === 'video') {
-                videoMediaArea.classList.remove('hidden');
-                document.getElementById('propVideoVolume').value = item.volume;
-                document.getElementById('videoVolLabel').textContent = `${item.volume}%`;
-                document.getElementById('propVideoSpeed').value = item.speed;
-                document.getElementById('videoSpeedLabel').textContent = `${item.speed.toFixed(2)}x`;
-            }
-            if (item.type === 'mosaic') {
-                mosaicArea.classList.remove('hidden');
-                document.getElementById('propMosaicMode').value = item.mosaicMode;
-                document.getElementById('propMosaicStrength').value = item.mosaicStrength;
-                document.getElementById('mosaicStrengthLabel').textContent = item.mosaicStrength;
-            }
-            if (item.type === 'text') {
-                textArea.classList.remove('hidden');
-                document.getElementById('propText').value = item.text;
-                document.getElementById('propFont').value = item.font;
-                document.getElementById('propFontSize').value = item.fontSize;
-                document.getElementById('propColor').value = item.color;
-                document.getElementById('propStrokeColor').value = item.strokeColor;
-                document.getElementById('propStrokeWidth').value = item.strokeWidth;
-            }
-            document.getElementById('propX').value = Math.round(item.x);
-            document.getElementById('propY').value = Math.round(item.y);
-            document.getElementById('propW').value = Math.round(item.w);
-            document.getElementById('propH').value = Math.round(item.h);
-            document.getElementById('propRot').value = Math.round(item.rotation);
-            document.getElementById('propOpacity').value = Math.round(item.opacity);
-            document.getElementById('propFilterType').value = item.filterType;
-            document.getElementById('propFilterIntensity').value = item.filterIntensity;
-            document.getElementById('filterIntensityLabel').textContent = `${item.filterIntensity}%`;
-        }
-    }
-
-    // タイムライン描画
-    function renderTimeline() {
         ensureTimelineHeadroom();
-        const tracks = getVisibleTracks();
-        const totalWidth = Math.max(800, project.maxDuration * project.zoom);
+        updateTimeline();
+    }
+}
 
-        const timelineInner = document.getElementById('timelineInner');
-        const ruler = document.getElementById('timelineRuler');
-        const tracksContainer = document.getElementById('tracksContainer');
-        const labelsCol = document.getElementById('trackLabelsCol');
+function selectItem(id) {
+    project.selectedId = id;
+    updateInspector();
+    updateTimeline();
+}
 
-        timelineInner.style.width = `${totalWidth}px`;
-        ruler.style.width = `${totalWidth}px`;
+function updateInspector() {
+    const it = project.items.find(x => x.id === project.selectedId);
+    const emptyEl = document.getElementById('inspectorEmpty');
+    const contentEl = document.getElementById('inspectorContent');
+    const badgeEl = document.getElementById('selectedBadge');
 
-        // ルーラー目盛り生成
-        let rulerHtml = '';
-        const stepSec = project.zoom >= 80 ? 1 : project.zoom >= 40 ? 2 : 5;
-        for (let s = 0; s <= project.maxDuration; s += stepSec) {
-            const left = s * project.zoom;
-            rulerHtml += `<div class="absolute top-0 bottom-0 border-l border-gray-600 pl-1 text-[10px] text-gray-400 font-mono pointer-events-none" style="left:${left}px">${s}s</div>`;
+    if (!it) {
+        emptyEl.classList.remove('hidden');
+        contentEl.classList.add('hidden');
+        badgeEl.textContent = '未選択';
+        return;
+    }
+
+    emptyEl.classList.add('hidden');
+    contentEl.classList.remove('hidden');
+    const names = { video: '🎥 映像', pip: '🖼 PiP', mosaic: '🧩 モザイク', text: '💬 テロップ', audio: '🔊 音声' };
+    badgeEl.textContent = `${names[it.type] || it.type} L${it.layer}`;
+
+    document.getElementById('propStart').value = it.start.toFixed(2);
+    document.getElementById('propDur').value = it.duration.toFixed(2);
+    document.getElementById('propLayer').value = it.layer;
+
+    const audioSec = document.getElementById('audioOnlySection');
+    const videoMediaSec = document.getElementById('videoMediaSection');
+    const visualSec = document.getElementById('visualInspectorSection');
+    const mosaicSec = document.getElementById('mosaicSection');
+    const textSec = document.getElementById('textSection');
+    const videoActionSec = document.getElementById('videoActionSection');
+
+    audioSec.classList.add('hidden');
+    videoMediaSec.classList.add('hidden');
+    visualSec.classList.remove('hidden');
+    mosaicSec.classList.add('hidden');
+    textSec.classList.add('hidden');
+    videoActionSec.classList.add('hidden');
+
+    if (it.type === 'audio') {
+        audioSec.classList.remove('hidden');
+        visualSec.classList.add('hidden');
+        document.getElementById('propAudioVolume').value = it.volume;
+        document.getElementById('audioVolVal').textContent = `${it.volume}%`;
+        document.getElementById('propAudioSpeed').value = it.speed;
+        document.getElementById('audioSpeedVal').textContent = `${it.speed.toFixed(2)}x`;
+        document.getElementById('propFadeIn').value = it.fadeIn;
+        document.getElementById('propFadeOut').value = it.fadeOut;
+    } else {
+        if ((it.type === 'video' || it.type === 'pip') && it.mediaType === 'video') {
+            videoMediaSec.classList.remove('hidden');
+            document.getElementById('propVideoVolume').value = it.volume;
+            document.getElementById('videoVolVal').textContent = `${it.volume}%`;
+            document.getElementById('propVideoSpeed').value = it.speed;
+            document.getElementById('videoSpeedVal').textContent = `${it.speed.toFixed(2)}x`;
+            if (it.type === 'video') videoActionSec.classList.remove('hidden');
         }
-        ruler.innerHTML = rulerHtml;
-
-        // ラベルとトラック行を生成
-        labelsCol.innerHTML = '';
-        tracksContainer.innerHTML = '';
-
-        tracks.forEach((tr) => {
-            const lbl = document.createElement('div');
-            lbl.className = 'h-[34px] flex items-center px-1.5 rounded bg-[#111827] border border-[#1f2937] text-gray-300 truncate';
-            lbl.textContent = tr.label;
-            labelsCol.appendChild(lbl);
-
-            const row = document.createElement('div');
-            row.className = 'timeline-track';
-            row.dataset.type = tr.type;
-            row.dataset.layer = tr.layer;
-
-            const rowItems = project.items.filter(it => it.type === tr.type && it.layer === tr.layer);
-            rowItems.forEach((it) => {
-                const el = document.createElement('div');
-                el.className = `timeline-item ${tr.colorClass} ${it.id === project.selectedId ? 'item-selected' : ''}`;
-                el.style.left = `${it.start * project.zoom}px`;
-                el.style.width = `${Math.max(12, it.duration * project.zoom)}px`;
-                el.textContent = it.type === 'text' ? it.text : it.name;
-
-                const handleL = document.createElement('div');
-                handleL.className = 'resize-handle-l';
-                const handleR = document.createElement('div');
-                handleR.className = 'resize-handle-r';
-                el.appendChild(handleL);
-                el.appendChild(handleR);
-
-                setupTimelineItemDrag(el, handleL, handleR, it);
-                row.appendChild(el);
+        if (it.type === 'mosaic') {
+            mosaicSec.classList.remove('hidden');
+            document.getElementById('propMosaicType').value = it.mosaicType;
+            document.getElementById('propMosaicHeight').value = it.mosaicHeight;
+            document.getElementById('propMosaicStrength').value = it.mosaicStrength;
+            document.getElementById('mosaicStrengthVal').textContent = it.mosaicStrength;
+        }
+        if (it.type === 'text') {
+            textSec.classList.remove('hidden');
+            document.getElementById('propText').value = it.text;
+            document.getElementById('propFont').value = it.font;
+            document.getElementById('propFontSize').value = it.fontSize;
+            document.getElementById('propBold').checked = it.bold;
+            document.getElementById('propItalic').checked = it.italic;
+            document.getElementById('propUnderline').checked = it.underline;
+            document.getElementById('propStrike').checked = it.strike;
+            document.getElementById('propColor').value = it.color;
+            document.getElementById('propStroke1Color').value = it.stroke1Color;
+            document.getElementById('propStroke1Width').value = it.stroke1Width;
+            document.getElementById('propStroke2Color').value = it.stroke2Color;
+            document.getElementById('propStroke2Width').value = it.stroke2Width;
+            document.getElementById('propShadowBlur').value = it.shadowBlur;
+            document.getElementById('propAnimIntensity').value = it.animIntensity;
+            document.getElementById('propAnimDur').value = it.animDur;
+            document.querySelectorAll('#textSection input[data-anim-cat]').forEach(cb => {
+                const cat = cb.dataset.animCat;
+                cb.checked = (it[cat] || []).includes(cb.value);
             });
-
-            tracksContainer.appendChild(row);
-        });
-
-        updatePlayheadUI();
-    }
-
-    function setupTimelineItemDrag(el, handleL, handleR, item) {
-        let mode = null; // 'move' | 'left' | 'right'
-        let startX = 0;
-        let origStart = 0;
-        let origDur = 0;
-        let origTrim = 0;
-
-        const onDown = (e, dragMode) => {
-            e.stopPropagation();
-            selectItem(item.id);
-            mode = dragMode;
-            startX = e.clientX ?? e.touches?.[0]?.clientX ?? 0;
-            origStart = item.start;
-            origDur = item.duration;
-            origTrim = item.trimOffset || 0;
-            window.addEventListener('pointermove', onMove);
-            window.addEventListener('pointerup', onUp);
-        };
-
-        const onMove = (e) => {
-            if (!mode) return;
-            const curX = e.clientX ?? 0;
-            const dxSec = (curX - startX) / project.zoom;
-            const speed = item.speed || 1.0;
-
-            if (mode === 'move') {
-                item.start = Math.max(0, origStart + dxSec);
-            } else if (mode === 'right') {
-                item.duration = Math.max(0.2, origDur + dxSec);
-            } else if (mode === 'left') {
-                const maxShift = origDur - 0.2;
-                const minShift = -origStart;
-                const shift = Math.max(minShift, Math.min(maxShift, dxSec));
-                item.start = origStart + shift;
-                item.duration = origDur - shift;
-                item.trimOffset = Math.max(0, origTrim + shift * speed);
-            }
-
-            ensureTimelineHeadroom();
-            el.style.left = `${item.start * project.zoom}px`;
-            el.style.width = `${Math.max(12, item.duration * project.zoom)}px`;
-            updateInspector();
-        };
-
-        const onUp = () => {
-            mode = null;
-            window.removeEventListener('pointermove', onMove);
-            window.removeEventListener('pointerup', onUp);
-            renderTimeline();
-        };
-
-        el.addEventListener('pointerdown', (e) => onDown(e, 'move'));
-        handleL.addEventListener('pointerdown', (e) => onDown(e, 'left'));
-        handleR.addEventListener('pointerdown', (e) => onDown(e, 'right'));
-    }
-
-    function updatePlayheadUI() {
-        const playhead = document.getElementById('playhead');
-        playhead.style.left = `${project.currentTime * project.zoom}px`;
-        document.getElementById('timeDisplay').textContent = formatTime(project.currentTime);
-    }
-
-    // プレビュー描画エンジン
-    function applyFilterToContext(targetCtx, item, t, x, y, w, h) {
-        const f = item.filterType;
-        const pct = (item.filterIntensity ?? 100) / 100;
-        if (!f || f === 'none') {
-            targetCtx.filter = 'none';
-            return;
         }
-        if (f === 'rainbow') {
-            const hue = Math.floor((t * 140) % 360);
-            targetCtx.filter = `hue-rotate(${hue}deg) saturate(${100 + 80 * pct}%)`;
-        } else if (f === 'retro') {
-            targetCtx.filter = `sepia(${60 * pct}%) contrast(${100 + 15 * pct}%) brightness(${100 - 5 * pct}%)`;
-        } else if (f === 'mono') {
-            targetCtx.filter = `grayscale(${100 * pct}%) contrast(${100 + 20 * pct}%)`;
-        } else if (f === 'invert') {
-            targetCtx.filter = `invert(${100 * pct}%)`;
-        } else if (f === 'sepia') {
-            targetCtx.filter = `sepia(${100 * pct}%)`;
-        } else if (f === 'vivid') {
-            targetCtx.filter = `saturate(${100 + 140 * pct}%) contrast(${100 + 20 * pct}%)`;
-        } else if (f === 'neon') {
-            targetCtx.filter = `hue-rotate(${240 * pct}deg) saturate(${100 + 180 * pct}%) contrast(${100 + 30 * pct}%)`;
-        } else if (f === 'blur') {
-            targetCtx.filter = `blur(${12 * pct}px)`;
-        } else {
-            targetCtx.filter = 'none';
+
+        document.getElementById('propX').value = Math.round(it.x);
+        document.getElementById('propY').value = Math.round(it.y);
+        document.getElementById('propScale').value = Math.round(it.scale);
+        document.getElementById('propRot').value = Math.round(it.rotation);
+        document.getElementById('propOpacity').value = Math.round(it.opacity);
+        document.getElementById('opacityVal').textContent = `${Math.round(it.opacity)}%`;
+        document.getElementById('propTransIn').value = it.transIn;
+        document.getElementById('propTransOut').value = it.transOut;
+        document.getElementById('propTransDur').value = it.transDur;
+        document.getElementById('propFilterType').value = it.filterType;
+        document.getElementById('propFilterStrength').value = it.filterStrength;
+        document.getElementById('filterStrengthVal').textContent = `${it.filterStrength}%`;
+
+        renderKeyframeList(it);
+    }
+}
+
+function renderKeyframeList(it) {
+    const listEl = document.getElementById('keyframeList');
+    if (!it.keyframes || it.keyframes.length === 0) {
+        listEl.innerHTML = '';
+        return;
+    }
+    listEl.innerHTML = it.keyframes.map((kf, idx) =>
+        `<div class="flex justify-between items-center bg-[#111827] px-2 py-0.5 rounded">
+            <span>◆ ${kf.time.toFixed(2)}s (X:${Math.round(kf.x)}, Y:${Math.round(kf.y)}, 拡:${Math.round(kf.scale)}%)</span>
+            <button class="text-red-400 hover:text-red-300" onclick="removeKeyframe(${idx})">✕</button>
+        </div>`
+    ).join('');
+}
+window.removeKeyframe = (idx) => {
+    const it = project.items.find(x => x.id === project.selectedId);
+    if (it && it.keyframes) {
+        it.keyframes.splice(idx, 1);
+        updateInspector();
+        updateTimeline();
+    }
+};
+
+// キーフレーム補間値取得
+function getInterpolatedProps(it, t) {
+    let props = { x: it.x, y: it.y, scale: it.scale, rotation: it.rotation, opacity: it.opacity };
+    if (!it.keyframes || it.keyframes.length === 0) return props;
+    const localT = t - it.start;
+    const sorted = [...it.keyframes].sort((a, b) => a.time - b.time);
+    if (localT <= sorted[0].time) return { ...props, ...sorted[0] };
+    if (localT >= sorted[sorted.length - 1].time) return { ...props, ...sorted[sorted.length - 1] };
+    for (let i = 0; i < sorted.length - 1; i++) {
+        const k1 = sorted[i], k2 = sorted[i + 1];
+        if (localT >= k1.time && localT <= k2.time) {
+            const p = (localT - k1.time) / Math.max(0.0001, k2.time - k1.time);
+            return {
+                x: k1.x + (k2.x - k1.x) * p,
+                y: k1.y + (k2.y - k1.y) * p,
+                scale: k1.scale + (k2.scale - k1.scale) * p,
+                rotation: k1.rotation + (k2.rotation - k1.rotation) * p,
+                opacity: k1.opacity + (k2.opacity - k1.opacity) * p
+            };
         }
     }
+    return props;
+}
 
-    function renderCanvasAt(t, targetCanvas = canvas, targetCtx = ctx, syncMedia = true) {
-        const cw = targetCanvas.width;
-        const ch = targetCanvas.height;
+// タイムライン描画
+function getTrackDefinitions() {
+    const defs = [
+        { type: 'text', label: '💬 テロップ', cls: 'track-text' },
+        { type: 'mosaic', label: '🧩 モザイク', cls: 'track-mosaic' },
+        { type: 'pip', label: '🖼 PiP', cls: 'track-pip' },
+        { type: 'video', label: '🎥 映像', cls: 'track-video' },
+        { type: 'audio', label: '🔊 音声', cls: 'track-audio' }
+    ];
+    const rows = [];
+    if (project.timelineMode === 'all') {
+        for (const d of defs) {
+            for (let l = 1; l <= 3; l++) rows.push({ type: d.type, layer: l, label: `${d.label} L${l}`, cls: d.cls });
+        }
+    } else {
+        const d = defs.find(x => x.type === project.timelineMode) || defs[0];
+        for (let l = 1; l <= 10; l++) rows.push({ type: d.type, layer: l, label: `${d.label} L${l}`, cls: d.cls });
+    }
+    return rows;
+}
 
-        targetCtx.save();
-        targetCtx.fillStyle = project.bgColor || '#000000';
-        targetCtx.fillRect(0, 0, cw, ch);
+function updateTimeline() {
+    ensureTimelineHeadroom();
+    const rows = getTrackDefinitions();
+    const totalW = Math.max(1200, project.maxDuration * project.zoom);
 
-        // レイヤー順（背面→前面：video -> pip -> mosaic -> text）
-        const order = { video: 1, pip: 2, mosaic: 3, text: 4 };
-        const visibleItems = project.items
-            .filter(it => it.type !== 'audio' && t >= it.start && t <= it.start + it.duration)
-            .sort((a, b) => (order[a.type] - order[b.type]) || (a.layer - b.layer));
+    const timelineArea = document.getElementById('timelineArea');
+    const ruler = document.getElementById('timeRuler');
+    const container = document.getElementById('tracksContainer');
+    const labels = document.getElementById('trackLabels');
 
-        for (const it of visibleItems) {
-            const cx = (it.x / 100) * cw;
-            const cy = (it.y / 100) * ch;
-            const w = (it.w / 100) * cw;
-            const h = (it.h / 100) * ch;
+    timelineArea.style.width = `${totalW}px`;
+    ruler.style.width = `${totalW}px`;
 
-            targetCtx.save();
-            targetCtx.globalAlpha = Math.max(0, Math.min(1, (it.opacity ?? 100) / 100));
-            targetCtx.translate(cx, cy);
-            if (it.rotation) targetCtx.rotate((it.rotation * Math.PI) / 180);
+    let rulerHtml = '';
+    const step = project.zoom >= 80 ? 1 : project.zoom >= 40 ? 2 : 5;
+    for (let s = 0; s <= project.maxDuration; s += step) {
+        rulerHtml += `<div class="absolute top-0 bottom-0 border-l border-gray-700 pl-1 text-[10px] text-gray-400 font-mono pointer-events-none" style="left:${s * project.zoom}px">${s}s</div>`;
+    }
+    ruler.innerHTML = rulerHtml;
 
-            applyFilterToContext(targetCtx, it, t, -w / 2, -h / 2, w, h);
+    labels.innerHTML = `<div class="h-6 border-b border-[#1f2937] flex items-center justify-center text-gray-500">トラック</div>`;
+    container.innerHTML = '';
 
-            if ((it.type === 'video' || it.type === 'pip') && it.mediaEl) {
-                if (it.mediaType === 'video') {
-                    const speed = it.speed || 1.0;
-                    const mediaTargetTime = Math.max(0, (t - it.start) * speed + (it.trimOffset || 0));
-                    if (syncMedia) {
-                        it.mediaEl.playbackRate = speed;
-                        it.mediaEl.volume = Math.min(1, (it.volume ?? 100) / 100);
-                        if (Math.abs(it.mediaEl.currentTime - mediaTargetTime) > 0.25) {
-                            try { it.mediaEl.currentTime = mediaTargetTime; } catch (_) {}
-                        }
-                        if (project.isPlaying && it.mediaEl.paused) {
-                            it.mediaEl.play().catch(() => {});
-                        } else if (!project.isPlaying && !it.mediaEl.paused) {
-                            it.mediaEl.pause();
-                        }
-                    }
-                    if (it.mediaEl.readyState >= 2) {
-                        targetCtx.drawImage(it.mediaEl, -w / 2, -h / 2, w, h);
-                    }
-                } else if (it.mediaType === 'image' && it.mediaEl.complete) {
-                    targetCtx.drawImage(it.mediaEl, -w / 2, -h / 2, w, h);
-                }
-            } else if (it.type === 'mosaic') {
-                const sx = Math.max(0, Math.floor(cx - w / 2));
-                const sy = Math.max(0, Math.floor(cy - h / 2));
-                const sw = Math.min(cw - sx, Math.floor(w));
-                const sh = Math.min(ch - sy, Math.floor(h));
-                if (sw > 0 && sh > 0) {
-                    if (it.mosaicMode === 'blur') {
-                        targetCtx.filter = `blur(${it.mosaicStrength}px)`;
-                        targetCtx.drawImage(targetCanvas, sx, sy, sw, sh, -w / 2, -h / 2, w, h);
-                    } else {
-                        const blockSize = Math.max(2, it.mosaicStrength);
-                        const tmpW = Math.max(1, Math.floor(sw / blockSize));
-                        const tmpH = Math.max(1, Math.floor(sh / blockSize));
-                        const off = document.createElement('canvas');
-                        off.width = tmpW;
-                        off.height = tmpH;
-                        const octx = off.getContext('2d');
-                        octx.drawImage(targetCanvas, sx, sy, sw, sh, 0, 0, tmpW, tmpH);
-                        targetCtx.imageSmoothingEnabled = false;
-                        targetCtx.drawImage(off, 0, 0, tmpW, tmpH, -w / 2, -h / 2, w, h);
-                        targetCtx.imageSmoothingEnabled = true;
-                    }
-                }
-            } else if (it.type === 'text') {
-                const scaleFactor = cw / 1280;
-                const fSize = (it.fontSize || 64) * scaleFactor;
-                targetCtx.font = `bold ${fSize}px ${it.font}`;
-                targetCtx.textAlign = 'center';
-                targetCtx.textBaseline = 'middle';
-                targetCtx.lineJoin = 'round';
-                const lines = (it.text || '').split('\n');
-                const lh = fSize * 1.25;
-                const startY = -((lines.length - 1) * lh) / 2;
-                lines.forEach((line, idx) => {
-                    const ly = startY + idx * lh;
-                    if (it.strokeWidth > 0) {
-                        targetCtx.strokeStyle = it.strokeColor;
-                        targetCtx.lineWidth = it.strokeWidth * scaleFactor;
-                        targetCtx.strokeText(line, 0, ly);
-                    }
-                    targetCtx.fillStyle = it.color;
-                    targetCtx.fillText(line, 0, ly);
+    rows.forEach(r => {
+        const lbl = document.createElement('div');
+        lbl.className = 'h-[34px] border-b border-[#1f2937] flex items-center px-2 truncate text-gray-300';
+        lbl.textContent = r.label;
+        labels.appendChild(lbl);
+
+        const trackEl = document.createElement('div');
+        trackEl.className = 'timeline-track';
+
+        const items = project.items.filter(it => it.type === r.type && it.layer === r.layer);
+        items.forEach(it => {
+            const el = document.createElement('div');
+            el.className = `timeline-item ${r.cls} ${it.id === project.selectedId ? 'item-selected' : ''}`;
+            el.style.left = `${it.start * project.zoom}px`;
+            el.style.width = `${Math.max(12, it.duration * project.zoom)}px`;
+            el.textContent = it.type === 'text' ? it.text : it.name;
+
+            if (it.keyframes && it.keyframes.length > 0) {
+                it.keyframes.forEach(kf => {
+                    const m = document.createElement('div');
+                    m.className = 'kf-marker';
+                    m.style.left = `${kf.time * project.zoom}px`;
+                    el.appendChild(m);
                 });
             }
 
-            // ビネット・レトロ走査線・グリッチのオーバーレイ
-            if (it.filterType === 'vignette') {
-                const grad = targetCtx.createRadialGradient(0, 0, w * 0.2, 0, 0, Math.max(w, h) * 0.65);
-                grad.addColorStop(0, 'rgba(0,0,0,0)');
-                grad.addColorStop(1, `rgba(0,0,0,${0.85 * ((it.filterIntensity ?? 100) / 100)})`);
-                targetCtx.fillStyle = grad;
-                targetCtx.fillRect(-w / 2, -h / 2, w, h);
-            } else if (it.filterType === 'retro') {
-                targetCtx.fillStyle = 'rgba(0,0,0,0.18)';
-                for (let sy = -h / 2; sy < h / 2; sy += 6) {
-                    targetCtx.fillRect(-w / 2, sy, w, 2);
+            const hL = document.createElement('div');
+            hL.className = 'resize-handle-l';
+            const hR = document.createElement('div');
+            hR.className = 'resize-handle-r';
+            el.appendChild(hL);
+            el.appendChild(hR);
+
+            attachTimelineItemEvents(el, hL, hR, it);
+            trackEl.appendChild(el);
+        });
+
+        container.appendChild(trackEl);
+    });
+
+    updatePlayhead();
+}
+
+function attachTimelineItemEvents(el, hL, hR, it) {
+    let dragMode = null;
+    let startX = 0, origStart = 0, origDur = 0, origTrim = 0;
+
+    const down = (e, mode) => {
+        e.stopPropagation();
+        selectItem(it.id);
+        dragMode = mode;
+        startX = e.clientX ?? e.touches?.[0]?.clientX ?? 0;
+        origStart = it.start;
+        origDur = it.duration;
+        origTrim = it.trimOffset || 0;
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', up);
+    };
+
+    const move = (e) => {
+        if (!dragMode) return;
+        const dx = ((e.clientX ?? 0) - startX) / project.zoom;
+        const speed = it.speed || 1.0;
+        const snapGuide = document.getElementById('snapGuideLine');
+        snapGuide.style.display = 'none';
+
+        if (dragMode === 'move') {
+            let nextStart = Math.max(0, origStart + dx);
+            if (project.snapEnabled) {
+                const snapTargets = [0, project.currentTime];
+                project.items.forEach(o => { if (o.id !== it.id) { snapTargets.push(o.start, o.start + o.duration); } });
+                for (const st of snapTargets) {
+                    if (Math.abs(nextStart - st) < 0.15) {
+                        nextStart = st;
+                        snapGuide.style.left = `${st * project.zoom}px`;
+                        snapGuide.style.display = 'block';
+                        break;
+                    }
+                    if (Math.abs((nextStart + it.duration) - st) < 0.15) {
+                        nextStart = Math.max(0, st - it.duration);
+                        snapGuide.style.left = `${st * project.zoom}px`;
+                        snapGuide.style.display = 'block';
+                        break;
+                    }
                 }
             }
-
-            // 選択枠表示（プレビュー時のみ）
-            if (syncMedia && it.id === project.selectedId && !isExporting) {
-                targetCtx.filter = 'none';
-                targetCtx.strokeStyle = '#facc15';
-                targetCtx.lineWidth = 3;
-                targetCtx.setLineDash([8, 4]);
-                targetCtx.strokeRect(-w / 2, -h / 2, w, h);
-            }
-
-            targetCtx.restore();
+            it.start = nextStart;
+        } else if (dragMode === 'right') {
+            it.duration = Math.max(0.2, origDur + dx);
+        } else if (dragMode === 'left') {
+            const shift = Math.max(-origStart, Math.min(origDur - 0.2, dx));
+            it.start = origStart + shift;
+            it.duration = origDur - shift;
+            it.trimOffset = Math.max(0, origTrim + shift * speed);
         }
 
-        // アクティブ範囲外の動画・音声を一時停止し、アクティブ音声を同期再生
-        if (syncMedia) {
-            for (const it of project.items) {
-                if (!it.mediaEl || (it.mediaType !== 'video' && it.mediaType !== 'audio')) continue;
-                const active = t >= it.start && t <= it.start + it.duration;
-                if (!active) {
-                    if (!it.mediaEl.paused) it.mediaEl.pause();
-                } else if (it.type === 'audio') {
-                    const speed = it.speed || 1.0;
-                    const localT = t - it.start;
-                    const mediaTargetTime = Math.max(0, localT * speed + (it.trimOffset || 0));
-                    it.mediaEl.playbackRate = speed;
+        ensureTimelineHeadroom();
+        el.style.left = `${it.start * project.zoom}px`;
+        el.style.width = `${Math.max(12, it.duration * project.zoom)}px`;
+        updateInspector();
+    };
 
-                    let vol = (it.volume ?? 100) / 100;
-                    if (it.fadeIn > 0 && localT < it.fadeIn) vol *= localT / it.fadeIn;
-                    if (it.fadeOut > 0 && it.duration - localT < it.fadeOut) vol *= Math.max(0, (it.duration - localT) / it.fadeOut);
-                    it.mediaEl.volume = Math.max(0, Math.min(1, vol));
+    const up = () => {
+        dragMode = null;
+        document.getElementById('snapGuideLine').style.display = 'none';
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        updateTimeline();
+    };
 
-                    if (Math.abs(it.mediaEl.currentTime - mediaTargetTime) > 0.25) {
-                        try { it.mediaEl.currentTime = mediaTargetTime; } catch (_) {}
-                    }
-                    if (project.isPlaying && it.mediaEl.paused) {
-                        it.mediaEl.play().catch(() => {});
-                    } else if (!project.isPlaying && !it.mediaEl.paused) {
-                        it.mediaEl.pause();
-                    }
+    el.addEventListener('pointerdown', e => down(e, 'move'));
+    hL.addEventListener('pointerdown', e => down(e, 'left'));
+    hR.addEventListener('pointerdown', e => down(e, 'right'));
+}
+
+function updatePlayhead() {
+    document.getElementById('playhead').style.left = `${project.currentTime * project.zoom}px`;
+    document.getElementById('timeDisplay').textContent = formatTime(project.currentTime);
+}
+
+// 4頂点変形（擬似射影パース描画）ヘルパー
+function drawQuadTransformed(targetCtx, sourceDrawFn, w, h, quad) {
+    const hasQuad = quad && (quad.tl.x || quad.tl.y || quad.tr.x || quad.tr.y || quad.br.x || quad.br.y || quad.bl.x || quad.bl.y);
+    if (!hasQuad) {
+        sourceDrawFn(targetCtx, -w / 2, -h / 2, w, h);
+        return;
+    }
+    const off = document.createElement('canvas');
+    off.width = Math.max(1, Math.round(w));
+    off.height = Math.max(1, Math.round(h));
+    const octx = off.getContext('2d');
+    sourceDrawFn(octx, 0, 0, off.width, off.height);
+
+    const p0 = { x: -w / 2 + quad.tl.x, y: -h / 2 + quad.tl.y };
+    const p1 = { x: w / 2 + quad.tr.x, y: -h / 2 + quad.tr.y };
+    const p2 = { x: w / 2 + quad.br.x, y: h / 2 + quad.br.y };
+    const p3 = { x: -w / 2 + quad.bl.x, y: h / 2 + quad.bl.y };
+
+    const grid = 12;
+    for (let gy = 0; gy < grid; gy++) {
+        const v0 = gy / grid, v1 = (gy + 1) / grid;
+        for (let gx = 0; gx < grid; gx++) {
+            const u0 = gx / grid, u1 = (gx + 1) / grid;
+            const bilerp = (u, v) => ({
+                x: (1 - u) * (1 - v) * p0.x + u * (1 - v) * p1.x + u * v * p2.x + (1 - u) * v * p3.x,
+                y: (1 - u) * (1 - v) * p0.y + u * (1 - v) * p1.y + u * v * p2.y + (1 - u) * v * p3.y
+            });
+            const q00 = bilerp(u0, v0), q10 = bilerp(u1, v0), q11 = bilerp(u1, v1), q01 = bilerp(u0, v1);
+            const sx = u0 * off.width, sy = v0 * off.height, sw = (u1 - u0) * off.width, sh = (v1 - v0) * off.height;
+
+            const drawTri = (a, b, c, sa, sb, sc) => {
+                targetCtx.save();
+                targetCtx.beginPath();
+                targetCtx.moveTo(a.x, a.y); targetCtx.lineTo(b.x, b.y); targetCtx.lineTo(c.x, c.y);
+                targetCtx.closePath();
+                targetCtx.clip();
+                const denom = (sa.x - sc.x) * (sb.y - sc.y) - (sb.x - sc.x) * (sa.y - sc.y);
+                if (Math.abs(denom) > 0.0001) {
+                    const m11 = ((a.x - c.x) * (sb.y - sc.y) - (b.x - c.x) * (sa.y - sc.y)) / denom;
+                    const m12 = ((a.y - c.y) * (sb.y - sc.y) - (b.y - c.y) * (sa.y - sc.y)) / denom;
+                    const m21 = ((b.x - c.x) * (sa.x - sc.x) - (a.x - c.x) * (sb.x - sc.x)) / denom;
+                    const m22 = ((b.y - c.y) * (sa.x - sc.x) - (a.y - c.y) * (sb.x - sc.x)) / denom;
+                    const dx = c.x - m11 * sc.x - m21 * sc.y;
+                    const dy = c.y - m12 * sc.x - m22 * sc.y;
+                    targetCtx.transform(m11, m12, m21, m22, dx, dy);
+                    targetCtx.drawImage(off, 0, 0);
                 }
+                targetCtx.restore();
+            };
+            drawTri(q00, q10, q11, { x: sx, y: sy }, { x: sx + sw, y: sy }, { x: sx + sw, y: sy + sh });
+            drawTri(q00, q11, q01, { x: sx, y: sy }, { x: sx + sw, y: sy + sh }, { x: sx, y: sy + sh });
+        }
+    }
+}
+
+// 10種フィルター適用
+function applyFilter(targetCtx, it, t) {
+    const f = it.filterType;
+    const p = (it.filterStrength ?? 100) / 100;
+    if (!f || f === 'none') { targetCtx.filter = 'none'; return; }
+    if (f === 'rainbow') targetCtx.filter = `hue-rotate(${Math.floor((t * 140) % 360)}deg) saturate(${100 + 80 * p}%)`;
+    else if (f === 'retro') targetCtx.filter = `sepia(${60 * p}%) contrast(${100 + 15 * p}%) brightness(${100 - 5 * p}%)`;
+    else if (f === 'mono') targetCtx.filter = `grayscale(${100 * p}%) contrast(${100 + 20 * p}%)`;
+    else if (f === 'invert') targetCtx.filter = `invert(${100 * p}%)`;
+    else if (f === 'sepia') targetCtx.filter = `sepia(${100 * p}%)`;
+    else if (f === 'vivid') targetCtx.filter = `saturate(${100 + 140 * p}%) contrast(${100 + 20 * p}%)`;
+    else if (f === 'neon') targetCtx.filter = `hue-rotate(${240 * p}deg) saturate(${100 + 180 * p}%) contrast(${100 + 30 * p}%)`;
+    else if (f === 'blur') targetCtx.filter = `blur(${12 * p}px)`;
+    else targetCtx.filter = 'none';
+}
+
+// プレビュー・書き出し共通描画
+function renderSceneAt(t, targetCanvas = canvas, targetCtx = ctx, syncMedia = true) {
+    const cw = targetCanvas.width;
+    const ch = targetCanvas.height;
+
+    targetCtx.save();
+    targetCtx.fillStyle = project.bgColor || '#000000';
+    targetCtx.fillRect(0, 0, cw, ch);
+
+    const order = { video: 1, pip: 2, mosaic: 3, text: 4 };
+    const activeItems = project.items
+        .filter(it => it.type !== 'audio' && t >= it.start && t <= it.start + it.duration)
+        .sort((a, b) => (order[a.type] - order[b.type]) || (a.layer - b.layer));
+
+    for (const it of activeItems) {
+        const interp = getInterpolatedProps(it, t);
+        const cx = (interp.x / 100) * cw;
+        const cy = (interp.y / 100) * ch;
+        const w = (interp.scale / 100) * cw;
+        const h = it.type === 'mosaic' ? (it.mosaicHeight / 100) * ch : (interp.scale / 100) * ch;
+
+        let alpha = Math.max(0, Math.min(1, interp.opacity / 100));
+        let scaleMult = 1.0, xOff = 0, yOff = 0, rotExtra = 0;
+
+        // トランジション計算
+        const localT = t - it.start;
+        const remT = (it.start + it.duration) - t;
+        const td = Math.max(0.05, it.transDur || 0.5);
+        if (it.transIn !== 'none' && localT < td) {
+            const p = localT / td;
+            if (it.transIn === 'fade') alpha *= p;
+            else if (it.transIn === 'slide-up') yOff += (1 - p) * ch * 0.25;
+            else if (it.transIn === 'zoom') scaleMult *= (0.3 + 0.7 * p);
+        }
+        if (it.transOut !== 'none' && remT < td) {
+            const p = remT / td;
+            if (it.transOut === 'fade') alpha *= p;
+            else if (it.transOut === 'slide-down') yOff += (1 - p) * ch * 0.25;
+            else if (it.transOut === 'zoom') scaleMult *= p;
+        }
+
+        targetCtx.save();
+        targetCtx.globalAlpha = alpha;
+        targetCtx.translate(cx + xOff, cy + yOff);
+        if (interp.rotation + rotExtra) targetCtx.rotate(((interp.rotation + rotExtra) * Math.PI) / 180);
+        if (scaleMult !== 1.0) targetCtx.scale(scaleMult, scaleMult);
+
+        applyFilter(targetCtx, it, t);
+
+        if ((it.type === 'video' || it.type === 'pip') && it.mediaEl) {
+            if (it.mediaType === 'video') {
+                const speed = it.speed || 1.0;
+                const targetMediaT = Math.max(0, localT * speed + (it.trimOffset || 0));
+                if (syncMedia) {
+                    it.mediaEl.playbackRate = speed;
+                    it.mediaEl.muted = !!it.muted;
+                    it.mediaEl.volume = Math.min(1, (it.volume ?? 100) / 100);
+                    if (Math.abs(it.mediaEl.currentTime - targetMediaT) > 0.25) {
+                        try { it.mediaEl.currentTime = targetMediaT; } catch (_) {}
+                    }
+                    if (project.isPlaying && it.mediaEl.paused) it.mediaEl.play().catch(() => {});
+                    else if (!project.isPlaying && !it.mediaEl.paused) it.mediaEl.pause();
+                }
+                if (it.mediaEl.readyState >= 2) {
+                    drawQuadTransformed(targetCtx, (c, dx, dy, dw, dh) => c.drawImage(it.mediaEl, dx, dy, dw, dh), w, h, it.quad);
+                }
+            } else if (it.mediaType === 'image' && it.mediaEl.complete) {
+                drawQuadTransformed(targetCtx, (c, dx, dy, dw, dh) => c.drawImage(it.mediaEl, dx, dy, dw, dh), w, h, it.quad);
+            }
+        } else if (it.type === 'mosaic') {
+            const sx = Math.max(0, Math.floor(cx - w / 2));
+            const sy = Math.max(0, Math.floor(cy - h / 2));
+            const sw = Math.min(cw - sx, Math.floor(w));
+            const sh = Math.min(ch - sy, Math.floor(h));
+            if (sw > 0 && sh > 0) {
+                if (it.mosaicType === 'blur') {
+                    targetCtx.filter = `blur(${it.mosaicStrength}px)`;
+                    targetCtx.drawImage(targetCanvas, sx, sy, sw, sh, -w / 2, -h / 2, w, h);
+                } else {
+                    const blk = Math.max(2, it.mosaicStrength);
+                    const off = document.createElement('canvas');
+                    off.width = Math.max(1, Math.floor(sw / blk));
+                    off.height = Math.max(1, Math.floor(sh / blk));
+                    off.getContext('2d').drawImage(targetCanvas, sx, sy, sw, sh, 0, 0, off.width, off.height);
+                    targetCtx.imageSmoothingEnabled = false;
+                    targetCtx.drawImage(off, 0, 0, off.width, off.height, -w / 2, -h / 2, w, h);
+                    targetCtx.imageSmoothingEnabled = true;
+                }
+            }
+        } else if (it.type === 'text') {
+            const sf = cw / 1280;
+            const fSize = (it.fontSize || 60) * sf;
+            const styleStr = `${it.italic ? 'italic ' : ''}${it.bold ? 'bold ' : ''}${fSize}px ${it.font}`;
+            targetCtx.font = styleStr;
+            targetCtx.textAlign = 'center';
+            targetCtx.textBaseline = 'middle';
+            targetCtx.lineJoin = 'round';
+
+            let animX = 0, animY = 0, animScale = 1.0, animRot = 0;
+            const ad = Math.max(0.1, it.animDur || 0.5);
+            const ai = it.animIntensity || 1.0;
+            if (localT < ad && it.entrances?.length) {
+                const p = localT / ad;
+                it.entrances.forEach(a => {
+                    if (a === 'fade') targetCtx.globalAlpha *= p;
+                    else if (a === 'slide-up') animY += (1 - p) * 50 * ai;
+                    else if (a === 'slide-down') animY -= (1 - p) * 50 * ai;
+                    else if (a === 'zoom-in') animScale *= (0.4 + 0.6 * p);
+                    else if (a === 'bounce-in') animScale *= (1 + Math.sin(p * Math.PI * 1.5) * 0.3 * (1 - p) * ai);
+                });
+            }
+            if (remT < ad && it.exits?.length) {
+                const p = remT / ad;
+                it.exits.forEach(a => {
+                    if (a === 'fade-out') targetCtx.globalAlpha *= p;
+                    else if (a === 'zoom-out-fade') animScale *= p;
+                });
+            }
+            if (it.loops?.length) {
+                it.loops.forEach(a => {
+                    if (a === 'float') animY += Math.sin(t * 6) * 8 * ai;
+                    else if (a === 'shake') { animX += Math.sin(t * 40) * 4 * ai; animY += Math.cos(t * 35) * 4 * ai; }
+                    else if (a === 'pulse') animScale *= (1 + Math.sin(t * 8) * 0.08 * ai);
+                });
+            }
+
+            targetCtx.translate(animX, animY);
+            if (animScale !== 1.0) targetCtx.scale(animScale, animScale);
+            if (animRot !== 0) targetCtx.rotate(animRot);
+
+            const lines = (it.text || '').split('\n');
+            const lh = fSize * 1.25;
+            const sy = -((lines.length - 1) * lh) / 2;
+            lines.forEach((line, idx) => {
+                const ly = sy + idx * lh;
+                if (it.shadowBlur > 0) { targetCtx.shadowColor = '#000'; targetCtx.shadowBlur = it.shadowBlur; }
+                if (it.stroke2Width > 0) {
+                    targetCtx.strokeStyle = it.stroke2Color;
+                    targetCtx.lineWidth = (it.stroke1Width + it.stroke2Width * 2) * sf;
+                    targetCtx.strokeText(line, 0, ly);
+                }
+                if (it.stroke1Width > 0) {
+                    targetCtx.strokeStyle = it.stroke1Color;
+                    targetCtx.lineWidth = it.stroke1Width * sf;
+                    targetCtx.strokeText(line, 0, ly);
+                }
+                targetCtx.shadowBlur = 0;
+                targetCtx.fillStyle = it.color;
+                targetCtx.fillText(line, 0, ly);
+            });
+        }
+
+        // ビネット・レトロ走査線オーバーレイ
+        if (it.filterType === 'vignette') {
+            const grad = targetCtx.createRadialGradient(0, 0, w * 0.2, 0, 0, Math.max(w, h) * 0.65);
+            grad.addColorStop(0, 'rgba(0,0,0,0)');
+            grad.addColorStop(1, `rgba(0,0,0,${0.85 * ((it.filterStrength ?? 100) / 100)})`);
+            targetCtx.fillStyle = grad;
+            targetCtx.fillRect(-w / 2, -h / 2, w, h);
+        } else if (it.filterType === 'retro') {
+            targetCtx.fillStyle = 'rgba(0,0,0,0.18)';
+            for (let sy = -h / 2; sy < h / 2; sy += 6) targetCtx.fillRect(-w / 2, sy, w, 2);
+        }
+
+        // 選択枠・4頂点ハンドル
+        if (syncMedia && it.id === project.selectedId && !isExporting) {
+            targetCtx.filter = 'none';
+            const bw = it.type === 'text' ? cw * 0.7 : w;
+            const bh = it.type === 'text' ? ch * 0.2 : h;
+            targetCtx.strokeStyle = '#facc15';
+            targetCtx.lineWidth = 2.5;
+            targetCtx.setLineDash([6, 4]);
+            targetCtx.strokeRect(-bw / 2, -bh / 2, bw, bh);
+            targetCtx.setLineDash([]);
+
+            if (project.deformMode) {
+                const pts = [
+                    { x: -bw / 2 + it.quad.tl.x, y: -bh / 2 + it.quad.tl.y },
+                    { x: bw / 2 + it.quad.tr.x, y: -bh / 2 + it.quad.tr.y },
+                    { x: bw / 2 + it.quad.br.x, y: bh / 2 + it.quad.br.y },
+                    { x: -bw / 2 + it.quad.bl.x, y: bh / 2 + it.quad.bl.y }
+                ];
+                pts.forEach(pt => {
+                    targetCtx.fillStyle = '#facc15';
+                    targetCtx.strokeStyle = '#000';
+                    targetCtx.lineWidth = 2;
+                    targetCtx.beginPath();
+                    targetCtx.arc(pt.x, pt.y, 10, 0, Math.PI * 2);
+                    targetCtx.fill();
+                    targetCtx.stroke();
+                });
             }
         }
 
         targetCtx.restore();
     }
 
-    // メインアニメーションループ
-    let lastTick = performance.now();
-    function mainLoop(now) {
-        const dt = (now - lastTick) / 1000;
-        lastTick = now;
-
-        if (project.isPlaying && !isExporting) {
-            project.currentTime += dt;
-            ensureTimelineHeadroom();
-            updatePlayheadUI();
-        }
-        if (!isExporting) {
-            renderCanvasAt(project.currentTime, canvas, ctx, true);
-        }
-        requestAnimationFrame(mainLoop);
-    }
-    requestAnimationFrame(mainLoop);
-
-    // プロジェクトの総尺（最後のアイテム終了位置）を取得
-    function getProjectEndTime() {
-        let end = 0;
+    // 音声同期再生＆範囲外停止
+    if (syncMedia) {
         for (const it of project.items) {
-            if (it.start + it.duration > end) end = it.start + it.duration;
-        }
-        return Math.max(1, end);
-    }
+            if (!it.mediaEl || (it.mediaType !== 'video' && it.mediaType !== 'audio')) continue;
+            const active = t >= it.start && t <= it.start + it.duration;
+            if (!active) {
+                if (!it.mediaEl.paused) it.mediaEl.pause();
+            } else if (it.type === 'audio') {
+                const speed = it.speed || 1.0;
+                const localT = t - it.start;
+                const targetMediaT = Math.max(0, localT * speed + (it.trimOffset || 0));
+                it.mediaEl.playbackRate = speed;
+                it.mediaEl.muted = !!it.muted;
 
-    // リアルタイム録画書き出し（共有AudioContext維持で停止後の無音バグを防止）
-    async function runRealtimeRecordExport(fps, qualityHeight) {
-        const duration = getProjectEndTime();
-        const scale = qualityHeight / (project.aspect === '16:9' ? 720 : 1280);
-        const expCanvas = document.createElement('canvas');
-        expCanvas.width = Math.round(canvas.width * scale);
-        expCanvas.height = Math.round(canvas.height * scale);
-        const expCtx = expCanvas.getContext('2d');
+                let vol = (it.volume ?? 100) / 100;
+                if (it.fadeIn > 0 && localT < it.fadeIn) vol *= localT / it.fadeIn;
+                if (it.fadeOut > 0 && (it.duration - localT) < it.fadeOut) vol *= Math.max(0, (it.duration - localT) / it.fadeOut);
+                it.mediaEl.volume = Math.max(0, Math.min(1, vol));
 
-        if (!sharedRecordAudioCtx) {
-            sharedRecordAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        }
-        if (sharedRecordAudioCtx.state === 'suspended') {
-            await sharedRecordAudioCtx.resume();
-        }
-        const dest = sharedRecordAudioCtx.createMediaStreamDestination();
-
-        for (const it of project.items) {
-            if (it.mediaEl && (it.mediaType === 'video' || it.mediaType === 'audio')) {
-                let srcNode = mediaSourceNodeCache.get(it.mediaEl);
-                if (!srcNode) {
-                    try {
-                        srcNode = sharedRecordAudioCtx.createMediaElementSource(it.mediaEl);
-                        srcNode.connect(sharedRecordAudioCtx.destination);
-                        mediaSourceNodeCache.set(it.mediaEl, srcNode);
-                    } catch (_) {}
+                if (Math.abs(it.mediaEl.currentTime - targetMediaT) > 0.25) {
+                    try { it.mediaEl.currentTime = targetMediaT; } catch (_) {}
                 }
-                if (srcNode) {
-                    try { srcNode.connect(dest); } catch (_) {}
-                }
+                if (project.isPlaying && it.mediaEl.paused) it.mediaEl.play().catch(() => {});
+                else if (!project.isPlaying && !it.mediaEl.paused) it.mediaEl.pause();
             }
         }
-
-        const videoStream = expCanvas.captureStream(fps);
-        const combinedStream = new MediaStream([
-            ...videoStream.getVideoTracks(),
-            ...dest.stream.getAudioTracks()
-        ]);
-
-        const mimeType = MediaRecorder.isTypeSupported('video/mp4') ? 'video/mp4' : 'video/webm';
-        const chunks = [];
-        activeRecorder = new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: 6_000_000 });
-        activeRecorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
-
-        const stoppedPromise = new Promise(resolve => { activeRecorder.onstop = resolve; });
-
-        project.currentTime = 0;
-        project.isPlaying = true;
-        activeRecorder.start(200);
-
-        const startPerf = performance.now();
-        while (!abortExportFlag) {
-            const elapsed = (performance.now() - startPerf) / 1000;
-            if (elapsed >= duration) break;
-            project.currentTime = elapsed;
-            updatePlayheadUI();
-            renderCanvasAt(elapsed, expCanvas, expCtx, true);
-
-            const pct = Math.min(99, Math.round((elapsed / duration) * 100));
-            document.getElementById('exportProgressBar').style.width = `${pct}%`;
-            document.getElementById('exportStatusText').textContent = `🎥 録画書き出し中... ${pct}% (${elapsed.toFixed(1)}s / ${duration.toFixed(1)}s)`;
-            await new Promise(r => setTimeout(r, 1000 / fps));
-        }
-
-        project.isPlaying = false;
-        for (const it of project.items) {
-            if (it.mediaEl && typeof it.mediaEl.pause === 'function') it.mediaEl.pause();
-        }
-
-        if (activeRecorder && activeRecorder.state !== 'inactive') {
-            activeRecorder.stop();
-        }
-        await stoppedPromise;
-
-        if (!abortExportFlag) {
-            const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
-            const blob = new Blob(chunks, { type: mimeType });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `YuJitsuMasterEdit_${VERSION}.${ext}`;
-            a.click();
-            URL.revokeObjectURL(url);
-            document.getElementById('exportProgressBar').style.width = '100%';
-            document.getElementById('exportStatusText').textContent = `✅ 録画書き出し完了！`;
-        } else {
-            document.getElementById('exportStatusText').textContent = `⏹ 書き出しを停止しました。`;
-        }
     }
 
-    // WebCodecs 高速MP4書き出し（1080p対応レベル自動判定付き）
-    async function runWebCodecsExport(fps, qualityHeight) {
-        if (!window.VideoEncoder || !window.Mp4Muxer) {
-            throw new Error('このブラウザはWebCodecs非対応です。「動画を再生し録画する」方式をお試しください。');
-        }
-        const duration = getProjectEndTime();
-        const scale = qualityHeight / (project.aspect === '16:9' ? 720 : 1280);
-        const width = Math.round((canvas.width * scale) / 2) * 2;
-        const height = Math.round((canvas.height * scale) / 2) * 2;
-        const expCanvas = document.createElement('canvas');
-        expCanvas.width = width;
-        expCanvas.height = height;
-        const expCtx = expCanvas.getContext('2d');
-
-        const candidates = width * height > 1280 * 720
-            ? ['avc1.64002A', 'avc1.42002A', 'avc1.640028', 'avc1.42001F']
-            : ['avc1.64001F', 'avc1.42001F', 'avc1.42001E'];
-
-        let selectedCodec = null;
-        for (const c of candidates) {
-            const sup = await VideoEncoder.isConfigSupported({ codec: c, width, height, bitrate: 6_000_000, framerate: fps });
-            if (sup.supported) { selectedCodec = c; break; }
-        }
-        if (!selectedCodec) throw new Error('この解像度のH.264エンコードに対応していません。');
-
-        const muxer = new Mp4Muxer.Muxer({
-            target: new Mp4Muxer.ArrayBufferTarget(),
-            video: { codec: 'avc', width, height },
-            fastStart: 'in-memory'
-        });
-
-        const encoder = new VideoEncoder({
-            output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
-            error: (e) => console.error(e)
-        });
-        encoder.configure({ codec: selectedCodec, width, height, bitrate: 6_000_000, framerate: fps });
-
-        const totalFrames = Math.max(1, Math.ceil(duration * fps));
-        const frameDurUs = Math.round(1_000_000 / fps);
-
-        for (let f = 0; f < totalFrames; f++) {
-            if (abortExportFlag) break;
-            const t = Math.min(duration, f / fps);
-
-            // 動画アイテムのシーク待機
-            for (const it of project.items) {
-                if ((it.type === 'video' || it.type === 'pip') && it.mediaType === 'video' && it.mediaEl && t >= it.start && t <= it.start + it.duration) {
-                    const targetT = Math.max(0, (t - it.start) * (it.speed || 1) + (it.trimOffset || 0));
-                    if (Math.abs(it.mediaEl.currentTime - targetT) > 0.02) {
-                        await new Promise(res => {
-                            const done = () => { it.mediaEl.removeEventListener('seeked', done); res(); };
-                            it.mediaEl.addEventListener('seeked', done);
-                            it.mediaEl.currentTime = targetT;
-                            setTimeout(done, 120);
-                        });
-                    }
-                }
-            }
-
-            renderCanvasAt(t, expCanvas, expCtx, false);
-            const frame = new VideoFrame(expCanvas, { timestamp: f * frameDurUs, duration: frameDurUs });
-            encoder.encode(frame, { keyFrame: f % (fps * 2) === 0 });
-            frame.close();
-
-            if (f % 5 === 0) {
-                const pct = Math.min(99, Math.round((f / totalFrames) * 100));
-                document.getElementById('exportProgressBar').style.width = `${pct}%`;
-                document.getElementById('exportStatusText').textContent = `⚡ MP4書き出し中... ${pct}% (${f} / ${totalFrames})`;
-                if (encoder.encodeQueueSize > 10) await encoder.flush();
-            }
-        }
-
-        if (!abortExportFlag) {
-            await encoder.flush();
-            encoder.close();
-            muxer.finalize();
-            const blob = new Blob([muxer.target.buffer], { type: 'video/mp4' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `YuJitsuMasterEdit_${VERSION}.mp4`;
-            a.click();
-            URL.revokeObjectURL(url);
-            document.getElementById('exportProgressBar').style.width = '100%';
-            document.getElementById('exportStatusText').textContent = `✅ MP4書き出し完了！`;
-        } else {
-            try { encoder.close(); } catch (_) {}
-            document.getElementById('exportStatusText').textContent = `⏹ 書き出しを停止しました。`;
-        }
+    // セーフティ枠ガイド
+    if (syncMedia && document.getElementById('showSafeZone').checked && !isExporting) {
+        targetCtx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+        targetCtx.lineWidth = 2;
+        targetCtx.strokeRect(cw * 0.05, ch * 0.05, cw * 0.9, ch * 0.9);
     }
 
-    // UIイベントバインド
-    document.getElementById('changelogBtn').addEventListener('click', () => {
-        document.getElementById('changelogBadge').classList.add('hidden');
-        document.getElementById('changelogModal').classList.remove('hidden');
-    });
-    document.getElementById('closeChangelogBtn').addEventListener('click', () => {
-        document.getElementById('changelogModal').classList.add('hidden');
-    });
+    targetCtx.restore();
+}
 
-    // 左タブ切替
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            const target = btn.dataset.tab;
-            ['assets', 'auto', 'tools'].forEach(name => {
-                const el = document.getElementById(`tab-${name}`);
-                if (name === target) {
-                    el.classList.remove('hidden');
-                    if (name === 'tools') el.classList.add('flex');
-                } else {
-                    el.classList.add('hidden');
-                    el.classList.remove('flex');
-                }
-            });
-        });
-    });
-
-    // 便利ツール切替
-    document.querySelectorAll('.tool-switch-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            document.querySelectorAll('.tool-switch-btn').forEach(b => {
-                b.className = 'tool-switch-btn flex-1 bg-[#030712] text-gray-300 border border-[#374151] font-bold py-1.5 px-2 rounded';
-            });
-            btn.className = 'tool-switch-btn active flex-1 bg-[#1e293b] text-sky-300 border border-sky-500/40 font-bold py-1.5 px-2 rounded';
-            const url = btn.dataset.url;
-            document.getElementById('toolIframe').src = url;
-            document.getElementById('toolExternalLink').href = url;
-        });
-    });
-
-    // モバイルペイン切替
-    document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            document.querySelectorAll('.mobile-nav-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            const pane = btn.dataset.pane;
-            ['left', 'center', 'right'].forEach(p => {
-                const el = document.getElementById(`pane-${p}`);
-                if (window.innerWidth < 1024) {
-                    el.style.display = (p === pane) ? 'flex' : 'none';
-                }
-            });
-        });
-    });
-    window.addEventListener('resize', () => {
-        if (window.innerWidth >= 1024) {
-            ['left', 'center', 'right'].forEach(p => {
-                document.getElementById(`pane-${p}`).style.display = '';
-            });
-        }
-    });
-
-    // キャンバス比率・背景色
-    document.getElementById('aspect169Btn').addEventListener('click', () => {
-        project.aspect = '16:9';
-        updateCanvasDimensions();
-        document.getElementById('aspect169Btn').className = 'bg-[#38bdf8] text-black font-bold px-2 py-0.5 rounded transition';
-        document.getElementById('aspect916Btn').className = 'bg-[#1e293b] text-gray-300 font-bold px-2 py-0.5 rounded transition';
-    });
-    document.getElementById('aspect916Btn').addEventListener('click', () => {
-        project.aspect = '9:16';
-        updateCanvasDimensions();
-        document.getElementById('aspect916Btn').className = 'bg-[#38bdf8] text-black font-bold px-2 py-0.5 rounded transition';
-        document.getElementById('aspect169Btn').className = 'bg-[#1e293b] text-gray-300 font-bold px-2 py-0.5 rounded transition';
-    });
-    document.getElementById('canvasBgColor').addEventListener('input', (e) => {
-        project.bgColor = e.target.value;
-    });
-
-    // 素材追加ボタン群
-    document.getElementById('mediaUpload').addEventListener('change', (e) => {
-        if (e.target.files?.length) handleAddMediaFiles(e.target.files, false);
-        e.target.value = '';
-    });
-    document.getElementById('pipUpload').addEventListener('change', (e) => {
-        if (e.target.files?.length) handleAddMediaFiles(e.target.files, true);
-        e.target.value = '';
-    });
-    document.getElementById('addTextBtn').addEventListener('click', () => {
-        const item = createBaseItem('text', { name: 'テロップ', text: 'サンプルテロップ' });
-        project.items.push(item);
-        selectItem(item.id);
-    });
-    document.getElementById('addMosaicPixelBtn').addEventListener('click', () => {
-        const item = createBaseItem('mosaic', { name: 'ピクセルモザイク', mosaicMode: 'pixel', mosaicStrength: 18 });
-        project.items.push(item);
-        selectItem(item.id);
-    });
-    document.getElementById('addMosaicBlurBtn').addEventListener('click', () => {
-        const item = createBaseItem('mosaic', { name: 'ブラーぼかし', mosaicMode: 'blur', mosaicStrength: 20 });
-        project.items.push(item);
-        selectItem(item.id);
-    });
-
-    // 一括テロップ生成
-    document.getElementById('bulkGenerateBtn').addEventListener('click', () => {
-        const lines = document.getElementById('bulkScriptInput').value.split('\n').map(s => s.trim()).filter(Boolean);
-        const dur = parseFloat(document.getElementById('bulkDurationInput').value) || 2.5;
-        let cur = project.currentTime;
-        for (const line of lines) {
-            project.items.push(createBaseItem('text', { name: line.slice(0, 12), text: line, start: cur, duration: dur }));
-            cur += dur;
-        }
+let lastFrameTime = performance.now();
+function loop(now) {
+    const dt = (now - lastFrameTime) / 1000;
+    lastFrameTime = now;
+    if (project.isPlaying && !isExporting) {
+        project.currentTime += dt;
         ensureTimelineHeadroom();
-        renderTimeline();
-    });
-
-    // 再生・停止・分割・削除
-    const playPauseBtn = document.getElementById('playPauseBtn');
-    function togglePlay() {
-        project.isPlaying = !project.isPlaying;
-        playPauseBtn.textContent = project.isPlaying ? '⏸ 一時停止' : '▶ 再生';
+        updatePlayhead();
     }
-    playPauseBtn.addEventListener('click', togglePlay);
-    document.getElementById('toStartBtn').addEventListener('click', () => {
-        project.currentTime = 0;
-        updatePlayheadUI();
-    });
-    document.getElementById('splitBtn').addEventListener('click', splitSelectedItem);
-    document.getElementById('splitQuickBtn').addEventListener('click', splitSelectedItem);
-    document.getElementById('deleteSelectedBtn').addEventListener('click', deleteSelectedItem);
+    if (!isExporting) renderSceneAt(project.currentTime, canvas, ctx, true);
+    requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
 
-    window.addEventListener('keydown', (e) => {
-        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
-        if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
-        if (e.key === 's' || e.key === 'S') splitSelectedItem();
-        if (e.key === 'Delete' || e.key === 'Backspace') deleteSelectedItem();
-    });
-
-    // ズーム・タイムラインシーク
-    document.getElementById('zoomSlider').addEventListener('input', (e) => {
-        project.zoom = parseFloat(e.target.value) || 50;
-        renderTimeline();
-    });
-
-    const timelineScrollArea = document.getElementById('timelineScrollArea');
-    const timelineRuler = document.getElementById('timelineRuler');
-    let isSeekingTimeline = false;
-
-    function seekFromPointer(e) {
-        const rect = timelineScrollArea.getBoundingClientRect();
-        const x = (e.clientX - rect.left) + timelineScrollArea.scrollLeft;
-        project.currentTime = Math.max(0, x / project.zoom);
-        ensureTimelineHeadroom();
-        updatePlayheadUI();
+function getProjectEndSec() {
+    let end = 0;
+    for (const it of project.items) {
+        if (it.start + it.duration > end) end = it.start + it.duration;
     }
-    timelineRuler.addEventListener('pointerdown', (e) => {
-        isSeekingTimeline = true;
-        seekFromPointer(e);
-    });
-    document.getElementById('playheadHandle').addEventListener('pointerdown', (e) => {
-        e.stopPropagation();
-        isSeekingTimeline = true;
-    });
-    window.addEventListener('pointermove', (e) => { if (isSeekingTimeline) seekFromPointer(e); });
-    window.addEventListener('pointerup', () => { isSeekingTimeline = false; });
+    return Math.max(1, end);
+}
 
-    // レイヤー表示モード切替
-    document.querySelectorAll('.tl-mode-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            document.querySelectorAll('.tl-mode-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            project.timelineMode = btn.dataset.mode;
-            renderTimeline();
-        });
-    });
+// 🎥 リアルタイム録画書き出し（共有AudioContext維持で停止後の無音バグを完全防止）
+async function exportByRealtimeRecord(fps, qualityH) {
+    const duration = getProjectEndSec();
+    const scale = qualityH / (project.aspect === '16:9' ? 720 : 1280);
+    const expCanvas = document.createElement('canvas');
+    expCanvas.width = Math.round(canvas.width * scale);
+    expCanvas.height = Math.round(canvas.height * scale);
+    const expCtx = expCanvas.getContext('2d');
 
-    // インスペクター入力反映
-    function bindPropInput(id, key, isNum = false, onChangeExtra = null) {
-        const el = document.getElementById(id);
-        el.addEventListener('input', () => {
-            const it = project.items.find(i => i.id === project.selectedId);
-            if (!it) return;
-            const val = isNum ? parseFloat(el.value) : el.value;
-            if (isNum && isNaN(val)) return;
-            it[key] = val;
-            if (onChangeExtra) onChangeExtra(it, val);
-            ensureTimelineHeadroom();
-            renderTimeline();
-        });
+    if (!sharedRecordAudioCtx) {
+        sharedRecordAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
     }
-    bindPropInput('propName', 'name');
-    bindPropInput('propStart', 'start', true);
-    bindPropInput('propDuration', 'duration', true);
-    bindPropInput('propAudioVolume', 'volume', true, (_, v) => document.getElementById('audioVolLabel').textContent = `${v}%`);
-    bindPropInput('propAudioSpeed', 'speed', true, (it, v) => {
-        document.getElementById('audioSpeedLabel').textContent = `${v.toFixed(2)}x`;
-        if (it.mediaEl && it.mediaEl.duration) {
-            it.duration = Math.max(0.2, (it.mediaEl.duration - (it.trimOffset || 0)) / v);
-            document.getElementById('propDuration').value = it.duration.toFixed(2);
-        }
-    });
-    bindPropInput('propFadeIn', 'fadeIn', true);
-    bindPropInput('propFadeOut', 'fadeOut', true);
-    bindPropInput('propVideoVolume', 'volume', true, (_, v) => document.getElementById('videoVolLabel').textContent = `${v}%`);
-    bindPropInput('propVideoSpeed', 'speed', true, (it, v) => {
-        document.getElementById('videoSpeedLabel').textContent = `${v.toFixed(2)}x`;
-        if (it.mediaEl && it.mediaEl.duration) {
-            it.duration = Math.max(0.2, (it.mediaEl.duration - (it.trimOffset || 0)) / v);
-            document.getElementById('propDuration').value = it.duration.toFixed(2);
-        }
-    });
-    bindPropInput('propMosaicMode', 'mosaicMode');
-    bindPropInput('propMosaicStrength', 'mosaicStrength', true, (_, v) => document.getElementById('mosaicStrengthLabel').textContent = v);
-    bindPropInput('propText', 'text');
-    bindPropInput('propFont', 'font');
-    bindPropInput('propFontSize', 'fontSize', true);
-    bindPropInput('propColor', 'color');
-    bindPropInput('propStrokeColor', 'strokeColor');
-    bindPropInput('propStrokeWidth', 'strokeWidth', true);
-    bindPropInput('propX', 'x', true);
-    bindPropInput('propY', 'y', true);
-    bindPropInput('propW', 'w', true);
-    bindPropInput('propH', 'h', true);
-    bindPropInput('propRot', 'rotation', true);
-    bindPropInput('propOpacity', 'opacity', true);
-    bindPropInput('propFilterType', 'filterType');
-    bindPropInput('propFilterIntensity', 'filterIntensity', true, (_, v) => document.getElementById('filterIntensityLabel').textContent = `${v}%`);
+    if (sharedRecordAudioCtx.state === 'suspended') await sharedRecordAudioCtx.resume();
+    const dest = sharedRecordAudioCtx.createMediaStreamDestination();
 
-    // プレビューキャンバス上のドラッグ移動
-    let draggingCanvasItem = null;
-    let dragStartMouse = { x: 0, y: 0 };
-    let dragStartPos = { x: 0, y: 0 };
-
-    canvas.addEventListener('pointerdown', (e) => {
-        const rect = canvas.getBoundingClientRect();
-        const px = ((e.clientX - rect.left) / rect.width) * 100;
-        const py = ((e.clientY - rect.top) / rect.height) * 100;
-        const t = project.currentTime;
-
-        const candidates = project.items
-            .filter(it => it.type !== 'audio' && t >= it.start && t <= it.start + it.duration)
-            .reverse();
-
-        for (const it of candidates) {
-            if (Math.abs(px - it.x) <= it.w / 2 && Math.abs(py - it.y) <= it.h / 2) {
-                selectItem(it.id);
-                draggingCanvasItem = it;
-                dragStartMouse = { x: px, y: py };
-                dragStartPos = { x: it.x, y: it.y };
-                break;
+    for (const it of project.items) {
+        if (it.mediaEl && (it.mediaType === 'video' || it.mediaType === 'audio')) {
+            let srcNode = mediaSourceNodeCache.get(it.mediaEl);
+            if (!srcNode) {
+                try {
+                    srcNode = sharedRecordAudioCtx.createMediaElementSource(it.mediaEl);
+                    srcNode.connect(sharedRecordAudioCtx.destination);
+                    mediaSourceNodeCache.set(it.mediaEl, srcNode);
+                } catch (_) {}
+            }
+            if (srcNode) {
+                try { srcNode.connect(dest); } catch (_) {}
             }
         }
-    });
-    window.addEventListener('pointermove', (e) => {
-        if (!draggingCanvasItem) return;
-        const rect = canvas.getBoundingClientRect();
-        const px = ((e.clientX - rect.left) / rect.width) * 100;
-        const py = ((e.clientY - rect.top) / rect.height) * 100;
-        draggingCanvasItem.x = Math.round(dragStartPos.x + (px - dragStartMouse.x));
-        draggingCanvasItem.y = Math.round(dragStartPos.y + (py - dragStartMouse.y));
-        updateInspector();
-    });
-    window.addEventListener('pointerup', () => { draggingCanvasItem = null; });
+    }
 
-    // 書き出しモーダル制御
-    const exportModal = document.getElementById('exportModal');
-    document.getElementById('openMp4ModalBtn').addEventListener('click', () => {
-        exportMode = 'mp4';
-        document.getElementById('exportModalTitle').textContent = '🎬 MP4書き出し設定';
-        document.getElementById('exportMethodRow').classList.remove('hidden');
-        document.getElementById('exportFpsRow').classList.remove('hidden');
-        document.getElementById('exportImageFormatRow').classList.add('hidden');
-        document.getElementById('exportStatusArea').classList.add('hidden');
-        exportModal.classList.remove('hidden');
-    });
-    document.getElementById('openThumbModalBtn').addEventListener('click', () => {
-        exportMode = 'thumb';
-        document.getElementById('exportModalTitle').textContent = '📸 サムネイル書き出し設定';
-        document.getElementById('exportMethodRow').classList.add('hidden');
-        document.getElementById('exportFpsRow').classList.add('hidden');
-        document.getElementById('exportImageFormatRow').classList.remove('hidden');
-        document.getElementById('exportStatusArea').classList.add('hidden');
-        exportModal.classList.remove('hidden');
-    });
-    document.getElementById('closeExportModalBtn').addEventListener('click', () => {
-        if (!isExporting) exportModal.classList.add('hidden');
-    });
-    document.getElementById('cancelExportBtn').addEventListener('click', () => {
-        abortExportFlag = true;
-    });
+    const vStream = expCanvas.captureStream(fps);
+    const stream = new MediaStream([...vStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+    const mimeType = MediaRecorder.isTypeSupported('video/mp4') ? 'video/mp4' : 'video/webm';
+    const chunks = [];
+    activeMediaRecorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 6_000_000 });
+    activeMediaRecorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+    const stopped = new Promise(res => { activeMediaRecorder.onstop = res; });
 
-    document.getElementById('startExportBtn').addEventListener('click', async () => {
-        if (isExporting) return;
-        const qualityHeight = parseInt(document.getElementById('exportQualitySelect').value, 10) || 1080;
+    project.currentTime = 0;
+    project.isPlaying = true;
+    activeMediaRecorder.start(200);
 
-        if (exportMode === 'thumb') {
-            const fmt = document.getElementById('exportImageFormatSelect').value;
-            const scale = qualityHeight / (project.aspect === '16:9' ? 720 : 1280);
-            const tmp = document.createElement('canvas');
-            tmp.width = Math.round(canvas.width * scale);
-            tmp.height = Math.round(canvas.height * scale);
-            renderCanvasAt(project.currentTime, tmp, tmp.getContext('2d'), false);
-            const url = tmp.toDataURL(fmt, 0.95);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `YuJitsu_Thumbnail_${qualityHeight}p.${fmt === 'image/png' ? 'png' : 'jpg'}`;
-            a.click();
-            exportModal.classList.add('hidden');
-            return;
-        }
+    const t0 = performance.now();
+    while (!cancelExportRequested) {
+        const elapsed = (performance.now() - t0) / 1000;
+        if (elapsed >= duration) break;
+        project.currentTime = elapsed;
+        updatePlayhead();
+        renderSceneAt(elapsed, expCanvas, expCtx, true);
 
-        isExporting = true;
-        abortExportFlag = false;
-        project.isPlaying = false;
-        playPauseBtn.textContent = '▶ 再生';
+        const pct = Math.min(99, Math.round((elapsed / duration) * 100));
+        document.getElementById('exportProgressBar').style.width = `${pct}%`;
+        document.getElementById('exportStatusText').textContent = `🎥 録画書き出し中... ${pct}% (${elapsed.toFixed(1)}s / ${duration.toFixed(1)}s)`;
+        await new Promise(r => setTimeout(r, 1000 / fps));
+    }
 
-        const fps = parseInt(document.getElementById('exportFpsSelect').value, 10) || 30;
-        const method = document.getElementById('exportMethodSelect').value;
+    project.isPlaying = false;
+    for (const it of project.items) {
+        if (it.mediaEl && typeof it.mediaEl.pause === 'function') it.mediaEl.pause();
+    }
+    if (activeMediaRecorder && activeMediaRecorder.state !== 'inactive') activeMediaRecorder.stop();
+    await stopped;
 
-        document.getElementById('exportStatusArea').classList.remove('hidden');
-        document.getElementById('cancelExportBtn').classList.remove('hidden');
-        document.getElementById('startExportBtn').disabled = true;
-
-        try {
-            if (method === 'record') {
-                await runRealtimeRecordExport(fps, qualityHeight);
-            } else {
-                await runWebCodecsExport(fps, qualityHeight);
-            }
-        } catch (err) {
-            document.getElementById('exportStatusText').textContent = '❌ エラー: ' + err.message;
-        } finally {
-            isExporting = false;
-            document.getElementById('cancelExportBtn').classList.add('hidden');
-            document.getElementById('startExportBtn').disabled = false;
-        }
-    });
-
-    // .yme プロジェクト保存・読込
-    document.getElementById('exportYmeBtn').addEventListener('click', () => {
-        const serializableItems = project.items.map(({ mediaEl, ...rest }) => rest);
-        const payload = { app: 'YuJitsuMasterEdit', version: VERSION, project: { ...project, items: serializableItems } };
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    if (!cancelExportRequested) {
+        const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+        const blob = new Blob(chunks, { type: mimeType });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `project_${VERSION}.yme`;
+        a.download = `YuJitsuMasterEdit_${APP_VERSION}.${ext}`;
         a.click();
         URL.revokeObjectURL(url);
-    });
+        document.getElementById('exportProgressBar').style.width = '100%';
+        document.getElementById('exportStatusText').textContent = '✅ 録画書き出し完了！';
+    } else {
+        document.getElementById('exportStatusText').textContent = '⏹ 書き出しをキャンセルしました。';
+    }
+}
 
-    document.getElementById('importYmeInput').addEventListener('change', async (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        try {
-            const text = await file.text();
-            const parsed = JSON.parse(text);
-            const p = parsed.project || parsed;
-            project.aspect = p.aspect || '16:9';
-            project.bgColor = p.bgColor || '#000000';
-            document.getElementById('canvasBgColor').value = project.bgColor;
-            updateCanvasDimensions();
-            project.items = (p.items || []).map(it => createBaseItem(it.type, it));
-            project.selectedId = null;
-            updateInspector();
-            renderTimeline();
-        } catch (err) {
-            console.error(err);
+// ⚡ WebCodecs 爆速MP4書き出し（1080p対応レベル自動選択付き）
+async function exportByWebCodecs(fps, qualityH) {
+    if (!window.VideoEncoder || !window.Mp4Muxer) {
+        throw new Error('このブラウザはWebCodecs非対応です。「動画を再生し録画する」をお試しください。');
+    }
+    const duration = getProjectEndSec();
+    const scale = qualityH / (project.aspect === '16:9' ? 720 : 1280);
+    const width = Math.round((canvas.width * scale) / 2) * 2;
+    const height = Math.round((canvas.height * scale) / 2) * 2;
+    const expCanvas = document.createElement('canvas');
+    expCanvas.width = width;
+    expCanvas.height = height;
+    const expCtx = expCanvas.getContext('2d');
+
+    const codecs = width * height > 1280 * 720
+        ? ['avc1.64002A', 'avc1.42002A', 'avc1.640028', 'avc1.42001F']
+        : ['avc1.64001F', 'avc1.42001F', 'avc1.42001E'];
+    let chosenCodec = null;
+    for (const c of codecs) {
+        if ((await VideoEncoder.isConfigSupported({ codec: c, width, height, bitrate: 6_000_000, framerate: fps })).supported) {
+            chosenCodec = c;
+            break;
         }
-        e.target.value = '';
-    });
+    }
+    if (!chosenCodec) throw new Error('この解像度のMP4エンコードに対応していません。');
 
-    // 初期描画
-    renderTimeline();
-})();
+    const muxer = new Mp4Muxer.Muxer({
+        target: new Mp4Muxer.ArrayBufferTarget(),
+        video: { codec: 'avc', width, height },
+        fastStart: 'in-memory'
+    });
+    const encoder = new VideoEncoder({
+        output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+        error: e => console.error(e)
+    });
+    encoder.configure({ codec: chosenCodec, width, height, bitrate: 6_000_000, framerate: fps });
+
+    const totalFrames = Math.max(1, Math.ceil(duration * fps));
+    const frameDurUs = Math.round(1_000_000 / fps);
+
+    for (let f = 0; f < totalFrames; f++) {
+        if (cancelExportRequested) break;
+        const t = Math.min(duration, f / fps);
+        for (const it of project.items) {
+            if ((it.type === 'video' || it.type === 'pip') && it.mediaType === 'video' && it.mediaEl && t >= it.start && t <= it.start + it.duration) {
+                const targetT = Math.max(0, (t - it.start) * (it.speed || 1) + (it.trimOffset || 0));
+                if (Math.abs(it.mediaEl.currentTime - targetT) > 0.02) {
+                    await new Promise(res => {
+                        const done = () => { it.mediaEl.removeEventListener('seeked', done); res(); };
+                        it.mediaEl.addEventListener('seeked', done);
+                        it.mediaEl.currentTime = targetT;
+                        setTimeout(done, 120);
+                    });
+                }
+            }
+        }
+        renderSceneAt(t, expCanvas, expCtx, false);
+        const frame = new VideoFrame(expCanvas, { timestamp: f * frameDurUs, duration: frameDurUs });
+        encoder.encode(frame, { keyFrame: f % (fps * 2) === 0 });
+        frame.close();
+
+        if (f % 5 === 0) {
+            const pct = Math.min(99, Math.round((f / totalFrames) * 100));
+            document.getElementById('exportProgressBar').style.width = `${pct}%`;
+            document.getElementById('exportStatusText').textContent = `⚡ MP4書き出し中... ${pct}% (${f} / ${totalFrames})`;
+            if (encoder.encodeQueueSize > 10) await encoder.flush();
+        }
+    }
+
+    if (!cancelExportRequested) {
+        await encoder.flush();
+        encoder.close();
+        muxer.finalize();
+        const blob = new Blob([muxer.target.buffer], { type: 'video/mp4' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `YuJitsuMasterEdit_${APP_VERSION}.mp4`;
+        a.click();
+        URL.revokeObjectURL(url);
+        document.getElementById('exportProgressBar').style.width = '100%';
+        document.getElementById('exportStatusText').textContent = '✅ MP4書き出し完了！';
+    } else {
+        try { encoder.close(); } catch (_) {}
+        document.getElementById('exportStatusText').textContent = '⏹ 書き出しをキャンセルしました。';
+    }
+}
+
+// イベントリスナー登録
+document.getElementById('changelogBtn').addEventListener('click', () => {
+    document.getElementById('changelogBadge').classList.add('hidden');
+    document.getElementById('changelogModal').classList.remove('hidden');
+});
+document.getElementById('closeChangelogBtn').addEventListener('click', () => document.getElementById('changelogModal').classList.add('hidden'));
+document.getElementById('okChangelogBtn').addEventListener('click', () => document.getElementById('changelogModal').classList.add('hidden'));
+
+// 左タブ切替
+document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-content').forEach(c => {
+            if (c.id === target) {
+                c.classList.remove('hidden');
+                if (target === 'tab-tools') c.classList.add('flex');
+            } else {
+                c.classList.add('hidden');
+                c.classList.remove('flex');
+            }
+        });
+    });
+});
+
+// 便利ツール切替
+document.querySelectorAll('.quick-tool-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.quick-tool-btn').forEach(b => {
+            b.className = 'quick-tool-btn flex-1 bg-[#1e293b] hover:bg-[#334155] text-gray-300 font-bold py-1 px-2 rounded text-[11px]';
+        });
+        btn.className = 'quick-tool-btn active flex-1 bg-[#0284c7] text-white font-bold py-1 px-2 rounded text-[11px]';
+        document.getElementById('quickToolFrame').src = btn.dataset.url;
+        document.getElementById('quickToolExternal').href = btn.dataset.url;
+    });
+});
+
+// モバイルナビ切替
+document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.mobile-nav-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.target;
+        ['leftPane', 'centerPane', 'rightPane'].forEach(id => {
+            const el = document.getElementById(id);
+            if (window.innerWidth < 1024) el.style.display = (id === target) ? 'flex' : 'none';
+        });
+    });
+});
+window.addEventListener('resize', () => {
+    if (window.innerWidth >= 1024) ['leftPane', 'centerPane', 'rightPane'].forEach(id => document.getElementById(id).style.display = '');
+});
+
+// 画面比率・背景色・変形モード
+document.getElementById('aspectLandscapeBtn').addEventListener('click', () => {
+    project.aspect = '16:9';
+    canvas.width = 1280; canvas.height = 720;
+    document.getElementById('aspectLandscapeBtn').className = 'bg-[#38bdf8] text-black font-bold px-2 py-0.5 rounded text-[11px]';
+    document.getElementById('aspectShortsBtn').className = 'bg-[#1e293b] text-gray-300 hover:text-white font-bold px-2 py-0.5 rounded text-[11px]';
+});
+document.getElementById('aspectShortsBtn').addEventListener('click', () => {
+    project.aspect = '9:16';
+    canvas.width = 720; canvas.height = 1280;
+    document.getElementById('aspectShortsBtn').className = 'bg-[#38bdf8] text-black font-bold px-2 py-0.5 rounded text-[11px]';
+    document.getElementById('aspectLandscapeBtn').className = 'bg-[#1e293b] text-gray-300 hover:text-white font-bold px-2 py-0.5 rounded text-[11px]';
+});
+document.getElementById('canvasBgColorInput').addEventListener('input', e => project.bgColor = e.target.value);
+document.getElementById('deformModeToggle').addEventListener('change', e => project.deformMode = e.target.checked);
+document.getElementById('snapToggle').addEventListener('change', e => project.snapEnabled = e.target.checked);
+
+// 素材追加
+document.getElementById('mediaUpload').addEventListener('change', e => { if (e.target.files?.length) addUploadedFiles(e.target.files, false); e.target.value = ''; });
+document.getElementById('pipUpload').addEventListener('change', e => { if (e.target.files?.length) addUploadedFiles(e.target.files, true); e.target.value = ''; });
+document.getElementById('addTextBtn').addEventListener('click', () => {
+    const it = createBaseItem('text', { text: 'テロップテキスト' });
+    project.items.push(it);
+    selectItem(it.id);
+});
+document.getElementById('addMosaicBtn').addEventListener('click', () => {
+    const it = createBaseItem('mosaic', { name: 'モザイク' });
+    project.items.push(it);
+    selectItem(it.id);
+});
+
+// プリセット追加
+document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const p = btn.dataset.preset;
+        let opts = { text: '強調テロップ！' };
+        if (p === 'telop-pop') opts = { text: 'ポップ強調！', font: "'M PLUS Rounded 1c', sans-serif", color: '#fde047', stroke1Color: '#000000', stroke2Color: '#ef4444', entrances: ['bounce-in'] };
+        else if (p === 'telop-horror') opts = { text: '恐怖の演出…', font: "'Reggae One', sans-serif", color: '#ef4444', stroke1Color: '#000000', stroke2Color: '#450a0a', loops: ['shake'] };
+        else if (p === 'telop-news') opts = { text: '【速報】最新ニュース', font: "'Dela Gothic One', sans-serif", color: '#ffffff', stroke1Color: '#1e3a8a', stroke2Color: '#38bdf8', y: 15 };
+        else if (p === 'telop-gaming') opts = { text: 'ゲーミング虹色テロップ', font: "'RocknRoll One', sans-serif", color: '#ffffff', filterType: 'rainbow', loops: ['pulse'] };
+        const it = createBaseItem('text', opts);
+        project.items.push(it);
+        selectItem(it.id);
+    });
+});
+
+// 一括台本テロップ化
+document.getElementById('runAutoScriptBtn').addEventListener('click', () => {
+    const lines = document.getElementById('autoScriptInput').value.split('\n').map(s => s.trim()).filter(Boolean);
+    const dur = parseFloat(document.getElementById('autoScriptDur').value) || 2.5;
+    let cur = project.currentTime;
+    lines.forEach(line => {
+        project.items.push(createBaseItem('text', { name: line.slice(0, 10), text: line, start: cur, duration: dur }));
+        cur += dur;
+    });
+    ensureTimelineHeadroom();
+    updateTimeline();
+    showToast(`💬 ${lines.length}個のテロップを生成しました`);
+});
+
+// .shml スクリプト実行
+function executeShml(xmlStr) {
+    try {
+        const doc = new DOMParser().parseFromString(xmlStr, 'text/xml');
+        const nodes = doc.querySelectorAll('add');
+        let count = 0;
+        nodes.forEach(n => {
+            const type = n.getAttribute('type') || 'text';
+            const it = createBaseItem(type, {
+                text: n.getAttribute('text') || 'SHMLテキスト',
+                start: parseFloat(n.getAttribute('start')) || project.currentTime,
+                duration: parseFloat(n.getAttribute('dur')) || 3,
+                color: n.getAttribute('color') || '#ffffff',
+                x: parseFloat(n.getAttribute('x')) || 50,
+                y: parseFloat(n.getAttribute('y')) || 80
+            });
+            project.items.push(it);
+            count++;
+        });
+        ensureTimelineHeadroom();
+        updateTimeline();
+        showToast(`🧩 .shml から ${count}件の要素を生成しました`);
+    } catch (e) {
+        showToast('❌ .shml の解析に失敗しました');
+    }
+}
+document.getElementById('runShmlBtn').addEventListener('click', () => executeShml(document.getElementById('shmlEditor').value));
+document.getElementById('shmlUpload').addEventListener('change', async e => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const txt = await f.text();
+    document.getElementById('shmlEditor').value = txt;
+    executeShml(txt);
+    e.target.value = '';
+});
+
+// 再生コントロール
+const btnPlayPause = document.getElementById('btnPlayPause');
+function togglePlayPause() {
+    project.isPlaying = !project.isPlaying;
+    btnPlayPause.textContent = project.isPlaying ? '⏸ 停止' : '▶ 再生';
+}
+btnPlayPause.addEventListener('click', togglePlayPause);
+document.getElementById('btnPrevFrame').addEventListener('click', () => { project.currentTime = Math.max(0, project.currentTime - 1 / 30); updatePlayhead(); });
+document.getElementById('btnNextFrame').addEventListener('click', () => { project.currentTime += 1 / 30; ensureTimelineHeadroom(); updatePlayhead(); });
+document.getElementById('btnSplit').addEventListener('click', splitSelectedItem);
+document.getElementById('btnDelete').addEventListener('click', deleteSelectedItem);
+
+window.addEventListener('keydown', e => {
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+    if (e.code === 'Space') { e.preventDefault(); togglePlayPause(); }
+    if (e.key === 's' || e.key === 'S') splitSelectedItem();
+    if (e.key === 'Delete' || e.key === 'Backspace') deleteSelectedItem();
+});
+
+// ズーム & レイヤーモード & タイムラインシーク
+document.getElementById('zoomSlider').addEventListener('input', e => { project.zoom = parseFloat(e.target.value) || 50; updateTimeline(); });
+document.querySelectorAll('.tl-mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.tl-mode-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        project.timelineMode = btn.dataset.mode;
+        document.getElementById('tlModeHint').textContent = project.timelineMode === 'all' ? '各ジャンル L1〜L3 を一括表示' : '選択ジャンル L1〜L10 を展開表示';
+        updateTimeline();
+    });
+});
+
+const timelineScroll = document.getElementById('timelineScroll');
+const trackLabels = document.getElementById('trackLabels');
+let seeking = false;
+function seekTimeline(e) {
+    const rect = timelineScroll.getBoundingClientRect();
+    const labelW = trackLabels.offsetWidth;
+    const x = (e.clientX - rect.left - labelW) + timelineScroll.scrollLeft;
+    project.currentTime = Math.max(0, x / project.zoom);
+    ensureTimelineHeadroom();
+    updatePlayhead();
+}
+document.getElementById('timeRuler').addEventListener('pointerdown', e => { seeking = true; seekTimeline(e); });
+document.getElementById('playheadHandle').addEventListener('pointerdown', e => { e.stopPropagation(); seeking = true; });
+window.addEventListener('pointermove', e => { if (seeking) seekTimeline(e); });
+window.addEventListener('pointerup', () => { seeking = false; });
+
+// インスペクター各種入力バインド
+function bindInput(id, key, num = false, extra = null) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', () => {
+        const it = project.items.find(x => x.id === project.selectedId);
+        if (!it) return;
+        const val = el.type === 'checkbox' ? el.checked : (num ? parseFloat(el.value) : el.value);
+        if (num && isNaN(val)) return;
+        it[key] = val;
+        if (extra) extra(it, val);
+        ensureTimelineHeadroom();
+        updateTimeline();
+    });
+}
+bindInput('propStart', 'start', true);
+bindInput('propDur', 'duration', true);
+bindInput('propLayer', 'layer', true);
+bindInput('propAudioVolume', 'volume', true, (_, v) => document.getElementById('audioVolVal').textContent = `${v}%`);
+bindInput('propAudioSpeed', 'speed', true, (it, v) => {
+    document.getElementById('audioSpeedVal').textContent = `${v.toFixed(2)}x`;
+    if (it.mediaEl?.duration) {
+        it.duration = Math.max(0.2, (it.mediaEl.duration - (it.trimOffset || 0)) / v);
+        document.getElementById('propDur').value = it.duration.toFixed(2);
+    }
+});
+bindInput('propFadeIn', 'fadeIn', true);
+bindInput('propFadeOut', 'fadeOut', true);
+bindInput('propVideoVolume', 'volume', true, (_, v) => document.getElementById('videoVolVal').textContent = `${v}%`);
+bindInput('propVideoSpeed', 'speed', true, (it, v) => {
+    document.getElementById('videoSpeedVal').textContent = `${v.toFixed(2)}x`;
+    if (it.mediaEl?.duration) {
+        it.duration = Math.max(0.2, (it.mediaEl.duration - (it.trimOffset || 0)) / v);
+        document.getElementById('propDur').value = it.duration.toFixed(2);
+    }
+});
+document.querySelectorAll('.speed-preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const it = project.items.find(x => x.id === project.selectedId);
+        if (!it) return;
+        const sp = parseFloat(btn.dataset.speed);
+        it.speed = sp;
+        if (it.mediaEl?.duration) it.duration = Math.max(0.2, (it.mediaEl.duration - (it.trimOffset || 0)) / sp);
+        updateInspector();
+        updateTimeline();
+    });
+});
+bindInput('propX', 'x', true);
+bindInput('propY', 'y', true);
+bindInput('propScale', 'scale', true);
+bindInput('propRot', 'rotation', true);
+bindInput('propOpacity', 'opacity', true, (_, v) => document.getElementById('opacityVal').textContent = `${v}%`);
+bindInput('propMosaicType', 'mosaicType');
+bindInput('propMosaicHeight', 'mosaicHeight', true);
+bindInput('propMosaicStrength', 'mosaicStrength', true, (_, v) => document.getElementById('mosaicStrengthVal').textContent = v);
+bindInput('propTransIn', 'transIn');
+bindInput('propTransOut', 'transOut');
+bindInput('propTransDur', 'transDur', true);
+bindInput('propFilterType', 'filterType');
+bindInput('propFilterStrength', 'filterStrength', true, (_, v) => document.getElementById('filterStrengthVal').textContent = `${v}%`);
+bindInput('propText', 'text');
+bindInput('propFont', 'font');
+bindInput('propFontSize', 'fontSize', true);
+bindInput('propBold', 'bold');
+bindInput('propItalic', 'italic');
+bindInput('propUnderline', 'underline');
+bindInput('propStrike', 'strike');
+bindInput('propColor', 'color');
+bindInput('propStroke1Color', 'stroke1Color');
+bindInput('propStroke1Width', 'stroke1Width', true);
+bindInput('propStroke2Color', 'stroke2Color');
+bindInput('propStroke2Width', 'stroke2Width', true);
+bindInput('propShadowBlur', 'shadowBlur', true);
+bindInput('propAnimIntensity', 'animIntensity', true);
+bindInput('propAnimDur', 'animDur', true);
+
+document.querySelectorAll('#textSection input[data-anim-cat]').forEach(cb => {
+    cb.addEventListener('change', () => {
+        const it = project.items.find(x => x.id === project.selectedId);
+        if (!it) return;
+        const cat = cb.dataset.animCat;
+        const checked = Array.from(document.querySelectorAll(`#textSection input[data-anim-cat="${cat}"]:checked`)).map(c => c.value);
+        it[cat] = checked;
+    });
+});
+
+document.getElementById('resetFilterBtn').addEventListener('click', () => {
+    const it = project.items.find(x => x.id === project.selectedId);
+    if (!it) return;
+    it.filterType = 'none'; it.filterStrength = 100;
+    updateInspector();
+});
+
+document.getElementById('addKeyframeBtn').addEventListener('click', () => {
+    const it = project.items.find(x => x.id === project.selectedId);
+    if (!it) return;
+    const localT = Math.max(0, Math.min(it.duration, project.currentTime - it.start));
+    it.keyframes.push({ time: localT, x: it.x, y: it.y, scale: it.scale, rotation: it.rotation, opacity: it.opacity });
+    updateInspector();
+    updateTimeline();
+});
+
+// 4頂点変形プリセット・リセット
+document.getElementById('resetDeformBtn').addEventListener('click', () => {
+    const it = project.items.find(x => x.id === project.selectedId);
+    if (it) it.quad = { tl: { x: 0, y: 0 }, tr: { x: 0, y: 0 }, br: { x: 0, y: 0 }, bl: { x: 0, y: 0 } };
+});
+document.querySelectorAll('.deform-preset').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const it = project.items.find(x => x.id === project.selectedId);
+        if (!it) return;
+        const d = btn.dataset.d;
+        if (d === 'trapezoid-up') it.quad = { tl: { x: 80, y: 0 }, tr: { x: -80, y: 0 }, br: { x: 0, y: 0 }, bl: { x: 0, y: 0 } };
+        else if (d === 'skew-right') it.quad = { tl: { x: 90, y: -20 }, tr: { x: 90, y: 20 }, br: { x: 0, y: 0 }, bl: { x: 0, y: 0 } };
+        else if (d === 'perspective-floor') it.quad = { tl: { x: 140, y: 90 }, tr: { x: -140, y: 90 }, br: { x: 40, y: 0 }, bl: { x: -40, y: 0 } };
+    });
+});
+
+// 音声分離ボタン
+document.getElementById('extractAudioBtn').addEventListener('click', () => {
+    const it = project.items.find(x => x.id === project.selectedId);
+    if (!it || !it.srcUrl) return;
+    const a = document.createElement('audio');
+    a.src = it.srcUrl;
+    const audioItem = createBaseItem('audio', {
+        name: `[音声] ${it.name}`,
+        start: it.start,
+        duration: it.duration,
+        trimOffset: it.trimOffset || 0,
+        speed: it.speed || 1.0,
+        volume: it.volume ?? 100,
+        mediaType: 'audio',
+        srcUrl: it.srcUrl,
+        mediaEl: a
+    });
+    it.muted = true;
+    project.items.push(audioItem);
+    selectItem(audioItem.id);
+    showToast('🔊 音声トラックへ分離しました');
+});
+
+// プレビューキャンバス上のドラッグ移動 & 4頂点ドラッグ
+let canvasDrag = null;
+canvas.addEventListener('pointerdown', e => {
+    const rect = canvas.getBoundingClientRect();
+    const cx = ((e.clientX - rect.left) / rect.width) * canvas.width;
+    const cy = ((e.clientY - rect.top) / rect.height) * canvas.height;
+    const t = project.currentTime;
+
+    const sel = project.items.find(x => x.id === project.selectedId);
+    if (sel && sel.type !== 'audio' && project.deformMode && t >= sel.start && t <= sel.start + sel.duration) {
+        const icx = (sel.x / 100) * canvas.width;
+        const icy = (sel.y / 100) * canvas.height;
+        const bw = (sel.scale / 100) * canvas.width;
+        const bh = sel.type === 'mosaic' ? (sel.mosaicHeight / 100) * canvas.height : bw;
+        const corners = [
+            { key: 'tl', x: icx - bw / 2 + sel.quad.tl.x, y: icy - bh / 2 + sel.quad.tl.y },
+            { key: 'tr', x: icx + bw / 2 + sel.quad.tr.x, y: icy - bh / 2 + sel.quad.tr.y },
+            { key: 'br', x: icx + bw / 2 + sel.quad.br.x, y: icy + bh / 2 + sel.quad.br.y },
+            { key: 'bl', x: icx - bw / 2 + sel.quad.bl.x, y: icy + bh / 2 + sel.quad.bl.y }
+        ];
+        for (const c of corners) {
+            if (Math.hypot(cx - c.x, cy - c.y) < 35) {
+                canvasDrag = { type: 'corner', item: sel, corner: c.key, startMx: cx, startMy: cy, orig: { ...sel.quad[c.key] } };
+                return;
+            }
+        }
+    }
+
+    const candidates = project.items.filter(it => it.type !== 'audio' && t >= it.start && t <= it.start + it.duration).reverse();
+    for (const it of candidates) {
+        const icx = (it.x / 100) * canvas.width;
+        const icy = (it.y / 100) * canvas.height;
+        const bw = it.type === 'text' ? canvas.width * 0.7 : (it.scale / 100) * canvas.width;
+        const bh = it.type === 'text' ? canvas.height * 0.2 : (it.type === 'mosaic' ? (it.mosaicHeight / 100) * canvas.height : bw);
+        if (Math.abs(cx - icx) <= bw / 2 && Math.abs(cy - icy) <= bh / 2) {
+            selectItem(it.id);
+            canvasDrag = { type: 'move', item: it, startMx: cx, startMy: cy, origX: it.x, origY: it.y };
+            break;
+        }
+    }
+});
+window.addEventListener('pointermove', e => {
+    if (!canvasDrag) return;
+    const rect = canvas.getBoundingClientRect();
+    const cx = ((e.clientX - rect.left) / rect.width) * canvas.width;
+    const cy = ((e.clientY - rect.top) / rect.height) * canvas.height;
+    const dx = cx - canvasDrag.startMx;
+    const dy = cy - canvasDrag.startMy;
+    if (canvasDrag.type === 'corner') {
+        canvasDrag.item.quad[canvasDrag.corner].x = Math.round(canvasDrag.orig.x + dx);
+        canvasDrag.item.quad[canvasDrag.corner].y = Math.round(canvasDrag.orig.y + dy);
+    } else {
+        canvasDrag.item.x = Math.round(canvasDrag.origX + (dx / canvas.width) * 100);
+        canvasDrag.item.y = Math.round(canvasDrag.origY + (dy / canvas.height) * 100);
+        updateInspector();
+    }
+});
+window.addEventListener('pointerup', () => { canvasDrag = null; });
+
+// 書き出しモーダル
+const exportModal = document.getElementById('exportModal');
+document.getElementById('exportMp4Btn').addEventListener('click', () => {
+    exportMode = 'mp4';
+    document.getElementById('exportModalTitle').textContent = '🎬 MP4書き出し設定';
+    document.getElementById('exportMethodField').classList.remove('hidden');
+    document.getElementById('exportFpsField').classList.remove('hidden');
+    document.getElementById('exportImageFormatField').classList.add('hidden');
+    document.getElementById('exportProgressArea').classList.add('hidden');
+    exportModal.classList.remove('hidden');
+});
+document.getElementById('exportFrameBtn').addEventListener('click', () => {
+    exportMode = 'thumb';
+    document.getElementById('exportModalTitle').textContent = '📸 スクショ（サムネ）書き出し設定';
+    document.getElementById('exportMethodField').classList.add('hidden');
+    document.getElementById('exportFpsField').classList.add('hidden');
+    document.getElementById('exportImageFormatField').classList.remove('hidden');
+    document.getElementById('exportProgressArea').classList.add('hidden');
+    exportModal.classList.remove('hidden');
+});
+document.getElementById('closeExportModalBtn').addEventListener('click', () => { if (!isExporting) exportModal.classList.add('hidden'); });
+document.getElementById('cancelExportBtn').addEventListener('click', () => {
+    if (isExporting) cancelExportRequested = true;
+    else exportModal.classList.add('hidden');
+});
+document.getElementById('confirmExportBtn').addEventListener('click', async () => {
+    if (isExporting) return;
+    const qualityH = parseInt(document.getElementById('exportQualitySelect').value, 10) || 1080;
+
+    if (exportMode === 'thumb') {
+        const fmt = document.getElementById('exportImageFormatSelect').value;
+        const scale = qualityH / (project.aspect === '16:9' ? 720 : 1280);
+        const tmp = document.createElement('canvas');
+        tmp.width = Math.round(canvas.width * scale);
+        tmp.height = Math.round(canvas.height * scale);
+        renderSceneAt(project.currentTime, tmp, tmp.getContext('2d'), false);
+        const url = tmp.toDataURL(fmt, 0.95);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `YuJitsu_Thumb_${qualityH}p.${fmt === 'image/png' ? 'png' : 'jpg'}`;
+        a.click();
+        exportModal.classList.add('hidden');
+        return;
+    }
+
+    isExporting = true;
+    cancelExportRequested = false;
+    project.isPlaying = false;
+    btnPlayPause.textContent = '▶ 再生';
+    const fps = parseInt(document.getElementById('exportFpsSelect').value, 10) || 30;
+    const method = document.getElementById('exportMethodSelect').value;
+
+    document.getElementById('exportProgressArea').classList.remove('hidden');
+    document.getElementById('confirmExportBtn').disabled = true;
+
+    try {
+        if (method === 'record') await exportByRealtimeRecord(fps, qualityH);
+        else await exportByWebCodecs(fps, qualityH);
+    } catch (err) {
+        document.getElementById('exportStatusText').textContent = '❌ エラー: ' + err.message;
+    } finally {
+        isExporting = false;
+        document.getElementById('confirmExportBtn').disabled = false;
+    }
+});
+
+// .yme 保存・読込
+document.getElementById('exportYmeBtn').addEventListener('click', () => {
+    const itemsClean = project.items.map(({ mediaEl, ...rest }) => rest);
+    const data = { app: 'YuJitsuMasterEdit', version: APP_VERSION, project: { ...project, items: itemsClean } };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `YuJitsuProject_${APP_VERSION}.yme`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('💾 .yme プロジェクトを書き出しました');
+});
+document.getElementById('importYmeInput').addEventListener('change', async e => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    try {
+        const parsed = JSON.parse(await f.text());
+        const p = parsed.project || parsed;
+        project.aspect = p.aspect || '16:9';
+        project.bgColor = p.bgColor || '#000000';
+        document.getElementById('canvasBgColorInput').value = project.bgColor;
+        canvas.width = project.aspect === '16:9' ? 1280 : 720;
+        canvas.height = project.aspect === '16:9' ? 720 : 1280;
+        project.items = (p.items || []).map(it => createBaseItem(it.type, it));
+        project.selectedId = null;
+        updateInspector();
+        updateTimeline();
+        showToast('📂 .yme プロジェクトを読み込みました');
+    } catch (_) {
+        showToast('❌ .yme ファイルの読み込みに失敗しました');
+    }
+    e.target.value = '';
+});
+
+updateTimeline();
 </script>
 </body>
 </html>
