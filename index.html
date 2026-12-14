@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>YuJitsuMasterEdit v.0.95 - All-in-One Studio</title>
+    <title>YuJitsuMasterEdit v.0.96 - All-in-One Studio</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=Hachi+Maru+Pop&family=M+PLUS+Rounded+1c:wght@400;700;800&family=Noto+Sans+JP:wght@400;700;900&family=Noto+Serif+JP:wght@400;700;900&family=Reggae+One&family=RocknRoll+One&family=Zen+Maru+Gothic:wght@400;700;900&display=swap" rel="stylesheet">
@@ -58,7 +58,7 @@
             <div class="bg-gradient-to-br from-[#38bdf8] to-[#818cf8] text-black font-black px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-sm sm:text-base shadow">YM</div>
             <div>
                 <h1 class="text-sm sm:text-base font-extrabold text-white tracking-wide flex items-center gap-1.5">
-                    YuJitsuMasterEdit <span class="text-[10px] sm:text-xs bg-[#1e293b] text-[#38bdf8] border border-[#38bdf8]/40 px-1.5 py-0.5 rounded font-mono">v.0.95</span>
+                    YuJitsuMasterEdit <span class="text-[10px] sm:text-xs bg-[#1e293b] text-[#38bdf8] border border-[#38bdf8]/40 px-1.5 py-0.5 rounded font-mono">v.0.96</span>
                 </h1>
                 <p class="hidden sm:block text-[10px] text-gray-400">マルチレイヤー・4頂点図形変形(ルビ)・モザイク・10種フィルター・AutoStudioテロップ</p>
             </div>
@@ -514,13 +514,19 @@
             <div class="space-y-3 max-h-80 overflow-y-auto text-xs pr-1">
                 <div class="bg-[#030712] p-3 rounded border border-sky-500/40 space-y-1.5">
                     <div class="flex justify-between items-center">
-                        <span class="font-black text-sky-400">v.0.95 (最新)</span>
+                        <span class="font-black text-sky-400">v.0.96 (最新)</span>
                         <span class="text-[10px] bg-sky-500/20 text-sky-300 px-1.5 py-0.5 rounded">NEW</span>
                     </div>
                     <ul class="list-disc list-inside text-gray-300 space-y-1 text-[11px]">
-                        <li><b class="text-sky-300">タイムライン移動の超軽量化：</b>ドラッグ中の重いDOM再描画を廃止しGPU座標移動へ最適化（ラグ解消）</li>
-                        <li><b class="text-emerald-300">レイヤー間の直接ドラッグ移動：</b>クリップを上下にドラッグして L1〜L10 の別レイヤーへ自由に移動可能に</li>
-                        <li><b class="text-amber-300">複数ファイル同時アップロードの自動空きレイヤー配置：</b>複数選択時に重ならないよう空きレイヤーへ自動振り分け</li>
+                        <li><b class="text-sky-300">24秒以降が表示されない不具合を修正：</b>タイムラインの各トラック幅を全体の最大時間（常時+30秒）に合わせて拡張し、どこまで右へスクロールしても表示・操作できるように修正</li>
+                    </ul>
+                </div>
+                <div class="bg-[#030712] p-3 rounded border border-[#1f2937] space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-gray-300">v.0.95</span>
+                    </div>
+                    <ul class="list-disc list-inside text-gray-400 space-y-1 text-[11px]">
+                        <li>タイムライン移動の超軽量化・レイヤー間の直接ドラッグ移動・複数ファイル同時アップロードの自動空きレイヤー配置</li>
                     </ul>
                 </div>
                 <div class="bg-[#030712] p-3 rounded border border-[#1f2937] space-y-1.5">
@@ -617,7 +623,7 @@
     </div>
 
 <script>
-const APP_VERSION = 'v.0.95';
+const APP_VERSION = 'v.0.96';
 
 const project = {
     aspect: '16:9',
@@ -1091,7 +1097,9 @@ function updateTimeline() {
     const labels = document.getElementById('trackLabels');
 
     timelineArea.style.width = `${totalW}px`;
+    timelineArea.style.minWidth = `${totalW}px`;
     ruler.style.width = `${totalW}px`;
+    container.style.width = `${totalW}px`;
 
     let rulerHtml = '';
     const step = project.zoom >= 80 ? 1 : project.zoom >= 40 ? 2 : 5;
@@ -1111,6 +1119,7 @@ function updateTimeline() {
 
         const trackEl = document.createElement('div');
         trackEl.className = 'timeline-track';
+        trackEl.style.width = `${totalW}px`;
         trackEl.dataset.trackType = r.type;
         trackEl.dataset.trackLayer = String(r.layer);
 
