@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>YuJitsuMasterEdit v.0.97 - All-in-One Studio</title>
+    <title>YuJitsuMasterEdit v.0.98 - All-in-One Studio</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=Hachi+Maru+Pop&family=M+PLUS+Rounded+1c:wght@400;700;800&family=Noto+Sans+JP:wght@400;700;900&family=Noto+Serif+JP:wght@400;700;900&family=Reggae+One&family=RocknRoll+One&family=Zen+Maru+Gothic:wght@400;700;900&display=swap" rel="stylesheet">
@@ -58,7 +58,7 @@
             <div class="bg-gradient-to-br from-[#38bdf8] to-[#818cf8] text-black font-black px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-sm sm:text-base shadow">YM</div>
             <div>
                 <h1 class="text-sm sm:text-base font-extrabold text-white tracking-wide flex items-center gap-1.5">
-                    YuJitsuMasterEdit <span class="text-[10px] sm:text-xs bg-[#1e293b] text-[#38bdf8] border border-[#38bdf8]/40 px-1.5 py-0.5 rounded font-mono">v.0.97</span>
+                    YuJitsuMasterEdit <span class="text-[10px] sm:text-xs bg-[#1e293b] text-[#38bdf8] border border-[#38bdf8]/40 px-1.5 py-0.5 rounded font-mono">v.0.98</span>
                 </h1>
                 <p class="hidden sm:block text-[10px] text-gray-400">マルチレイヤー・4頂点図形変形(ルビ)・モザイク・10種フィルター・AutoStudioテロップ</p>
             </div>
@@ -514,11 +514,19 @@
             <div class="space-y-3 max-h-80 overflow-y-auto text-xs pr-1">
                 <div class="bg-[#030712] p-3 rounded border border-sky-500/40 space-y-1.5">
                     <div class="flex justify-between items-center">
-                        <span class="font-black text-sky-400">v.0.97 (最新)</span>
+                        <span class="font-black text-sky-400">v.0.98 (最新)</span>
                         <span class="text-[10px] bg-sky-500/20 text-sky-300 px-1.5 py-0.5 rounded">NEW</span>
                     </div>
                     <ul class="list-disc list-inside text-gray-300 space-y-1 text-[11px]">
-                        <li><b class="text-sky-300">同一レイヤー内のクリップ重複防止（自動押し出し・整列）：</b>同じトラック・同じレイヤー上でクリップ同士が重ならないよう、ドラッグ移動・リサイズ・新規追加・レイヤー変更時に自動で後ろへ押し出して整列するように改善</li>
+                        <li><b class="text-sky-300">再生・停止・フレーム送り・分割・削除・ズーム・自動化ボタンの動作を完全復旧：</b>再生ボタンが反応しない不具合を修正しました</li>
+                    </ul>
+                </div>
+                <div class="bg-[#030712] p-3 rounded border border-[#1f2937] space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-gray-300">v.0.97</span>
+                    </div>
+                    <ul class="list-disc list-inside text-gray-400 space-y-1 text-[11px]">
+                        <li>同一レイヤー内のクリップ重複防止（自動押し出し・整列）を実装</li>
                     </ul>
                 </div>
                 <div class="bg-[#030712] p-3 rounded border border-[#1f2937] space-y-1.5">
@@ -631,7 +639,7 @@
     </div>
 
 <script>
-const APP_VERSION = 'v.0.97';
+const APP_VERSION = 'v.0.98';
 
 const project = {
     aspect: '16:9',
@@ -1408,6 +1416,18 @@ function renderSceneAt(t, targetCanvas = canvas, targetCtx = ctx, syncMedia = tr
     const cw = targetCanvas.width;
     const ch = targetCanvas.height;
 
+    // 時間範囲外の映像・PiPメディアは確実に停止させる
+    if (syncMedia) {
+        for (const it of project.items) {
+            if ((it.type === 'video' || it.type === 'pip') && it.mediaType === 'video' && it.mediaEl) {
+                const active = t >= it.start && t <= it.start + it.duration;
+                if (!active && !it.mediaEl.paused) {
+                    it.mediaEl.pause();
+                }
+            }
+        }
+    }
+
     targetCtx.save();
     targetCtx.fillStyle = project.bgColor || '#000000';
     targetCtx.fillRect(0, 0, cw, ch);
@@ -1640,7 +1660,7 @@ function renderSceneAt(t, targetCanvas = canvas, targetCtx = ctx, syncMedia = tr
 
 let lastFrameTime = performance.now();
 function loop(now) {
-    const dt = (now - lastFrameTime) / 1000;
+    const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
     lastFrameTime = now;
     if (project.isPlaying && !isExporting) {
         project.currentTime += dt;
@@ -1651,6 +1671,192 @@ function loop(now) {
     requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
+
+// トランスポート・再生コントロール（再生 / 停止 / フレーム送り / 分割 / 削除 / ズーム）
+const btnPlayPause = document.getElementById('btnPlayPause');
+function setPlaying(state) {
+    project.isPlaying = state;
+    btnPlayPause.textContent = project.isPlaying ? '⏸ 停止' : '▶ 再生';
+    if (!project.isPlaying) {
+        for (const it of project.items) {
+            if (it.mediaEl && typeof it.mediaEl.pause === 'function') it.mediaEl.pause();
+        }
+    } else {
+        lastFrameTime = performance.now();
+    }
+}
+btnPlayPause.addEventListener('click', () => setPlaying(!project.isPlaying));
+document.getElementById('btnPrevFrame').addEventListener('click', () => {
+    setPlaying(false);
+    project.currentTime = Math.max(0, project.currentTime - (1 / 30));
+    updatePlayhead();
+});
+document.getElementById('btnNextFrame').addEventListener('click', () => {
+    setPlaying(false);
+    project.currentTime += (1 / 30);
+    ensureTimelineHeadroom();
+    updatePlayhead();
+});
+document.getElementById('btnSplit').addEventListener('click', splitSelectedItem);
+document.getElementById('btnDelete').addEventListener('click', deleteSelectedItem);
+document.getElementById('zoomSlider').addEventListener('input', e => {
+    project.zoom = parseInt(e.target.value, 10) || 50;
+    updateTimeline();
+});
+
+// キーボードショートカット（Spaceで再生/停止、Sで分割、Deleteで削除）
+window.addEventListener('keydown', e => {
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+    if (e.code === 'Space') { e.preventDefault(); setPlaying(!project.isPlaying); }
+    else if (e.key === 's' || e.key === 'S') { e.preventDefault(); splitSelectedItem(); }
+    else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelectedItem(); }
+});
+
+// タイムライン表示モード切替（すべて / 映像 / PiP / モザイク / テロップ / 音声）
+document.querySelectorAll('.tl-mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.tl-mode-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        project.timelineMode = btn.dataset.mode;
+        const hint = document.getElementById('tlModeHint');
+        if (hint) {
+            hint.textContent = project.timelineMode === 'all' ? '各ジャンル L1〜L3 を一括表示' : '選択ジャンル L1〜L10 を表示';
+        }
+        updateTimeline();
+    });
+});
+
+// 自動化タブ（台本一括テロップ化 & 無音自動ジェットカット）
+document.getElementById('runAutoScriptBtn').addEventListener('click', () => {
+    const raw = document.getElementById('autoScriptInput').value;
+    const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+    if (lines.length === 0) return showToast('台本テキストを入力してください');
+    const dur = Math.max(0.3, parseFloat(document.getElementById('autoScriptDur').value) || 2.5);
+    let curStart = project.currentTime;
+    const targetLayer = findAvailableLayer('text', curStart, dur * lines.length);
+    for (const line of lines) {
+        const it = createBaseItem('text', { text: line, start: curStart, duration: dur, layer: targetLayer });
+        project.items.push(it);
+        curStart += dur;
+    }
+    resolveLayerCollisions('text', targetLayer);
+    updateTimeline();
+    showToast(`💬 ${lines.length}個のテロップを一括生成しました`);
+});
+
+document.getElementById('runAutoCutBtn').addEventListener('click', async () => {
+    const it = project.items.find(x => x.id === project.selectedId);
+    if (!it || !it.srcUrl || (it.mediaType !== 'video' && it.mediaType !== 'audio')) {
+        return showToast('ジェットカットする動画または音声クリップを選択してください');
+    }
+    try {
+        showToast('⚡ 音声波形を解析して無音カット中...');
+        const resp = await fetch(it.srcUrl);
+        const ab = await resp.arrayBuffer();
+        const ac = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+        const buf = await ac.decodeAudioData(ab);
+        await ac.close();
+
+        const data = buf.getChannelData(0);
+        const threshDb = parseFloat(document.getElementById('autoCutThresh').value) || -35;
+        const minSilSec = Math.max(0.1, parseFloat(document.getElementById('autoCutMinDur').value) || 0.4);
+        const ampThresh = Math.pow(10, threshDb / 20);
+        const sr = 16000;
+        const win = Math.floor(sr * 0.05);
+
+        const segs = [];
+        let inVoice = false, vStart = 0, silCount = 0;
+        for (let i = 0; i < data.length; i += win) {
+            let peak = 0;
+            for (let j = i; j < Math.min(data.length, i + win); j++) {
+                const a = Math.abs(data[j]);
+                if (a > peak) peak = a;
+            }
+            if (peak >= ampThresh) {
+                if (!inVoice) { inVoice = true; vStart = i / sr; }
+                silCount = 0;
+            } else if (inVoice) {
+                silCount += 0.05;
+                if (silCount >= minSilSec) {
+                    segs.push({ start: vStart, end: Math.max(vStart + 0.1, (i / sr) - silCount + 0.05) });
+                    inVoice = false;
+                }
+            }
+        }
+        if (inVoice) segs.push({ start: vStart, end: data.length / sr });
+        if (segs.length === 0) return showToast('発話区間が見つかりませんでした');
+
+        const idx = project.items.findIndex(x => x.id === it.id);
+        if (idx >= 0) project.items.splice(idx, 1);
+
+        let cur = it.start;
+        for (const seg of segs) {
+            const dur = Math.max(0.15, seg.end - seg.start);
+            let el = it.mediaEl;
+            if (it.mediaType === 'video') {
+                el = document.createElement('video');
+                el.src = it.srcUrl; el.playsInline = true; el.preload = 'auto';
+            } else {
+                el = document.createElement('audio');
+                el.src = it.srcUrl; el.preload = 'auto';
+            }
+            project.items.push(createBaseItem(it.type, {
+                ...it,
+                id: undefined,
+                start: cur,
+                duration: dur,
+                trimOffset: seg.start,
+                mediaEl: el
+            }));
+            cur += dur;
+        }
+        resolveLayerCollisions(it.type, it.layer);
+        project.selectedId = null;
+        updateInspector();
+        updateTimeline();
+        showToast(`✂️ ${segs.length}個の発話クリップにジェットカットしました`);
+    } catch (err) {
+        showToast('❌ 自動カットエラー: ' + err.message);
+    }
+});
+
+// .shml 独自スクリプト実行
+document.getElementById('shmlUpload').addEventListener('change', async e => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    document.getElementById('shmlEditor').value = await f.text();
+    e.target.value = '';
+});
+document.getElementById('runShmlBtn').addEventListener('click', () => {
+    const code = document.getElementById('shmlEditor').value;
+    if (!code.trim()) return showToast('.shml スクリプトを入力してください');
+    try {
+        const doc = new DOMParser().parseFromString(code, 'text/xml');
+        const adds = doc.querySelectorAll('add');
+        if (adds.length === 0) return showToast('<add ... /> タグが見つかりません');
+        adds.forEach(node => {
+            const type = node.getAttribute('type') || 'text';
+            const start = parseFloat(node.getAttribute('start') || project.currentTime);
+            const dur = parseFloat(node.getAttribute('dur') || 3);
+            const layer = parseInt(node.getAttribute('layer') || findAvailableLayer(type, start, dur), 10);
+            const it = createBaseItem(type, {
+                text: node.getAttribute('text') || 'SHMLテキスト',
+                start,
+                duration: dur,
+                layer,
+                color: node.getAttribute('color') || '#ffffff',
+                x: parseFloat(node.getAttribute('x') || 50),
+                y: parseFloat(node.getAttribute('y') || 85)
+            });
+            project.items.push(it);
+            resolveLayerCollisions(type, layer, it.id);
+        });
+        updateTimeline();
+        showToast(`🧩 ${adds.length}件の要素を .shml から追加しました`);
+    } catch (err) {
+        showToast('❌ .shml 解析エラー: ' + err.message);
+    }
+});
 
 function getProjectEndSec() {
     let end = 0;
