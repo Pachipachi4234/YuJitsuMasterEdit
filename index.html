@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>YuJitsuMasterEdit v.1.0 - Official Release</title>
+    <title>YuJitsuMasterEdit v.1.1 - Official Release</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=Hachi+Maru+Pop&family=M+PLUS+Rounded+1c:wght@400;700;800&family=Noto+Sans+JP:wght@400;700;900&family=Noto+Serif+JP:wght@400;700;900&family=Reggae+One&family=RocknRoll+One&family=Zen+Maru+Gothic:wght@400;700;900&display=swap" rel="stylesheet">
@@ -66,7 +66,7 @@
             <div class="bg-gradient-to-br from-[#38bdf8] to-[#818cf8] text-black font-black px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-sm sm:text-base shadow">YM</div>
             <div>
                 <h1 class="text-sm sm:text-base font-extrabold text-white tracking-wide flex items-center gap-1.5">
-                    YuJitsuMasterEdit <span class="release-badge text-[10px] sm:text-xs bg-gradient-to-r from-amber-500/20 to-sky-500/20 text-amber-300 border border-amber-400/50 px-2 py-0.5 rounded font-mono font-black">v.1.0 🎉</span>
+                    YuJitsuMasterEdit <span class="release-badge text-[10px] sm:text-xs bg-gradient-to-r from-amber-500/20 to-sky-500/20 text-amber-300 border border-amber-400/50 px-2 py-0.5 rounded font-mono font-black">v.1.1 ⚓️</span>
                 </h1>
                 <p class="hidden sm:block text-[10px] text-gray-400">マルチレイヤー・4頂点図形変形(ルビ)・キーフレーム・トランジション・10種フィルター・AutoStudioテロップ</p>
             </div>
@@ -530,9 +530,18 @@
                 <button id="closeChangelogBtn" class="text-gray-400 hover:text-white text-base font-bold px-2">✕</button>
             </div>
             <div class="space-y-3 max-h-80 overflow-y-auto text-xs pr-1">
-                <div class="bg-gradient-to-br from-[#030712] to-[#0f172a] p-3 rounded border border-amber-400/50 space-y-1.5">
+                <div class="bg-gradient-to-br from-[#030712] to-[#0f172a] p-3 rounded border border-sky-400/50 space-y-1.5">
                     <div class="flex justify-between items-center">
-                        <span class="font-black text-amber-300">v.1.0 🎉 正式公開版 (最新)</span>
+                        <span class="font-black text-sky-300">v.1.1 ⚓️ バグ修正版 (最新)</span>
+                        <span class="text-[10px] bg-sky-500/20 text-sky-300 px-1.5 py-0.5 rounded font-bold">BUGFIX</span>
+                    </div>
+                    <ul class="list-disc list-inside text-gray-200 space-y-1 text-[11px]">
+                        <li><b class="text-amber-300">⚡ 爆速MP4書き出しの無音バグを修正：</b>WebCodecs書き出し時に、映像・PiP・音声トラックの全音声（音量・速度・フェード・分割オフセット反映済み）を自動ミックスして音声付きMP4として書き出すよう修復しました！</li>
+                    </ul>
+                </div>
+                <div class="bg-[#030712] p-3 rounded border border-amber-400/40 space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <span class="font-black text-amber-300">v.1.0 🎉 正式公開版</span>
                         <span class="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-bold">RELEASE</span>
                     </div>
                     <ul class="list-disc list-inside text-gray-200 space-y-1 text-[11px]">
@@ -628,7 +637,7 @@
     </div>
 
 <script>
-const APP_VERSION = 'v.1.0';
+const APP_VERSION = 'v.1.1';
 
 const project = {
     items: [],
@@ -2538,17 +2547,137 @@ async function runWebCodecsExport(outW, outH, fps) {
         return;
     }
 
-    const muxer = new Mp4Muxer.Muxer({
+    // 音声トラックのオフライン合成（映像内音声・PiP動画音声・音声クリップをすべてミックス）
+    const sampleRate = 48000;
+    const numChannels = 2;
+    let mixedAudioBuffer = null;
+    let audioConfig = null;
+    let muxerAudioCodec = 'aac';
+
+    const audioSources = project.items.filter(it =>
+        it.mediaEl && !it.isImage && (it.volume === undefined || it.volume > 0)
+    );
+
+    if (audioSources.length > 0 && window.AudioEncoder) {
+        statusTxt.innerText = '🔊 音声トラックを合成中...';
+        try {
+            const totalSamples = Math.max(1, Math.ceil(totalDur * sampleRate));
+            const offlineCtx = new OfflineAudioContext(numChannels, totalSamples, sampleRate);
+            const decodedCache = new Map();
+
+            for (const it of audioSources) {
+                const srcUrl = it.mediaEl.src;
+                if (!srcUrl) continue;
+                try {
+                    let audioBuf = decodedCache.get(srcUrl);
+                    if (!audioBuf) {
+                        const res = await fetch(srcUrl);
+                        const ab = await res.arrayBuffer();
+                        audioBuf = await offlineCtx.decodeAudioData(ab);
+                        decodedCache.set(srcUrl, audioBuf);
+                    }
+                    const speed = it.speed || 1.0;
+                    const offset = it.trimOffset || 0;
+                    const baseVol = Math.max(0, (it.volume !== undefined ? it.volume : 100) / 100);
+
+                    const srcNode = offlineCtx.createBufferSource();
+                    srcNode.buffer = audioBuf;
+                    srcNode.playbackRate.value = speed;
+
+                    const gainNode = offlineCtx.createGain();
+                    gainNode.gain.setValueAtTime(baseVol, it.start);
+
+                    if (it.type === 'audio') {
+                        if (it.fadeIn > 0) {
+                            const fInEnd = Math.min(it.start + it.duration, it.start + it.fadeIn);
+                            gainNode.gain.setValueAtTime(0.0001, it.start);
+                            gainNode.gain.linearRampToValueAtTime(baseVol, fInEnd);
+                        }
+                        if (it.fadeOut > 0) {
+                            const fOutStart = Math.max(it.start, it.start + it.duration - it.fadeOut);
+                            gainNode.gain.setValueAtTime(baseVol, fOutStart);
+                            gainNode.gain.linearRampToValueAtTime(0.0001, it.start + it.duration);
+                        }
+                    }
+
+                    srcNode.connect(gainNode);
+                    gainNode.connect(offlineCtx.destination);
+
+                    const mediaDurToPlay = Math.max(0.01, Math.min(audioBuf.duration - offset, it.duration * speed));
+                    if (offset < audioBuf.duration) {
+                        srcNode.start(it.start, offset, mediaDurToPlay);
+                    }
+                } catch (_) {
+                    // 音声ストリームを含まない動画ファイル等はスキップ
+                }
+            }
+
+            mixedAudioBuffer = await offlineCtx.startRendering();
+
+            const aacConfig = { codec: 'mp4a.40.2', numberOfChannels: numChannels, sampleRate, bitrate: 128_000 };
+            const opusConfig = { codec: 'opus', numberOfChannels: numChannels, sampleRate, bitrate: 128_000 };
+            if ((await AudioEncoder.isConfigSupported(aacConfig)).supported) {
+                audioConfig = aacConfig;
+                muxerAudioCodec = 'aac';
+            } else if ((await AudioEncoder.isConfigSupported(opusConfig)).supported) {
+                audioConfig = opusConfig;
+                muxerAudioCodec = 'opus';
+            } else {
+                mixedAudioBuffer = null;
+            }
+        } catch (err) {
+            console.warn('音声合成スキップ:', err);
+            mixedAudioBuffer = null;
+        }
+    }
+
+    const muxerOptions = {
         target: new Mp4Muxer.ArrayBufferTarget(),
         video: { codec: 'avc', width: outW, height: outH },
         fastStart: 'in-memory'
-    });
+    };
+    if (mixedAudioBuffer && audioConfig) {
+        muxerOptions.audio = { codec: muxerAudioCodec, numberOfChannels: numChannels, sampleRate };
+    }
+
+    const muxer = new Mp4Muxer.Muxer(muxerOptions);
 
     const encoder = new VideoEncoder({
         output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
         error: (e) => { statusTxt.innerText = '❌ エンコードエラー: ' + e.message; }
     });
     encoder.configure(videoConfig);
+
+    let audioEncoder = null;
+    if (mixedAudioBuffer && audioConfig) {
+        audioEncoder = new AudioEncoder({
+            output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+            error: (e) => { console.error('AudioEncoder error:', e); }
+        });
+        audioEncoder.configure(audioConfig);
+
+        const ch0 = mixedAudioBuffer.getChannelData(0);
+        const ch1 = mixedAudioBuffer.numberOfChannels > 1 ? mixedAudioBuffer.getChannelData(1) : ch0;
+        const totalSamples = ch0.length;
+        const chunkSamples = Math.floor(sampleRate * 0.02);
+
+        for (let offset = 0; offset < totalSamples; offset += chunkSamples) {
+            const frames = Math.min(chunkSamples, totalSamples - offset);
+            const planar = new Float32Array(frames * numChannels);
+            planar.set(ch0.subarray(offset, offset + frames), 0);
+            planar.set(ch1.subarray(offset, offset + frames), frames);
+            const audioData = new AudioData({
+                format: 'f32-planar',
+                sampleRate,
+                numberOfFrames: frames,
+                numberOfChannels: numChannels,
+                timestamp: Math.round((offset / sampleRate) * 1_000_000),
+                data: planar
+            });
+            audioEncoder.encode(audioData);
+            audioData.close();
+        }
+    }
 
     for (let f = 0; f < totalFrames; f++) {
         const t = Math.min(totalDur, f / fps);
@@ -2580,6 +2709,10 @@ async function runWebCodecsExport(outW, outH, fps) {
 
     await encoder.flush();
     encoder.close();
+    if (audioEncoder) {
+        await audioEncoder.flush();
+        audioEncoder.close();
+    }
     muxer.finalize();
 
     const blob = new Blob([muxer.target.buffer], { type: 'video/mp4' });
@@ -2588,7 +2721,7 @@ async function runWebCodecsExport(outW, outH, fps) {
     a.download = `YuJitsuMasterEdit_${APP_VERSION}.mp4`;
     a.click();
     progBar.style.width = '100%';
-    statusTxt.innerText = '✅ MP4書き出し完了！';
+    statusTxt.innerText = '✅ 音声付きMP4書き出し完了！';
 }
 
 // 初期化
