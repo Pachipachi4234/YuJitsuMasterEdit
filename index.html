@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>YuJitsuMasterEdit v.1.1 - Official Release</title>
+    <title>YuJitsuMasterEdit v.1.2 - Official Release</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=Hachi+Maru+Pop&family=M+PLUS+Rounded+1c:wght@400;700;800&family=Noto+Sans+JP:wght@400;700;900&family=Noto+Serif+JP:wght@400;700;900&family=Reggae+One&family=RocknRoll+One&family=Zen+Maru+Gothic:wght@400;700;900&display=swap" rel="stylesheet">
@@ -66,7 +66,7 @@
             <div class="bg-gradient-to-br from-[#38bdf8] to-[#818cf8] text-black font-black px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-sm sm:text-base shadow">YM</div>
             <div>
                 <h1 class="text-sm sm:text-base font-extrabold text-white tracking-wide flex items-center gap-1.5">
-                    YuJitsuMasterEdit <span class="release-badge text-[10px] sm:text-xs bg-gradient-to-r from-amber-500/20 to-sky-500/20 text-amber-300 border border-amber-400/50 px-2 py-0.5 rounded font-mono font-black">v.1.1 ⚓️</span>
+                    YuJitsuMasterEdit <span class="release-badge text-[10px] sm:text-xs bg-gradient-to-r from-amber-500/20 to-sky-500/20 text-amber-300 border border-amber-400/50 px-2 py-0.5 rounded font-mono font-black">v.1.2 🏴‍☠️</span>
                 </h1>
                 <p class="hidden sm:block text-[10px] text-gray-400">マルチレイヤー・4頂点図形変形(ルビ)・キーフレーム・トランジション・10種フィルター・AutoStudioテロップ</p>
             </div>
@@ -530,13 +530,42 @@
                 <button id="closeChangelogBtn" class="text-gray-400 hover:text-white text-base font-bold px-2">✕</button>
             </div>
             <div class="space-y-3 max-h-80 overflow-y-auto text-xs pr-1">
-                <div class="bg-gradient-to-br from-[#030712] to-[#0f172a] p-3 rounded border border-sky-400/50 space-y-1.5">
+                <div class="bg-gradient-to-br from-[#030712] to-[#0f172a] p-3 rounded border border-amber-400/60 space-y-1.5">
                     <div class="flex justify-between items-center">
-                        <span class="font-black text-sky-300">v.1.1 ⚓️ バグ修正版 (最新)</span>
+                        <span class="font-black text-amber-300 flex items-center gap-1.5"><span class="text-base">🏴‍☠️</span> v.1.2 音ズレ完全対策版 (最新)</span>
+                        <span class="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-bold">🏴‍☠️ BUGFIX</span>
+                    </div>
+                    <ul class="list-disc list-inside text-gray-200 space-y-1 text-[11px]">
+                        <li><b class="text-sky-300">⚡ 爆速MP4書き出しのフレーム完全同期：</b>フレームごとのシーク完了とデコード完了を確実に待機してから焼き込むよう改善し、映像遅れによる音ズレを解消しました</li>
+                        <li><b class="text-sky-300">🎥 録画保存の音声クロック同期：</b><code>AudioContext.currentTime</code> をマスター時計として <code>requestAnimationFrame</code> で描画同期する方式に改善し、録画保存時の音ズレも大幅に低減しました</li>
+                    </ul>
+                </div>
+                <div class="bg-[#030712] p-3 rounded border border-sky-400/40 space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <span class="font-black text-sky-300 flex items-center gap-1.5"><span class="text-base">⚓️</span> v.1.1 爆速書き出し音声修復版</span>
+                        <span class="text-[10px] bg-sky-500/20 text-sky-300 px-1.5 py-0.5 rounded font-bold">⚓️ BUGFIX</span>
+                    </div>
+                    <ul class="list-disc list-inside text-gray-200 space-y-1 text-[11px]">
+                        <li><b class="text-amber-300">⚡ 爆速MP4書き出しの無音バグを修正：</b>WebCodecs書き出し時に、映像・PiP・音声トラックの全音声を自動ミックスして音声付きMP4として書き出すよう修復しました</li>
+                    </ul>
+                </div>
+                <div class="bg-[#030712] p-3 rounded border border-amber-400/40 space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <span class="font-black text-amber-300 flex items-center gap-1.5"><span class="text-base">🎉</span> v.1.0 正式公開版</span>
+                        <span class="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-bold">🎉 RELEASE</span>
+                    </div>
+                    <ul class="list-disc list-inside text-gray-200 space-y-1 text-[11px]">
+                        <li><b class="text-sky-300">⚡ 爆速MP4書き出しのフレーム完全同期：</b>フレームごとのシーク完了とデコード完了を確実に待機してから焼き込むよう改善し、映像遅れによる音ズレを解消しました</li>
+                        <li><b class="text-sky-300">🎥 録画保存の音声クロック同期：</b><code>AudioContext.currentTime</code> をマスター時計として <code>requestAnimationFrame</code> で描画同期する方式に改善し、録画保存時の音ズレも大幅に低減しました</li>
+                    </ul>
+                </div>
+                <div class="bg-[#030712] p-3 rounded border border-sky-400/40 space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <span class="font-black text-sky-300">v.1.1 ⚓️ バグ修正版</span>
                         <span class="text-[10px] bg-sky-500/20 text-sky-300 px-1.5 py-0.5 rounded font-bold">BUGFIX</span>
                     </div>
                     <ul class="list-disc list-inside text-gray-200 space-y-1 text-[11px]">
-                        <li><b class="text-amber-300">⚡ 爆速MP4書き出しの無音バグを修正：</b>WebCodecs書き出し時に、映像・PiP・音声トラックの全音声（音量・速度・フェード・分割オフセット反映済み）を自動ミックスして音声付きMP4として書き出すよう修復しました！</li>
+                        <li><b class="text-amber-300">⚡ 爆速MP4書き出しの無音バグを修正：</b>WebCodecs書き出し時に、映像・PiP・音声トラックの全音声を自動ミックスして音声付きMP4として書き出すよう修復しました</li>
                     </ul>
                 </div>
                 <div class="bg-[#030712] p-3 rounded border border-amber-400/40 space-y-1.5">
@@ -637,7 +666,7 @@
     </div>
 
 <script>
-const APP_VERSION = 'v.1.1';
+const APP_VERSION = 'v.1.2';
 
 const project = {
     items: [],
@@ -2477,6 +2506,19 @@ async function runRealtimeRecordExport(outW, outH, fps) {
         }
     }
 
+    // 事前シーク完了待機で起動ラグによる音ズレを防止
+    togglePlay(false);
+    project.currentTime = 0;
+    for (const it of project.items) {
+        if (it.mediaEl && !it.isImage) {
+            it.mediaEl.pause();
+            if (it.start <= 0.05) {
+                try { it.mediaEl.currentTime = it.trimOffset || 0; } catch (_) {}
+            }
+        }
+    }
+    await new Promise(r => setTimeout(r, 80));
+
     const canvasStream = recCanvas.captureStream(fps);
     const tracks = [...canvasStream.getVideoTracks(), ...sharedRecordDest.stream.getAudioTracks()];
     const combinedStream = new MediaStream(tracks);
@@ -2485,19 +2527,31 @@ async function runRealtimeRecordExport(outW, outH, fps) {
     const chunks = [];
     recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
 
-    togglePlay(false);
-    seekTo(0);
+    renderFrame(0, recCtx, recCanvas, true);
     recorder.start(200);
-    togglePlay(true);
+    const audioClockStart = sharedRecordAudioCtx.currentTime;
+    project.isPlaying = true;
+    document.getElementById('btnPlayPause').innerText = '⏸ 停止';
+    syncMediaElements(0, true);
 
     return new Promise((resolve) => {
-        const timer = setInterval(() => {
-            renderFrame(project.currentTime, recCtx, recCanvas, true);
-            const pct = Math.min(100, Math.round((project.currentTime / totalDur) * 100));
-            progBar.style.width = `${pct}%`;
-            statusTxt.innerText = `🎥 録画中... ${pct}% (${project.currentTime.toFixed(1)}s / ${totalDur.toFixed(1)}s)`;
-            if (project.currentTime >= totalDur || !project.isPlaying) {
-                clearInterval(timer);
+        let lastFrameIdx = -1;
+        const stepRecord = () => {
+            const elapsed = Math.max(0, sharedRecordAudioCtx.currentTime - audioClockStart);
+            project.currentTime = Math.min(totalDur, elapsed);
+            syncMediaElements(project.currentTime, true);
+            updatePlayheadUI();
+
+            const frameIdx = Math.floor(elapsed * fps);
+            if (frameIdx > lastFrameIdx) {
+                lastFrameIdx = frameIdx;
+                renderFrame(project.currentTime, recCtx, recCanvas, true);
+                const pct = Math.min(100, Math.round((project.currentTime / totalDur) * 100));
+                progBar.style.width = `${pct}%`;
+                statusTxt.innerText = `🎥 音声クロック同期録画中... ${pct}% (${project.currentTime.toFixed(1)}s / ${totalDur.toFixed(1)}s)`;
+            }
+
+            if (elapsed >= totalDur || !project.isPlaying) {
                 togglePlay(false);
                 recorder.onstop = () => {
                     const blob = new Blob(chunks, { type: mime });
@@ -2509,8 +2563,51 @@ async function runRealtimeRecordExport(outW, outH, fps) {
                     resolve();
                 };
                 recorder.stop();
+            } else {
+                requestAnimationFrame(stepRecord);
             }
-        }, 1000 / fps);
+        };
+        requestAnimationFrame(stepRecord);
+    });
+}
+
+// 動画要素を指定時刻へ確実にシーク＆デコード完了まで待機するヘルパー（音ズレ防止の要）
+function seekVideoExactForExport(videoEl, targetT) {
+    return new Promise((resolve) => {
+        const clampedT = isFinite(videoEl.duration) && videoEl.duration > 0
+            ? Math.max(0, Math.min(videoEl.duration - 0.001, targetT))
+            : Math.max(0, targetT);
+
+        if (Math.abs(videoEl.currentTime - clampedT) <= 0.002 && videoEl.readyState >= 2) {
+            resolve();
+            return;
+        }
+
+        let settled = false;
+        const finish = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(fallbackTimer);
+            videoEl.removeEventListener('seeked', onSeeked);
+            resolve();
+        };
+
+        const onSeeked = () => {
+            if (typeof videoEl.requestVideoFrameCallback === 'function') {
+                videoEl.requestVideoFrameCallback(() => finish());
+                setTimeout(finish, 40);
+            } else {
+                requestAnimationFrame(() => finish());
+            }
+        };
+
+        const fallbackTimer = setTimeout(finish, 800);
+        videoEl.addEventListener('seeked', onSeeked);
+        try {
+            videoEl.currentTime = clampedT;
+        } catch (_) {
+            finish();
+        }
     });
 }
 
@@ -2559,7 +2656,7 @@ async function runWebCodecsExport(outW, outH, fps) {
     );
 
     if (audioSources.length > 0 && window.AudioEncoder) {
-        statusTxt.innerText = '🔊 音声トラックを合成中...';
+        statusTxt.innerText = '🔊 音声トラックを48000Hzで厳密同期合成中...';
         try {
             const totalSamples = Math.max(1, Math.ceil(totalDur * sampleRate));
             const offlineCtx = new OfflineAudioContext(numChannels, totalSamples, sampleRate);
@@ -2684,14 +2781,7 @@ async function runWebCodecsExport(outW, outH, fps) {
         for (const it of project.items) {
             if ((it.type === 'video' || it.type === 'pip') && it.mediaEl && !it.isImage && t >= it.start && t <= it.start + it.duration) {
                 const targetT = Math.max(0, (t - it.start) * (it.speed || 1.0) + (it.trimOffset || 0));
-                if (Math.abs(it.mediaEl.currentTime - targetT) > 0.01) {
-                    await new Promise(res => {
-                        const done = () => { it.mediaEl.removeEventListener('seeked', done); res(); };
-                        it.mediaEl.addEventListener('seeked', done);
-                        it.mediaEl.currentTime = targetT;
-                        setTimeout(done, 120);
-                    });
-                }
+                await seekVideoExactForExport(it.mediaEl, targetT);
             }
         }
         renderFrame(t, expCtx, expCanvas, true);
@@ -2702,7 +2792,7 @@ async function runWebCodecsExport(outW, outH, fps) {
         if (f % 5 === 0) {
             const pct = Math.min(99, Math.round((f / totalFrames) * 100));
             progBar.style.width = `${pct}%`;
-            statusTxt.innerText = `⚡ MP4書き出し中... ${pct}% (${f}/${totalFrames})`;
+            statusTxt.innerText = `⚡ 音ズレ補正同期MP4書き出し中... ${pct}% (${f}/${totalFrames})`;
             if (encoder.encodeQueueSize > 12) await encoder.flush();
         }
     }
@@ -2721,7 +2811,7 @@ async function runWebCodecsExport(outW, outH, fps) {
     a.download = `YuJitsuMasterEdit_${APP_VERSION}.mp4`;
     a.click();
     progBar.style.width = '100%';
-    statusTxt.innerText = '✅ 音声付きMP4書き出し完了！';
+    statusTxt.innerText = '✅ 音声同期済みMP4書き出し完了！';
 }
 
 // 初期化
