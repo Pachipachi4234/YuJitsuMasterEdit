@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>YuJitsuMasterEdit v.2.5 - Full Restored & Audio FX</title>
+    <title>YuJitsuMasterEdit v.2.6 - Audio Volume Keyframes</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=Hachi+Maru+Pop&family=M+PLUS+Rounded+1c:wght@400;700;800&family=Noto+Sans+JP:wght@400;700;900&family=Noto+Serif+JP:wght@400;700;900&family=Reggae+One&family=RocknRoll+One&family=Zen+Maru+Gothic:wght@400;700;900&display=swap" rel="stylesheet">
@@ -30,6 +30,7 @@
         
         .item-selected { box-shadow: 0 0 0 2px #facc15, inset 0 0 0 1px rgba(0,0,0,0.8) !important; z-index: 10; }
         .kf-marker { position: absolute; top: 2px; bottom: 2px; width: 6px; background: #facc15; border: 1px solid #000; transform: skewX(-18deg); pointer-events: none; z-index: 15; }
+        .vol-kf-marker { position: absolute; top: 2px; bottom: 2px; width: 6px; background: #34d399; border: 1px solid #000; transform: skewX(-18deg); pointer-events: none; z-index: 16; }
         
         /* 常に下まで貫通する赤線と固定ルーラー上のハンドル */
         #playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: #ef4444; z-index: 50; pointer-events: none; box-shadow: 0 0 4px rgba(239,68,68,0.6); }
@@ -66,9 +67,9 @@
             <div class="bg-gradient-to-br from-[#38bdf8] to-[#818cf8] text-black font-black px-2 py-0.5 rounded-lg text-xs sm:text-sm shadow">YM</div>
             <div>
                 <h1 class="text-xs sm:text-sm font-extrabold text-white tracking-wide flex items-center gap-1.5">
-                    YuJitsuMasterEdit <span class="release-badge text-[10px] sm:text-xs bg-gradient-to-r from-cyan-500/20 to-purple-500/20 text-cyan-300 border border-cyan-400/50 px-2 py-0.5 rounded font-mono font-black">v.2.5 👑</span>
+                    YuJitsuMasterEdit <span class="release-badge text-[10px] sm:text-xs bg-gradient-to-r from-emerald-500/20 to-cyan-500/20 text-emerald-300 border border-emerald-400/50 px-2 py-0.5 rounded font-mono font-black">v.2.6 🎚️</span>
                 </h1>
-                <p class="hidden xl:block text-[10px] text-gray-400">マルチレイヤー・4頂点図形変形(ルビ)・重ねがけ音エフェクト6種・キーフレーム・トランジション・10種フィルター</p>
+                <p class="hidden xl:block text-[10px] text-gray-400">音量キーフレーム（フェード・自由ポイント増減）・マルチレイヤー・4頂点変形・重ねがけ音エフェクト6種</p>
             </div>
         </div>
         <div class="flex items-center gap-1.5 ml-auto">
@@ -258,11 +259,29 @@
                     </div>
                 </div>
 
+                <!-- 🎚️ 音量キーフレーム編集パネル（音声・動画・PiP動画共通） -->
+                <div id="audioKeyframePanel" class="hidden bg-[#030712] p-2.5 rounded border border-emerald-500/50 space-y-2">
+                    <div class="flex justify-between items-center gap-1">
+                        <span class="font-bold text-emerald-300 text-[11px]">🎚️ 音量キーフレーム (0%〜200%)</span>
+                        <div class="flex gap-1">
+                            <button type="button" id="btnAddVolKf" class="bg-emerald-900/70 hover:bg-emerald-800 border border-emerald-500/60 px-2 py-0.5 rounded text-[10px] font-bold text-emerald-200">+ 現在位置に追加</button>
+                            <button type="button" id="btnClearVolKf" class="bg-gray-800 hover:bg-gray-700 border border-gray-600 px-1.5 py-0.5 rounded text-[10px] text-gray-300">リセット</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1">
+                        <button type="button" id="btnPresetFadeIn" class="bg-[#1e293b] hover:bg-[#334155] border border-[#374151] py-1 rounded text-[10px] text-sky-300 font-bold">📈 フェードイン</button>
+                        <button type="button" id="btnPresetFadeOut" class="bg-[#1e293b] hover:bg-[#334155] border border-[#374151] py-1 rounded text-[10px] text-amber-300 font-bold">📉 フェードアウト</button>
+                        <button type="button" id="btnPresetFadeBoth" class="bg-[#1e293b] hover:bg-[#334155] border border-[#374151] py-1 rounded text-[10px] text-purple-300 font-bold">⛰ 両端フェード</button>
+                    </div>
+                    <canvas id="volKfGraph" width="260" height="70" class="w-full h-16 bg-[#090d16] rounded border border-[#1f2937] cursor-crosshair"></canvas>
+                    <div id="volKfList" class="space-y-1 max-h-32 overflow-y-auto text-[10px]"></div>
+                </div>
+
                 <!-- 音声専用コントロール（音声選択時はここだけが表示される） -->
                 <div id="audioOnlySection" class="hidden bg-[#030712] p-2.5 rounded border border-amber-500/40 space-y-2.5">
                     <div class="font-bold text-amber-400 flex items-center gap-1">🔊 音声専用コントロール</div>
                     <div>
-                        <label class="text-[10px] text-gray-400 flex justify-between"><span>音量 (ボリューム)</span><span id="audioVolVal" class="text-amber-300 font-bold">100%</span></label>
+                        <label class="text-[10px] text-gray-400 flex justify-between"><span>基準音量 (ボリューム)</span><span id="audioVolVal" class="text-amber-300 font-bold">100%</span></label>
                         <input type="range" id="propAudioVolume" min="0" max="200" value="100" class="w-full mt-1">
                     </div>
                     <div>
@@ -276,8 +295,8 @@
                         </div>
                     </div>
                     <div class="grid grid-cols-2 gap-1.5">
-                        <div><label class="text-[10px] text-gray-400">フェードイン (秒)</label><input type="number" id="propFadeIn" min="0" max="10" step="0.1" value="0" class="input-ui"></div>
-                        <div><label class="text-[10px] text-gray-400">フェードアウト (秒)</label><input type="number" id="propFadeOut" min="0" max="10" step="0.1" value="0" class="input-ui"></div>
+                        <div><label class="text-[10px] text-gray-400">簡易フェードイン (秒)</label><input type="number" id="propFadeIn" min="0" max="10" step="0.1" value="0" class="input-ui"></div>
+                        <div><label class="text-[10px] text-gray-400">簡易フェードアウト (秒)</label><input type="number" id="propFadeOut" min="0" max="10" step="0.1" value="0" class="input-ui"></div>
                     </div>
                 </div>
 
@@ -317,7 +336,7 @@
                 <div id="videoMediaSection" class="hidden bg-[#030712] p-2.5 rounded border border-emerald-500/40 space-y-2.5">
                     <div class="font-bold text-emerald-400 flex items-center gap-1">🎞 動画メディア設定 (速度・音量)</div>
                     <div>
-                        <label class="text-[10px] text-gray-400 flex justify-between"><span>🔊 音量 (ボリューム)</span><span id="videoVolVal" class="text-emerald-300 font-bold">100%</span></label>
+                        <label class="text-[10px] text-gray-400 flex justify-between"><span>🔊 基準音量 (ボリューム)</span><span id="videoVolVal" class="text-emerald-300 font-bold">100%</span></label>
                         <input type="range" id="propVideoVolume" min="0" max="200" value="100" class="w-full mt-1">
                     </div>
                     <div>
@@ -546,7 +565,7 @@
             <div id="trackLabels" class="w-24 sm:w-28 flex-none bg-[#030712] border-r border-[#1f2937] z-30 sticky left-0 text-[10px] font-bold text-gray-300 self-start min-h-full"></div>
             
             <!-- トラックタイムライン本体 -->
-            <div id="timelineArea" class="flex-1 relative min-w-[1200px] min-h-full">
+            <div id="timelineArea" class="flex-none relative min-w-[1200px] min-h-full">
                 <div id="tracksContainer" class="relative"></div>
                 <div id="snapGuideLine"></div>
                 <div id="playhead" style="left: 0px;"></div>
@@ -562,9 +581,20 @@
                 <button id="closeChangelogBtn" class="text-gray-400 hover:text-white text-base font-bold px-2">✕</button>
             </div>
             <div class="space-y-3 max-h-80 overflow-y-auto text-xs pr-1">
+                <div class="bg-gradient-to-br from-[#030712] to-[#064e3b] p-3 rounded border border-emerald-400/70 space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <span class="font-black text-emerald-300 flex items-center gap-1.5"><span class="text-base">🎚️</span> v.2.6 音量キーフレーム搭載版 (最新)</span>
+                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-bold">🎚️ NEW FEATURE</span>
+                    </div>
+                    <ul class="list-disc list-inside text-gray-200 space-y-1 text-[11px]">
+                        <li><b class="text-emerald-300">🎚️ 音量キーフレーム完全実装：</b>音声・動画・PiP動画クリップの好きなタイミングに音量ポイント（0%〜200%）を打ち、滑らかに音量を増減可能！</li>
+                        <li><b class="text-sky-300">📈 ワンクリックフェード＆グラフ表示：</b>フェードイン・フェードアウト・両端フェードのワンクリック生成や、ボリュームカーブグラフ・タイムライン上の緑マーカー表示に対応</li>
+                        <li><b class="text-amber-300">🎬 プレビュー＆書き出し完全同期：</b>リアルタイム再生、録画書き出し、WebCodecs爆速MP4書き出しのすべてで音量キーフレームが反映されます</li>
+                    </ul>
+                </div>
                 <div class="bg-gradient-to-br from-[#030712] to-[#312e81] p-3 rounded border border-amber-400/70 space-y-1.5">
                     <div class="flex justify-between items-center">
-                        <span class="font-black text-amber-300 flex items-center gap-1.5"><span class="text-base">👑</span> v.2.5 バージョン固有絵文字整理版 (最新)</span>
+                        <span class="font-black text-amber-300 flex items-center gap-1.5"><span class="text-base">👑</span> v.2.5 バージョン固有絵文字整理版</span>
                         <span class="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-bold">👑 UNIQUE</span>
                     </div>
                     <ul class="list-disc list-inside text-gray-200 space-y-1 text-[11px]">
@@ -587,47 +617,6 @@
                     </div>
                     <ul class="list-disc list-inside text-gray-200 space-y-1 text-[11px]">
                         <li><b class="text-amber-300">🎛️ 6種の重ねがけ音エフェクト：</b>📻 ノイズ(荒く) / 🏔️ エコー(強調) / 📞 こもる音(通信) / ✨ リバーブ / 🤖 ロボット声 / 🔥 重低音ブーストを複数同時に重ねがけ可能！プレビュー・録画・爆速MP4書き出しの全方式に完全対応</li>
-                    </ul>
-                </div>
-                <div class="bg-[#030712] p-3 rounded border border-cyan-400/40 space-y-1.5">
-                    <div class="flex justify-between items-center">
-                        <span class="font-black text-cyan-300 flex items-center gap-1.5"><span class="text-base">💎</span> v.1.3 画面レイアウト修復版</span>
-                        <span class="text-[10px] bg-cyan-500/20 text-cyan-300 px-1.5 py-0.5 rounded font-bold">💎 BUGFIX</span>
-                    </div>
-                    <ul class="list-disc list-inside text-gray-200 space-y-1 text-[11px]">
-                        <li><b class="text-sky-300">🖥 全画面(F11)なしでも全UI表示：</b>通常のブラウザウィンドウ表示時に再生コントロールバーやメディア追加ボタンが画面下に隠れないよう高さバランスを最適化しました</li>
-                    </ul>
-                </div>
-                <div class="bg-[#030712] p-3 rounded border border-amber-400/40 space-y-1.5">
-                    <div class="flex justify-between items-center">
-                        <span class="font-black text-amber-300 flex items-center gap-1.5"><span class="text-base">🏴‍☠️</span> v.1.2 音ズレ完全対策版</span>
-                        <span class="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-bold">🏴‍☠️ BUGFIX</span>
-                    </div>
-                    <ul class="list-disc list-inside text-gray-200 space-y-1 text-[11px]">
-                        <li><b class="text-sky-300">⚡ 爆速MP4書き出しのフレーム完全同期：</b>フレームごとのシーク完了とデコード完了を確実に待機してから焼き込むよう改善し、映像遅れによる音ズレを解消しました</li>
-                        <li><b class="text-sky-300">🎥 録画保存の音声クロック同期：</b><code>AudioContext.currentTime</code> をマスター時計として <code>requestAnimationFrame</code> で描画同期する方式に改善し、録画保存時の音ズレも大幅に低減しました</li>
-                    </ul>
-                </div>
-                <div class="bg-[#030712] p-3 rounded border border-sky-400/40 space-y-1.5">
-                    <div class="flex justify-between items-center">
-                        <span class="font-black text-sky-300 flex items-center gap-1.5"><span class="text-base">⚓️</span> v.1.1 爆速書き出し音声修復版</span>
-                        <span class="text-[10px] bg-sky-500/20 text-sky-300 px-1.5 py-0.5 rounded font-bold">⚓️ BUGFIX</span>
-                    </div>
-                    <ul class="list-disc list-inside text-gray-200 space-y-1 text-[11px]">
-                        <li><b class="text-amber-300">⚡ 爆速MP4書き出しの無音バグを修正：</b>WebCodecs書き出し時に、映像・PiP・音声トラックの全音声を自動ミックスして音声付きMP4として書き出すよう修復しました</li>
-                    </ul>
-                </div>
-                <div class="bg-[#030712] p-3 rounded border border-amber-400/40 space-y-1.5">
-                    <div class="flex justify-between items-center">
-                        <span class="font-black text-amber-300 flex items-center gap-1.5"><span class="text-base">🎉</span> v.1.0 正式公開版</span>
-                        <span class="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-bold">🎉 RELEASE</span>
-                    </div>
-                    <ul class="list-disc list-inside text-gray-200 space-y-1 text-[11px]">
-                        <li><b class="text-sky-300">映像トラックを1レーン（L1）に統一：</b>映像は常に1レーンでスッキリ管理できるよう整理しました</li>
-                        <li><b class="text-sky-300">赤い再生ヘッド線を一番下まで貫通：</b>タイムラインの最下部まで赤線が途切れずに表示されます</li>
-                        <li><b class="text-sky-300">時間選択ルーラーの常時固定表示：</b>縦スクロールしても時間選択バーが常に上部に固定され、いつでもシーク操作できます</li>
-                        <li><b class="text-sky-300">キーフレームアニメーション完全動作化：</b>X/Y・拡大率・回転・透明度の時間補間アニメーションが滑らかに動作します</li>
-                        <li><b class="text-sky-300">トランジション（IN/OUT）完全動作化：</b>クロスフェード・ワイプ・スライド・ズームの開始/終了トランジションがプレビュー＆書き出しで動作します</li>
                     </ul>
                 </div>
             </div>
@@ -696,7 +685,7 @@
     </div>
 
 <script>
-const APP_VERSION = 'v.2.5';
+const APP_VERSION = 'v.2.6';
 
 const project = {
     aspect: '16:9',
@@ -736,7 +725,7 @@ function getScanlinePattern(targetCtx) {
     return cachedScanlinePattern;
 }
 
-// 永続化 AudioContext（プレビュー・録画・音エフェクト共通ルーティング）
+// 永続化 AudioContext（プレビュー・録画・音エフェクト・音量キーフレームゲイン制御）
 let sharedRecordAudioCtx = null;
 let sharedRecordDest = null;
 const mediaAudioGraphCache = new WeakMap();
@@ -750,6 +739,45 @@ function ensureSharedAudioCtx() {
         sharedRecordAudioCtx.resume().catch(() => {});
     }
     return sharedRecordAudioCtx;
+}
+
+// 🎚️ 音量キーフレーム補間計算（0〜200%の線形補間＋簡易フェード）
+function getClipVolumeGainAtTime(item, relT) {
+    const baseVol = (item.volume !== undefined ? item.volume : 100) / 100;
+    const vkfs = item.volumeKeyframes;
+    let gainRatio = baseVol;
+
+    if (Array.isArray(vkfs) && vkfs.length > 0) {
+        if (vkfs.length === 1 || relT <= vkfs[0].time) {
+            gainRatio = Math.max(0, Math.min(2, vkfs[0].vol / 100));
+        } else if (relT >= vkfs[vkfs.length - 1].time) {
+            gainRatio = Math.max(0, Math.min(2, vkfs[vkfs.length - 1].vol / 100));
+        } else {
+            for (let i = 0; i < vkfs.length - 1; i++) {
+                const a = vkfs[i];
+                const b = vkfs[i + 1];
+                if (relT >= a.time && relT <= b.time) {
+                    const span = Math.max(0.0001, b.time - a.time);
+                    const p = (relT - a.time) / span;
+                    const interpVol = a.vol + (b.vol - a.vol) * p;
+                    gainRatio = Math.max(0, Math.min(2, interpVol / 100));
+                    break;
+                }
+            }
+        }
+    }
+
+    // 簡易フェードイン・フェードアウトの併用サポート
+    const remT = Math.max(0, item.duration - relT);
+    if (item.type === 'audio') {
+        if (item.fadeIn > 0 && relT < item.fadeIn) {
+            gainRatio *= Math.max(0, relT / item.fadeIn);
+        }
+        if (item.fadeOut > 0 && remT < item.fadeOut) {
+            gainRatio *= Math.max(0, remT / item.fadeOut);
+        }
+    }
+    return Math.max(0, Math.min(2.0, gainRatio));
 }
 
 function createReverbImpulse(ac, duration = 1.6, decay = 2.5) {
@@ -943,7 +971,7 @@ function buildAudioEffectChain(ac, inputNode, outputNodes, effects = [], intensi
     };
 }
 
-function attachOrUpdateRealtimeAudioFx(item) {
+function attachOrUpdateRealtimeAudioFx(item, targetGainRatio = null) {
     if (!item || !item.mediaEl || item.isImage) return;
     const ac = ensureSharedAudioCtx();
     const effects = item.audioEffects || [];
@@ -954,13 +982,20 @@ function attachOrUpdateRealtimeAudioFx(item) {
     if (!graph) {
         try {
             const source = ac.createMediaElementSource(item.mediaEl);
+            const volGain = ac.createGain();
             const fxInput = ac.createGain();
-            source.connect(fxInput);
-            graph = { source, fxInput, fxCleanup: null, activeKey: null };
+            source.connect(volGain);
+            volGain.connect(fxInput);
+            graph = { source, volGain, fxInput, fxCleanup: null, activeKey: null };
             mediaAudioGraphCache.set(item.mediaEl, graph);
         } catch (err) {
             return;
         }
+    }
+
+    // 200%までの増幅も含めてWebAudioのGainNodeでリアルタイム反映
+    if (targetGainRatio !== null && graph.volGain) {
+        graph.volGain.gain.setTargetAtTime(Math.max(0, Math.min(2.0, targetGainRatio)), ac.currentTime, 0.015);
     }
 
     if (graph.activeKey !== key) {
@@ -1188,6 +1223,7 @@ function createItem(props) {
         rotation: props.rotation || 0,
         opacity: props.opacity !== undefined ? props.opacity : 100,
         volume: 100,
+        volumeKeyframes: [],
         speed: 1.0,
         fadeIn: 0,
         fadeOut: 0,
@@ -1329,12 +1365,16 @@ document.getElementById('extractAudioBtn').addEventListener('click', () => {
     const audio = document.createElement('audio');
     audio.src = item.mediaUrl;
     audio.preload = 'auto';
-    createItem({
+    const separated = createItem({
         type: 'audio', name: `[音声] ${item.name}`, layer: 1,
         start: item.start, duration: item.duration, mediaOffset: item.mediaOffset || 0,
         mediaEl: audio, mediaUrl: item.mediaUrl, fileRef: item.fileRef
     });
+    if (Array.isArray(item.volumeKeyframes) && item.volumeKeyframes.length > 0) {
+        separated.volumeKeyframes = JSON.parse(JSON.stringify(item.volumeKeyframes));
+    }
     item.volume = 0;
+    item.volumeKeyframes = [];
     syncInspector(item);
     showToast('🔊 音声を独立トラックへ分離し、元動画はミュートにしました');
 });
@@ -1504,13 +1544,16 @@ function renderTimeline() {
                 const width = Math.max(14, it.duration * project.pxPerSec);
                 const selCls = it.id === project.selectedId ? 'item-selected' : '';
                 const kfHtml = (it.keyframes || []).map(kf => `<div class="kf-marker" style="left:${Math.max(0, Math.min(width - 6, kf.time * project.pxPerSec))}px"></div>`).join('');
+                const volKfHtml = (it.volumeKeyframes || []).map(vkf => `<div class="vol-kf-marker" style="left:${Math.max(0, Math.min(width - 6, vkf.time * project.pxPerSec))}px"></div>`).join('');
                 const fxBadge = (it.audioEffects && it.audioEffects.length > 0) ? ` 🎛️(${it.audioEffects.length})` : '';
-                const labelText = (it.type === 'text' ? it.text : it.name) + fxBadge;
+                const volBadge = (it.volumeKeyframes && it.volumeKeyframes.length > 0) ? ` 🎚️(${it.volumeKeyframes.length})` : '';
+                const labelText = (it.type === 'text' ? it.text : it.name) + volBadge + fxBadge;
                 itemsHtml += `
                     <div class="timeline-item ${g.cls} ${selCls}" data-id="${it.id}" style="left:${left}px; width:${width}px;">
                         <div class="resize-handle-l" data-id="${it.id}" data-dir="left"></div>
                         <span class="truncate pointer-events-none px-1">${escapeHtml(labelText)}</span>
                         ${kfHtml}
+                        ${volKfHtml}
                         <div class="resize-handle-r" data-id="${it.id}" data-dir="right"></div>
                     </div>`;
             });
@@ -1534,6 +1577,10 @@ function updatePlayheadUI() {
     if (ph) ph.style.left = x + 'px';
     if (phRuler) phRuler.style.left = x + 'px';
     document.getElementById('timeDisplay').innerText = formatTime(project.currentTime);
+    const sel = getSelectedItem();
+    if (sel && ((sel.type === 'audio') || ((sel.type === 'video' || sel.type === 'pip') && !sel.isImage))) {
+        drawVolumeKeyframeGraph(sel);
+    }
 }
 
 // タイムラインスクロールと上部固定時間ルーラーの横スクロール完全同期
@@ -1542,6 +1589,12 @@ const rulerViewportEl = document.getElementById('rulerViewport');
 timelineScrollEl.addEventListener('scroll', () => {
     rulerViewportEl.scrollLeft = timelineScrollEl.scrollLeft;
 });
+timelineScrollEl.addEventListener('wheel', (e) => {
+    if (e.shiftKey && e.deltaY !== 0) {
+        e.preventDefault();
+        timelineScrollEl.scrollLeft += e.deltaY;
+    }
+}, { passive: false });
 
 function formatTime(sec) {
     const m = Math.floor(sec / 60);
@@ -1745,6 +1798,7 @@ function syncInspector(item) {
     const isVideoMedia = (item.type === 'video' || item.type === 'pip') && !item.isImage;
     const hasAudioTrack = isAudio || isVideoMedia;
 
+    document.getElementById('audioKeyframePanel').classList.toggle('hidden', !hasAudioTrack);
     document.getElementById('audioOnlySection').classList.toggle('hidden', !isAudio);
     document.getElementById('audioEffectsSection').classList.toggle('hidden', !hasAudioTrack);
     document.getElementById('videoMediaSection').classList.toggle('hidden', !isVideoMedia);
@@ -1752,6 +1806,7 @@ function syncInspector(item) {
     document.getElementById('videoActionSection').classList.toggle('hidden', !(item.type === 'video' && !item.isImage));
 
     if (hasAudioTrack) {
+        renderVolumeKeyframesUI(item);
         const activeFx = item.audioEffects || [];
         document.querySelectorAll('.audio-fx-cb').forEach(cb => {
             cb.checked = activeFx.includes(cb.value);
@@ -1825,6 +1880,220 @@ function syncInspector(item) {
     renderKeyframeList(item);
 }
 
+// 🎚️ 音量キーフレームUI描画・グラフ・プリセット・操作イベント
+function drawVolumeKeyframeGraph(item) {
+    const gCanvas = document.getElementById('volKfGraph');
+    if (!gCanvas) return;
+    const gCtx = gCanvas.getContext('2d');
+    const w = gCanvas.width;
+    const h = gCanvas.height;
+    gCtx.clearRect(0, 0, w, h);
+
+    // 100%基準ガイドライン（中央）
+    const y100 = h * 0.5;
+    gCtx.strokeStyle = 'rgba(255,255,255,0.14)';
+    gCtx.setLineDash([4, 4]);
+    gCtx.lineWidth = 1;
+    gCtx.beginPath();
+    gCtx.moveTo(0, y100);
+    gCtx.lineTo(w, y100);
+    gCtx.stroke();
+    gCtx.setLineDash([]);
+
+    const dur = Math.max(0.05, item.duration || 1);
+    const steps = 60;
+
+    // ボリュームカーブ塗りつぶし＆折れ線
+    gCtx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+        const relT = (i / steps) * dur;
+        const gain = getClipVolumeGainAtTime(item, relT); // 0.0 ~ 2.0
+        const px = (i / steps) * w;
+        const py = h - (gain / 2.0) * h;
+        if (i === 0) gCtx.moveTo(px, py);
+        else gCtx.lineTo(px, py);
+    }
+    gCtx.strokeStyle = '#34d399';
+    gCtx.lineWidth = 2;
+    gCtx.stroke();
+
+    gCtx.lineTo(w, h);
+    gCtx.lineTo(0, h);
+    gCtx.closePath();
+    gCtx.fillStyle = 'rgba(52, 211, 153, 0.16)';
+    gCtx.fill();
+
+    // 各キーフレームの緑●ポイント描画
+    const vkfs = item.volumeKeyframes || [];
+    vkfs.forEach(vkf => {
+        const px = Math.max(4, Math.min(w - 4, (vkf.time / dur) * w));
+        const py = Math.max(4, Math.min(h - 4, h - ((vkf.vol / 100) / 2.0) * h));
+        gCtx.beginPath();
+        gCtx.arc(px, py, 4.5, 0, Math.PI * 2);
+        gCtx.fillStyle = '#10b981';
+        gCtx.fill();
+        gCtx.strokeStyle = '#ffffff';
+        gCtx.lineWidth = 1.5;
+        gCtx.stroke();
+    });
+
+    // 現在の再生ヘッド位置ライン（クリップ範囲内の場合）
+    const curRel = project.currentTime - item.start;
+    if (curRel >= 0 && curRel <= dur) {
+        const cx = (curRel / dur) * w;
+        gCtx.strokeStyle = '#ef4444';
+        gCtx.lineWidth = 1.5;
+        gCtx.beginPath();
+        gCtx.moveTo(cx, 0);
+        gCtx.lineTo(cx, h);
+        gCtx.stroke();
+    }
+}
+
+function renderVolumeKeyframesUI(item) {
+    drawVolumeKeyframeGraph(item);
+    const listEl = document.getElementById('volKfList');
+    const vkfs = item.volumeKeyframes || [];
+    if (vkfs.length === 0) {
+        listEl.innerHTML = `<div class="text-gray-500 text-[10px]">※グラフをクリックするか「+ 現在位置に追加」で音量キーフレームを打てます（現在は基準音量 ${item.volume}% 固定）</div>`;
+        return;
+    }
+    listEl.innerHTML = vkfs.map((vkf, idx) => `
+        <div class="flex items-center justify-between gap-1 bg-[#111827] px-2 py-1 rounded border border-emerald-500/30">
+            <span class="cursor-pointer text-emerald-300 font-mono hover:underline whitespace-nowrap" onclick="jumpToVolKeyframe(${idx})">🎚️ ${vkf.time.toFixed(2)}s</span>
+            <div class="flex items-center gap-1 flex-1 justify-end">
+                <input type="range" min="0" max="200" value="${vkf.vol}" class="w-16" oninput="updateVolKeyframeVal(${idx}, this.value)">
+                <span class="w-9 text-right font-bold text-white">${vkf.vol}%</span>
+                <button type="button" class="text-red-400 hover:text-red-300 font-bold pl-1" onclick="removeVolKeyframe(${idx})">✕</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+window.jumpToVolKeyframe = (idx) => {
+    const it = getSelectedItem();
+    if (!it || !it.volumeKeyframes || !it.volumeKeyframes[idx]) return;
+    project.currentTime = it.start + it.volumeKeyframes[idx].time;
+    updatePlayheadUI();
+    syncMediaElements(project.currentTime, false);
+    drawVolumeKeyframeGraph(it);
+};
+
+window.updateVolKeyframeVal = (idx, newVol) => {
+    const it = getSelectedItem();
+    if (!it || !it.volumeKeyframes || !it.volumeKeyframes[idx]) return;
+    it.volumeKeyframes[idx].vol = Math.max(0, Math.min(200, parseInt(newVol, 10) || 0));
+    renderVolumeKeyframesUI(it);
+    syncMediaElements(project.currentTime, project.isPlaying);
+};
+
+window.removeVolKeyframe = (idx) => {
+    const it = getSelectedItem();
+    if (!it || !it.volumeKeyframes) return;
+    it.volumeKeyframes.splice(idx, 1);
+    renderVolumeKeyframesUI(it);
+    renderTimeline();
+    syncMediaElements(project.currentTime, project.isPlaying);
+};
+
+function addOrUpdateVolumeKeyframeAt(item, relT, volPct) {
+    if (!item.volumeKeyframes) item.volumeKeyframes = [];
+    const clampedT = Math.max(0, Math.min(item.duration, Math.round(relT * 100) / 100));
+    const clampedV = Math.max(0, Math.min(200, Math.round(volPct)));
+    item.volumeKeyframes = item.volumeKeyframes.filter(k => Math.abs(k.time - clampedT) > 0.04);
+    item.volumeKeyframes.push({ time: clampedT, vol: clampedV });
+    item.volumeKeyframes.sort((a, b) => a.time - b.time);
+}
+
+document.getElementById('btnAddVolKf').addEventListener('click', () => {
+    const it = getSelectedItem();
+    if (!it) return;
+    const relT = Math.max(0, Math.min(it.duration, project.currentTime - it.start));
+    const curGain = getClipVolumeGainAtTime(it, relT);
+    addOrUpdateVolumeKeyframeAt(it, relT, Math.round(curGain * 100));
+    renderVolumeKeyframesUI(it);
+    renderTimeline();
+    syncMediaElements(project.currentTime, project.isPlaying);
+    showToast(`🎚️ ${relT.toFixed(2)}s に音量キーフレームを追加しました`);
+});
+
+document.getElementById('btnClearVolKf').addEventListener('click', () => {
+    const it = getSelectedItem();
+    if (!it) return;
+    it.volumeKeyframes = [];
+    renderVolumeKeyframesUI(it);
+    renderTimeline();
+    syncMediaElements(project.currentTime, project.isPlaying);
+    showToast('🎚️ 音量キーフレームをリセットしました');
+});
+
+document.getElementById('btnPresetFadeIn').addEventListener('click', () => {
+    const it = getSelectedItem();
+    if (!it) return;
+    const targetVol = it.volume !== undefined ? it.volume : 100;
+    const fadeDur = Math.min(it.duration * 0.5, 1.5);
+    it.volumeKeyframes = [
+        { time: 0, vol: 0 },
+        { time: Math.round(fadeDur * 100) / 100, vol: targetVol }
+    ];
+    renderVolumeKeyframesUI(it);
+    renderTimeline();
+    syncMediaElements(project.currentTime, project.isPlaying);
+    showToast('📈 フェードインの音量キーフレームを作成しました');
+});
+
+document.getElementById('btnPresetFadeOut').addEventListener('click', () => {
+    const it = getSelectedItem();
+    if (!it) return;
+    const targetVol = it.volume !== undefined ? it.volume : 100;
+    const fadeDur = Math.min(it.duration * 0.5, 1.5);
+    const fadeStart = Math.max(0, Math.round((it.duration - fadeDur) * 100) / 100);
+    it.volumeKeyframes = [
+        { time: fadeStart, vol: targetVol },
+        { time: Math.round(it.duration * 100) / 100, vol: 0 }
+    ];
+    renderVolumeKeyframesUI(it);
+    renderTimeline();
+    syncMediaElements(project.currentTime, project.isPlaying);
+    showToast('📉 フェードアウトの音量キーフレームを作成しました');
+});
+
+document.getElementById('btnPresetFadeBoth').addEventListener('click', () => {
+    const it = getSelectedItem();
+    if (!it) return;
+    const targetVol = it.volume !== undefined ? it.volume : 100;
+    const fadeDur = Math.min(it.duration * 0.35, 1.2);
+    const fadeInEnd = Math.round(fadeDur * 100) / 100;
+    const fadeOutStart = Math.max(fadeInEnd, Math.round((it.duration - fadeDur) * 100) / 100);
+    it.volumeKeyframes = [
+        { time: 0, vol: 0 },
+        { time: fadeInEnd, vol: targetVol },
+        { time: fadeOutStart, vol: targetVol },
+        { time: Math.round(it.duration * 100) / 100, vol: 0 }
+    ];
+    renderVolumeKeyframesUI(it);
+    renderTimeline();
+    syncMediaElements(project.currentTime, project.isPlaying);
+    showToast('⛰ 両端フェードの音量キーフレームを作成しました');
+});
+
+// 音量グラフ直接クリックでキーフレーム追加＆シーク
+document.getElementById('volKfGraph').addEventListener('mousedown', (e) => {
+    const it = getSelectedItem();
+    if (!it) return;
+    const rect = e.target.getBoundingClientRect();
+    const rx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const ry = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    const relT = rx * it.duration;
+    const volPct = Math.round((1 - ry) * 200);
+    addOrUpdateVolumeKeyframeAt(it, relT, volPct);
+    project.currentTime = it.start + relT;
+    updatePlayheadUI();
+    renderVolumeKeyframesUI(it);
+    renderTimeline();
+    syncMediaElements(project.currentTime, project.isPlaying);
+});
+
 // プロパティ変更バインディング
 function bindProp(elId, propName, parser = v => v, onAfter = null) {
     document.getElementById(elId).addEventListener('input', (e) => {
@@ -1874,6 +2143,7 @@ document.getElementById('propAudioVolume').addEventListener('input', (e) => {
     const it = getSelectedItem(); if (!it) return;
     it.volume = parseInt(e.target.value);
     document.getElementById('audioVolVal').innerText = it.volume + '%';
+    drawVolumeKeyframeGraph(it);
     syncMediaElements(project.currentTime, project.isPlaying);
 });
 document.getElementById('propAudioSpeed').addEventListener('input', (e) => {
@@ -1883,10 +2153,20 @@ document.getElementById('propAudioSpeed').addEventListener('input', (e) => {
     syncMediaElements(project.currentTime, project.isPlaying);
 });
 document.getElementById('propFadeIn').addEventListener('change', (e) => {
-    const it = getSelectedItem(); if (it) it.fadeIn = Math.max(0, parseFloat(e.target.value) || 0);
+    const it = getSelectedItem();
+    if (it) {
+        it.fadeIn = Math.max(0, parseFloat(e.target.value) || 0);
+        drawVolumeKeyframeGraph(it);
+        syncMediaElements(project.currentTime, project.isPlaying);
+    }
 });
 document.getElementById('propFadeOut').addEventListener('change', (e) => {
-    const it = getSelectedItem(); if (it) it.fadeOut = Math.max(0, parseFloat(e.target.value) || 0);
+    const it = getSelectedItem();
+    if (it) {
+        it.fadeOut = Math.max(0, parseFloat(e.target.value) || 0);
+        drawVolumeKeyframeGraph(it);
+        syncMediaElements(project.currentTime, project.isPlaying);
+    }
 });
 
 // 🎛️ 音のエフェクト重ねがけ・強度・全解除イベント
@@ -1921,6 +2201,7 @@ document.getElementById('propVideoVolume').addEventListener('input', (e) => {
     const it = getSelectedItem(); if (!it) return;
     it.volume = parseInt(e.target.value);
     document.getElementById('videoVolVal').innerText = it.volume + '%';
+    drawVolumeKeyframeGraph(it);
     syncMediaElements(project.currentTime, project.isPlaying);
 });
 document.getElementById('propVideoSpeed').addEventListener('input', (e) => {
@@ -1975,7 +2256,7 @@ document.getElementById('resetDeformBtn').addEventListener('click', () => {
     renderFrame();
 });
 
-// キーフレーム追加・一覧描画・時間補間計算
+// 視覚キーフレーム追加・一覧描画・時間補間計算
 document.getElementById('addKeyframeBtn').addEventListener('click', () => {
     const it = getSelectedItem(); if (!it) return;
     const relT = Math.max(0, Math.min(it.duration, project.currentTime - it.start));
@@ -2553,7 +2834,7 @@ function drawAnimatedText(targetCtx, it, t, timeIn, timeOut, w, h, interpState =
     targetCtx.restore();
 }
 
-// 再生制御とメディア要素同期
+// 再生制御とメディア要素同期（音量キーフレーム適用）
 function syncMediaElements(t, playing) {
     for (const it of project.items) {
         if (!it.mediaEl || it.isImage) continue;
@@ -2564,17 +2845,19 @@ function syncMediaElements(t, playing) {
 
         if (t >= it.start && t <= it.start + it.duration) {
             const relT = t - it.start;
-            const remT = (it.start + it.duration) - t;
             const targetMediaT = (it.mediaOffset || 0) + relT * speed;
-            let vol = (it.volume !== undefined ? it.volume : 100) / 100;
-            if (it.type === 'audio') {
-                if (it.fadeIn > 0 && relT < it.fadeIn) vol *= (relT / it.fadeIn);
-                if (it.fadeOut > 0 && remT < it.fadeOut) vol *= (remT / it.fadeOut);
+            const volGain = getClipVolumeGainAtTime(it, relT);
+
+            // WebAudio経路がある場合はvolGainNodeで200%まで制御し、mediaEl側は1.0に固定（未接続時は従来通りmediaEl.volume）
+            if (mediaAudioGraphCache.has(it.mediaEl)) {
+                it.mediaEl.volume = 1.0;
+                attachOrUpdateRealtimeAudioFx(it, volGain);
+            } else {
+                it.mediaEl.volume = Math.max(0, Math.min(1, volGain));
             }
-            it.mediaEl.volume = Math.max(0, Math.min(1, vol));
 
             if (playing) {
-                attachOrUpdateRealtimeAudioFx(it);
+                attachOrUpdateRealtimeAudioFx(it, volGain);
                 if (Math.abs(it.mediaEl.currentTime - targetMediaT) > 0.25) {
                     try { it.mediaEl.currentTime = targetMediaT; } catch (_) {}
                 }
@@ -2645,7 +2928,23 @@ function splitSelectedItem() {
     const speed = it.speed || 1.0;
     const firstDur = t - it.start;
     const secondDur = it.duration - firstDur;
+
+    // 音量キーフレームも分割位置に合わせて前後に分配
+    const splitVolPct = Math.round(getClipVolumeGainAtTime(it, firstDur) * 100);
+    const origVkfs = Array.isArray(it.volumeKeyframes) ? it.volumeKeyframes : [];
+    let firstVkfs = [], secondVkfs = [];
+    if (origVkfs.length > 0) {
+        firstVkfs = origVkfs.filter(k => k.time < firstDur).map(k => ({ ...k }));
+        firstVkfs.push({ time: Math.round(firstDur * 100) / 100, vol: splitVolPct });
+
+        secondVkfs = [{ time: 0, vol: splitVolPct }];
+        origVkfs.filter(k => k.time > firstDur).forEach(k => {
+            secondVkfs.push({ time: Math.round((k.time - firstDur) * 100) / 100, vol: k.vol });
+        });
+    }
+
     it.duration = firstDur;
+    it.volumeKeyframes = firstVkfs;
 
     let cloneEl = null;
     if (it.mediaEl) {
@@ -2666,6 +2965,7 @@ function splitSelectedItem() {
         start: t,
         duration: secondDur,
         mediaOffset: (it.mediaOffset || 0) + firstDur * speed,
+        volumeKeyframes: secondVkfs,
         mediaEl: cloneEl,
         fileRef: it.fileRef
     };
@@ -2719,7 +3019,7 @@ document.getElementById('importYmeInput').addEventListener('change', async (e) =
         setAspect(data.aspect || '16:9');
         project.bgColor = data.bgColor || '#000000';
         document.getElementById('canvasBgColorInput').value = project.bgColor;
-        project.items = (data.items || []).map(it => ({ ...it, id: idCounter++ }));
+        project.items = (data.items || []).map(it => ({ volumeKeyframes: [], ...it, id: idCounter++ }));
         updateTotalDuration();
         selectItem(null);
         renderTimeline(); renderFrame();
@@ -2819,7 +3119,7 @@ document.getElementById('confirmExportBtn').addEventListener('click', async () =
     }
 });
 
-// 方式A: リアルタイム再生録画（AudioContext基準クロック同期＋音エフェクト対応）
+// 方式A: リアルタイム再生録画（AudioContext基準クロック同期＋音エフェクト＋音量キーフレーム対応）
 async function runRealtimeRecordExport(outW, outH, fps, progressBar, statusText, confirmBtn) {
     if (!project.items.length) {
         statusText.innerText = '⚠️ 書き出す素材がありません';
@@ -2839,11 +3139,10 @@ async function runRealtimeRecordExport(outW, outH, fps, progressBar, statusText,
 
     for (const it of project.items) {
         if (it.mediaEl && !it.isImage) {
-            attachOrUpdateRealtimeAudioFx(it);
+            attachOrUpdateRealtimeAudioFx(it, getClipVolumeGainAtTime(it, 0));
         }
     }
 
-    // 事前シーク完了待機で起動ラグによる音ズレを防止
     const seekPromises = [];
     for (const it of project.items) {
         if (it.mediaEl && !it.isImage && it.start <= 0.1) {
@@ -2881,7 +3180,6 @@ async function runRealtimeRecordExport(outW, outH, fps, progressBar, statusText,
     recorder.start(200);
     statusText.innerText = `🎥 音同期録画中... (${outW}x${outH} / ${fps}fps)`;
 
-    // AudioContextのハードウェアクロックを基準にフレーム描画を完全同期
     const audioStartClock = sharedRecordAudioCtx.currentTime;
     const frameInterval = 1 / fps;
     let lastDrawnStep = -1;
@@ -2913,7 +3211,7 @@ async function runRealtimeRecordExport(outW, outH, fps, progressBar, statusText,
     requestAnimationFrame(recordTick);
 }
 
-// 方式B: WebCodecs 爆速MP4書き出し（フレーム完全同期＆音エフェクト対応）
+// 方式B: WebCodecs 爆速MP4書き出し（音量キーフレームオートメーション＋音エフェクト対応）
 async function runWebCodecsExport(outW, outH, fps, progressBar, statusText, confirmBtn) {
     if (!window.VideoEncoder || !window.AudioEncoder || typeof Mp4Muxer === 'undefined') {
         statusText.innerText = '❌ このブラウザはWebCodecsに非対応です。「🎥 動画を再生し録画する」方式を選択してください。';
@@ -2939,7 +3237,7 @@ async function runWebCodecsExport(outW, outH, fps, progressBar, statusText, conf
     const numChannels = 2;
 
     try {
-        statusText.innerText = '⚡ 1/3: 全トラックの音声＆音エフェクトを高速ミックス中...';
+        statusText.innerText = '⚡ 1/3: 全トラックの音声＆音量キーフレームを高速ミックス中...';
         const totalAudioSamples = Math.max(1, Math.ceil(maxEnd * sampleRate));
         const offlineCtx = new OfflineAudioContext(numChannels, totalAudioSamples, sampleRate);
         const decodedAudioCache = new Map();
@@ -2947,8 +3245,9 @@ async function runWebCodecsExport(outW, outH, fps, progressBar, statusText, conf
 
         for (const it of project.items) {
             if (!it.mediaEl || it.isImage || !it.fileRef) continue;
-            const vol = (it.volume !== undefined ? it.volume : 100) / 100;
-            if (vol <= 0) continue;
+            const hasVolKf = Array.isArray(it.volumeKeyframes) && it.volumeKeyframes.length > 0;
+            const baseVol = (it.volume !== undefined ? it.volume : 100) / 100;
+            if (!hasVolKf && baseVol <= 0) continue;
 
             if (!decodedAudioCache.has(it.fileRef)) {
                 try {
@@ -2968,24 +3267,18 @@ async function runWebCodecsExport(outW, outH, fps, progressBar, statusText, conf
                     srcNode.playbackRate.value = speed;
 
                     const gainNode = offlineCtx.createGain();
-                    gainNode.gain.setValueAtTime(vol, it.start);
-
                     const offset = Math.max(0, it.mediaOffset || 0);
                     const playDur = Math.min(it.duration, Math.max(0, (audioBuf.duration - offset) / speed));
 
-                    if (it.type === 'audio' && playDur > 0) {
-                        if (it.fadeIn > 0) {
-                            const fi = Math.min(it.fadeIn, playDur);
-                            gainNode.gain.setValueAtTime(0.0001, it.start);
-                            gainNode.gain.linearRampToValueAtTime(vol, it.start + fi);
-                        }
-                        if (it.fadeOut > 0) {
-                            const fo = Math.min(it.fadeOut, playDur);
-                            const foStart = Math.max(it.start, it.start + playDur - fo);
-                            gainNode.gain.setValueAtTime(vol, foStart);
-                            gainNode.gain.linearRampToValueAtTime(0.0001, it.start + playDur);
-                        }
+                    // 音量キーフレーム＆簡易フェードを50ms刻みでGainNodeへ高精度オートメーション
+                    const stepSec = 0.05;
+                    const startGain = getClipVolumeGainAtTime(it, 0);
+                    gainNode.gain.setValueAtTime(startGain, it.start);
+                    for (let rel = stepSec; rel <= playDur; rel += stepSec) {
+                        const gVal = getClipVolumeGainAtTime(it, rel);
+                        gainNode.gain.linearRampToValueAtTime(gVal, it.start + rel);
                     }
+                    gainNode.gain.linearRampToValueAtTime(getClipVolumeGainAtTime(it, playDur), it.start + playDur);
 
                     srcNode.connect(gainNode);
                     const mediaDurToPlay = Math.max(0.01, Math.min(audioBuf.duration - offset, it.duration * speed));
@@ -3115,7 +3408,7 @@ async function runWebCodecsExport(outW, outH, fps, progressBar, statusText, conf
         a.click();
 
         progressBar.style.width = '100%';
-        statusText.innerText = hasAnyAudioSource ? '✅ 音声＋音エフェクト付き爆速MP4書き出し完了！' : '✅ 爆速MP4書き出し完了！';
+        statusText.innerText = hasAnyAudioSource ? '✅ 音量キーフレーム＆音エフェクト付き爆速MP4完了！' : '✅ 爆速MP4書き出し完了！';
         confirmBtn.disabled = false;
         showToast('⚡ MP4の書き出しが完了しました');
     } catch (err) {
