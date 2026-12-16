@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>YuJitsuMasterEdit v.2.6 - Audio Volume Keyframes</title>
+    <title>YuJitsuMasterEdit v.2.6.1 - Multi-Layer Fix</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=Hachi+Maru+Pop&family=M+PLUS+Rounded+1c:wght@400;700;800&family=Noto+Sans+JP:wght@400;700;900&family=Noto+Serif+JP:wght@400;700;900&family=Reggae+One&family=RocknRoll+One&family=Zen+Maru+Gothic:wght@400;700;900&display=swap" rel="stylesheet">
@@ -67,7 +67,7 @@
             <div class="bg-gradient-to-br from-[#38bdf8] to-[#818cf8] text-black font-black px-2 py-0.5 rounded-lg text-xs sm:text-sm shadow">YM</div>
             <div>
                 <h1 class="text-xs sm:text-sm font-extrabold text-white tracking-wide flex items-center gap-1.5">
-                    YuJitsuMasterEdit <span class="release-badge text-[10px] sm:text-xs bg-gradient-to-r from-emerald-500/20 to-cyan-500/20 text-emerald-300 border border-emerald-400/50 px-2 py-0.5 rounded font-mono font-black">v.2.6 🎚️</span>
+                    YuJitsuMasterEdit <span class="release-badge text-[10px] sm:text-xs bg-gradient-to-r from-emerald-500/20 to-cyan-500/20 text-emerald-300 border border-emerald-400/50 px-2 py-0.5 rounded font-mono font-black">v.2.6.1 🎚️</span>
                 </h1>
                 <p class="hidden xl:block text-[10px] text-gray-400">音量キーフレーム（フェード・自由ポイント増減）・マルチレイヤー・4頂点変形・重ねがけ音エフェクト6種</p>
             </div>
@@ -535,7 +535,7 @@
                 <button class="tl-mode-btn px-2 py-0.5 rounded border border-[#374151] text-[11px] font-bold text-gray-300" data-mode="mosaic">🧩 モザイク</button>
                 <button class="tl-mode-btn px-2 py-0.5 rounded border border-[#374151] text-[11px] font-bold text-gray-300" data-mode="text">💬 テロップ</button>
                 <button class="tl-mode-btn px-2 py-0.5 rounded border border-[#374151] text-[11px] font-bold text-gray-300" data-mode="audio">🔊 音声</button>
-                <span id="tlModeHint" class="text-[10px] text-gray-500 ml-1 hidden sm:inline">映像は1レーン / 他ジャンルはL1〜L3表示</span>
+                <span id="tlModeHint" class="text-[10px] text-gray-500 ml-1 hidden sm:inline">映像は1レーン / 他は空きレイヤーへ自動配置</span>
             </div>
             <div class="flex items-center gap-2">
                 <span class="text-[10px] text-gray-500 hidden md:inline">ドラッグ移動 / 左右端トリム</span>
@@ -583,7 +583,17 @@
             <div class="space-y-3 max-h-80 overflow-y-auto text-xs pr-1">
                 <div class="bg-gradient-to-br from-[#030712] to-[#064e3b] p-3 rounded border border-emerald-400/70 space-y-1.5">
                     <div class="flex justify-between items-center">
-                        <span class="font-black text-emerald-300 flex items-center gap-1.5"><span class="text-base">🎚️</span> v.2.6 音量キーフレーム搭載版 (最新)</span>
+                        <span class="font-black text-emerald-300 flex items-center gap-1.5"><span class="text-base">🎚️</span> v.2.6.1 マルチレイヤー配置＆L3〜L10移動修正版 (最新)</span>
+                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-bold">🛠️ LAYER FIX</span>
+                    </div>
+                    <ul class="list-disc list-inside text-gray-200 space-y-1 text-[11px]">
+                        <li><b class="text-emerald-300">層の自動振り分け＆トラック指定追加：</b>すでにL1に素材がある場合は空いているL2〜L10へ自動配置！さらにタイムラインの好きなトラック（例：L3）をクリックしてから追加するとそのレイヤーに直接配置できます</li>
+                        <li><b class="text-sky-300">L3〜L10へのドラッグ移動修正：</b>「すべて」モードでも使用中のレイヤー数まで自動拡張表示され、ドラッグ時のトラック判定精度を向上させました</li>
+                    </ul>
+                </div>
+                <div class="bg-gradient-to-br from-[#030712] to-[#064e3b] p-3 rounded border border-emerald-400/50 space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <span class="font-black text-emerald-300 flex items-center gap-1.5"><span class="text-base">🎚️</span> v.2.6 音量キーフレーム搭載版</span>
                         <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-bold">🎚️ NEW FEATURE</span>
                     </div>
                     <ul class="list-disc list-inside text-gray-200 space-y-1 text-[11px]">
@@ -685,7 +695,7 @@
     </div>
 
 <script>
-const APP_VERSION = 'v.2.6';
+const APP_VERSION = 'v.2.6.1';
 
 const project = {
     aspect: '16:9',
@@ -699,6 +709,7 @@ const project = {
     isPlaying: false,
     selectedId: null,
     tlMode: 'all',
+    targetTrack: null, // ユーザーが最後にクリックしたトラック { type, layer }
     items: []
 };
 
@@ -1122,7 +1133,7 @@ document.querySelectorAll('.tl-mode-btn').forEach(btn => {
         project.tlMode = btn.dataset.mode;
         const hint = document.getElementById('tlModeHint');
         if (project.tlMode === 'all') {
-            hint.innerText = '映像は1レーン / 他ジャンルはL1〜L3表示';
+            hint.innerText = '映像は1レーン / 他は空きレイヤーへ自動配置';
         } else if (project.tlMode === 'video') {
             hint.innerText = '映像モード (1レーン専用表示)';
         } else {
@@ -1131,6 +1142,33 @@ document.querySelectorAll('.tl-mode-btn').forEach(btn => {
         renderTimeline();
     });
 });
+
+// 指定した時間・長さで空いているレイヤー（L1〜L10）を探す
+function findAvailableLayer(type, start, duration, preferredLayer = null) {
+    if (type === 'video') return 1;
+    const minGap = 0.01;
+    const end = start + duration;
+
+    const isLayerFree = (l) => {
+        return !project.items.some(x =>
+            x.type === type &&
+            x.layer === l &&
+            start < (x.start + x.duration - minGap) &&
+            end > (x.start + minGap)
+        );
+    };
+
+    // ユーザーが明示的に指定またはトラッククリックしていたレイヤーが空いていれば優先
+    if (preferredLayer && preferredLayer >= 1 && preferredLayer <= 10 && isLayerFree(preferredLayer)) {
+        return preferredLayer;
+    }
+
+    // L1〜L10で空いている最初のレイヤーを返す
+    for (let l = 1; l <= 10; l++) {
+        if (isLayerFree(l)) return l;
+    }
+    return preferredLayer || 1;
+}
 
 // 同一ジャンル・同一レイヤーでクリップが重ならないように自動調整する関数
 function resolveLayerOverlap(targetItem, preferShiftTime = false) {
@@ -1206,13 +1244,23 @@ initAnimCheckboxes();
 // アイテム作成ファクトリ
 function createItem(props) {
     const isVideo = props.type === 'video';
+    const itemType = props.type || 'text';
+    const itemStart = props.start !== undefined ? props.start : project.currentTime;
+    const itemDur = props.duration || 4.0;
+
+    let preferredLayer = props.layer || null;
+    if (!preferredLayer && project.targetTrack && project.targetTrack.type === itemType) {
+        preferredLayer = project.targetTrack.layer;
+    }
+    const resolvedLayer = isVideo ? 1 : findAvailableLayer(itemType, itemStart, itemDur, preferredLayer);
+
     const item = {
         id: idCounter++,
-        type: props.type || 'text',
+        type: itemType,
         name: props.name || 'アイテム',
-        layer: isVideo ? 1 : (props.layer || 1),
-        start: props.start !== undefined ? props.start : project.currentTime,
-        duration: props.duration || 4.0,
+        layer: resolvedLayer,
+        start: itemStart,
+        duration: itemDur,
         mediaOffset: props.mediaOffset || 0,
         x: props.x !== undefined ? props.x : 50,
         y: props.y !== undefined ? props.y : (props.type === 'text' ? 85 : 50),
@@ -1286,39 +1334,53 @@ function handleFileUpload(files, forcePip = false) {
             video.preload = 'auto';
             video.onloadedmetadata = () => {
                 const type = forcePip ? 'pip' : 'video';
-                const layer = 1;
-                const sameTrackItems = project.items.filter(x => x.type === type && x.layer === layer);
-                const startT = sameTrackItems.length ? Math.max(...sameTrackItems.map(x => x.start + x.duration)) : project.currentTime;
+                let layer = 1;
+                let startT = project.currentTime;
+                if (forcePip) {
+                    const prefL = (project.targetTrack && project.targetTrack.type === 'pip') ? project.targetTrack.layer : null;
+                    layer = findAvailableLayer('pip', startT, video.duration || 5, prefL);
+                } else {
+                    const sameTrackItems = project.items.filter(x => x.type === 'video' && x.layer === 1);
+                    startT = sameTrackItems.length ? Math.max(...sameTrackItems.map(x => x.start + x.duration)) : project.currentTime;
+                }
                 createItem({
                     type, name: file.name, layer, start: startT,
                     duration: video.duration || 5, mediaEl: video, mediaUrl: url, isImage: false, fileRef: file
                 });
-                showToast(`🎥 ${file.name} を${forcePip ? 'PiP' : '映像(1レーン)'}に追加しました`);
+                showToast(`🎥 ${file.name} を${forcePip ? `PiP L${layer}` : '映像(1レーン)'}に追加しました`);
             };
         } else if (isImage) {
             const img = new Image();
             img.src = url;
             img.onload = () => {
                 const type = forcePip ? 'pip' : 'video';
-                const layer = 1;
-                const sameTrackItems = project.items.filter(x => x.type === type && x.layer === layer);
-                const startT = sameTrackItems.length ? Math.max(...sameTrackItems.map(x => x.start + x.duration)) : project.currentTime;
+                let layer = 1;
+                let startT = project.currentTime;
+                if (forcePip) {
+                    const prefL = (project.targetTrack && project.targetTrack.type === 'pip') ? project.targetTrack.layer : null;
+                    layer = findAvailableLayer('pip', startT, 5.0, prefL);
+                } else {
+                    const sameTrackItems = project.items.filter(x => x.type === 'video' && x.layer === 1);
+                    startT = sameTrackItems.length ? Math.max(...sameTrackItems.map(x => x.start + x.duration)) : project.currentTime;
+                }
                 createItem({
                     type, name: file.name, layer, start: startT, duration: 5.0,
                     scale: forcePip ? 45 : 100, mediaEl: img, mediaUrl: url, isImage: true, fileRef: file
                 });
-                showToast(`🖼 ${file.name} を${forcePip ? 'PiP' : '映像(1レーン)'}に追加しました`);
+                showToast(`🖼 ${file.name} を${forcePip ? `PiP L${layer}` : '映像(1レーン)'}に追加しました`);
             };
         } else if (isAudio) {
             const audio = document.createElement('audio');
             audio.src = url;
             audio.preload = 'auto';
             audio.onloadedmetadata = () => {
+                const prefL = (project.targetTrack && project.targetTrack.type === 'audio') ? project.targetTrack.layer : null;
+                const layer = findAvailableLayer('audio', project.currentTime, audio.duration || 5, prefL);
                 createItem({
-                    type: 'audio', name: file.name, layer: 1,
+                    type: 'audio', name: file.name, layer,
                     duration: audio.duration || 5, mediaEl: audio, mediaUrl: url, fileRef: file
                 });
-                showToast(`🔊 ${file.name} を音声トラックに追加しました`);
+                showToast(`🔊 ${file.name} を音声 L${layer} に追加しました`);
             };
         }
     });
@@ -1329,21 +1391,22 @@ document.getElementById('pipUpload').addEventListener('change', (e) => handleFil
 
 // テロップ・モザイク・プリセット追加
 document.getElementById('addTextBtn').addEventListener('click', () => {
-    createItem({ type: 'text', name: 'テロップ', text: 'ここにテキストを入力', layer: 1 });
+    const it = createItem({ type: 'text', name: 'テロップ', text: 'ここにテキストを入力' });
+    showToast(`💬 テロップを L${it.layer} に追加しました`);
 });
 
 document.getElementById('addMosaicBtn').addEventListener('click', () => {
-    createItem({
-        type: 'mosaic', name: 'モザイク', layer: 1,
+    const it = createItem({
+        type: 'mosaic', name: 'モザイク',
         x: 50, y: 50, scale: 30, mosaicHeight: 25, mosaicType: 'pixel', mosaicStrength: 16
     });
-    showToast('🧩 モザイクを追加しました（プレビューで位置・サイズ調整可能）');
+    showToast(`🧩 モザイクを L${it.layer} に追加しました`);
 });
 
 document.querySelectorAll('.preset-btn').forEach(btn => {
     btn.addEventListener('click', () => {
         const p = btn.dataset.preset;
-        const item = createItem({ type: 'text', name: btn.innerText.trim(), layer: 1 });
+        const item = createItem({ type: 'text', name: btn.innerText.trim() });
         if (p === 'telop-pop') {
             Object.assign(item, { text: 'マジかよ！？', font: "'Dela Gothic One', sans-serif", color: '#facc15', stroke1Color: '#000000', stroke2Color: '#dc2626', entrances: ['bounce-in'], loops: ['pulse'] });
         } else if (p === 'telop-horror') {
@@ -1530,13 +1593,21 @@ function renderTimeline() {
     let tracksHtml = '';
 
     groups.forEach(g => {
+        const maxUsedLayer = project.items
+            .filter(it => it.type === g.type)
+            .reduce((max, it) => Math.max(max, it.layer || 1), 1);
+        const visibleCount = project.tlMode === 'all'
+            ? Math.min(10, Math.max(3, maxUsedLayer + 1))
+            : 10;
         const layerIndices = g.singleLane
             ? [1]
-            : (project.tlMode === 'all' ? [1, 2, 3] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+            : Array.from({ length: visibleCount }, (_, idx) => idx + 1);
 
         layerIndices.forEach(l => {
             const trackTitle = g.singleLane ? g.label : `${g.label} L${l}`;
-            labelsHtml += `<div class="h-[34px] border-b border-[#1f2937] flex items-center px-2 truncate" title="${trackTitle}">${trackTitle}</div>`;
+            const isTargetTrack = project.targetTrack && project.targetTrack.type === g.type && project.targetTrack.layer === l;
+            const activeLabelStyle = isTargetTrack ? 'background: rgba(56, 189, 248, 0.18); color: #38bdf8;' : '';
+            labelsHtml += `<div class="track-label-cell h-[34px] border-b border-[#1f2937] flex items-center justify-between px-2 truncate cursor-pointer hover:bg-[#1e293b]" data-type="${g.type}" data-layer="${l}" style="${activeLabelStyle}" title="クリックで新規追加先レイヤーに指定: ${trackTitle}"><span>${trackTitle}</span>${isTargetTrack ? '<span class="text-[9px] text-sky-400">●</span>' : ''}</div>`;
             const trackItems = project.items.filter(it => it.type === g.type && it.layer === l);
             let itemsHtml = '';
             trackItems.forEach(it => {
@@ -1565,6 +1636,18 @@ function renderTimeline() {
     tracksEl.innerHTML = tracksHtml;
     updatePlayheadUI();
 }
+
+// トラック名ラベルクリックで追加先レイヤーを指定
+document.getElementById('trackLabels').addEventListener('click', (e) => {
+    const cell = e.target.closest('.track-label-cell');
+    if (!cell) return;
+    const type = cell.dataset.type;
+    const layer = parseInt(cell.dataset.layer, 10) || 1;
+    project.targetTrack = { type, layer };
+    renderTimeline();
+    const names = { video:'映像', pip:'PiP', mosaic:'モザイク', text:'テロップ', audio:'音声' };
+    showToast(`🎯 新規追加先を「${names[type] || type} L${layer}」に指定しました`);
+});
 
 function escapeHtml(str) {
     return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
@@ -1659,6 +1742,14 @@ document.getElementById('tracksContainer').addEventListener('touchstart', (e) =>
 }, { passive: true });
 
 function onTrackPointerDown(e, clientX, clientY) {
+    const trackEl = e.target.closest('.timeline-track');
+    if (trackEl) {
+        project.targetTrack = {
+            type: trackEl.dataset.type,
+            layer: parseInt(trackEl.dataset.layer, 10) || 1
+        };
+    }
+
     const handleL = e.target.closest('.resize-handle-l');
     const handleR = e.target.closest('.resize-handle-r');
     const itemEl = e.target.closest('.timeline-item');
@@ -1701,12 +1792,13 @@ function onPointerMove(clientX, clientY) {
         it.start = Math.round(target * 100) / 100;
 
         if (it.type !== 'video' && typeof clientY === 'number') {
-            const elemBelow = document.elementFromPoint(clientX, clientY);
-            const trackBelow = elemBelow ? elemBelow.closest('.timeline-track') : null;
+            const elementsBelow = document.elementsFromPoint(clientX, clientY);
+            const trackBelow = elementsBelow.find(el => el.classList && el.classList.contains('timeline-track'));
             if (trackBelow && trackBelow.dataset.type === it.type) {
                 const newLayer = parseInt(trackBelow.dataset.layer, 10);
                 if (!isNaN(newLayer) && newLayer >= 1 && newLayer <= 10) {
                     it.layer = newLayer;
+                    project.targetTrack = { type: it.type, layer: newLayer };
                 }
             }
         }
