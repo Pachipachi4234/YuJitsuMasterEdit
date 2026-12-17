@@ -66,7 +66,7 @@
             <div class="bg-gradient-to-br from-[#38bdf8] to-[#818cf8] text-black font-black px-2 py-0.5 rounded-lg text-xs sm:text-sm shadow">YM</div>
             <div>
                 <h1 class="text-xs sm:text-sm font-extrabold text-white tracking-wide flex items-center gap-1.5">
-                    YuJitsuMasterEdit <span class="release-badge text-[10px] sm:text-xs bg-gradient-to-r from-indigo-500/20 to-sky-500/20 text-sky-300 border border-sky-400/50 px-2 py-0.5 rounded font-mono font-black">v.4.8 🔧</span>
+                    YuJitsuMasterEdit <span class="release-badge text-[10px] sm:text-xs bg-gradient-to-r from-indigo-500/20 to-sky-500/20 text-sky-300 border border-sky-400/50 px-2 py-0.5 rounded font-mono font-black">v.4.9 ⚓️</span>
                 </h1>
                 <p class="hidden xl:block text-[10px] text-gray-400">自動スクロール追従・Undo/Redo・クリップ複製・音量キーフレーム・4頂点変形・音エフェクト6種</p>
             </div>
@@ -631,7 +631,7 @@
     </div>
 
 <script>
-const APP_VERSION = 'v.4.8';
+const APP_VERSION = 'v.4.9';
 
 const project = {
     aspect: '16:9',
@@ -2104,37 +2104,81 @@ function mainLoop(now) {
 }
 requestAnimationFrame(mainLoop);
 
-document.getElementById('btnPlayPause').addEventListener('click', () => togglePlay());
-document.getElementById('btnPrevFrame').addEventListener('click', () => { togglePlay(false); project.currentTime = Math.max(0, project.currentTime - 1 / project.fps); updatePlayheadUI(); syncMediaElements(project.currentTime, false); renderFrame(); });
-document.getElementById('btnNextFrame').addEventListener('click', () => { togglePlay(false); project.currentTime = Math.min(project.totalDuration, project.currentTime + 1 / project.fps); updatePlayheadUI(); syncMediaElements(project.currentTime, false); renderFrame(); });
-
-// 分割・複製・削除
+// トランスポートボタン・分割・複製・削除・キーボードショートカットの復元
 function splitSelectedItem() {
     const it = getSelectedItem();
     if (!it) return showToast('⚠️ 分割するアイテムを選択してください');
     const t = project.currentTime;
-    if (t <= it.start + 0.05 || t >= it.start + it.duration - 0.05) return showToast('⚠️ 再生ヘッドをクリップの内側に移動してください');
-    const speed = it.speed || 1.0, firstDur = t - it.start, secondDur = it.duration - firstDur;
-    it.duration = firstDur;
-    let cloneEl = null;
-    if (it.mediaEl) {
-        cloneEl = it.isImage ? Object.assign(new Image(), { src: it.mediaUrl }) : Object.assign(document.createElement(it.type === 'audio' ? 'audio' : 'video'), { src: it.mediaUrl, playsInline: true, preload: 'auto', playbackRate: speed });
+    if (t <= it.start + 0.05 || t >= it.start + it.duration - 0.05) {
+        return showToast('⚠️ 再生ヘッドをクリップの内側に移動してください');
     }
-    const newItem = { ...JSON.parse(JSON.stringify({ ...it, mediaEl: null, fileRef: null })), id: idCounter++, start: t, duration: secondDur, mediaOffset: (it.mediaOffset || 0) + firstDur * speed, mediaEl: cloneEl, fileRef: it.fileRef };
+    const wasPlaying = project.isPlaying;
+    const speed = it.speed || 1.0;
+    const firstDur = t - it.start;
+    const secondDur = it.duration - firstDur;
+    it.duration = firstDur;
+
+    let cloneEl = null;
+    if (it.mediaEl && it.mediaUrl) {
+        if (it.isImage) {
+            cloneEl = new Image();
+            cloneEl.src = it.mediaUrl;
+        } else {
+            cloneEl = it.type === 'audio' ? document.createElement('audio') : document.createElement('video');
+            cloneEl.src = it.mediaUrl;
+            cloneEl.playsInline = true;
+            cloneEl.preload = 'auto';
+            cloneEl.playbackRate = speed;
+        }
+    }
+    const newItem = {
+        ...JSON.parse(JSON.stringify({ ...it, mediaEl: null, fileRef: null })),
+        id: idCounter++,
+        start: t,
+        duration: secondDur,
+        mediaOffset: (it.mediaOffset || 0) + firstDur * speed,
+        mediaEl: cloneEl,
+        fileRef: it.fileRef
+    };
     project.items.push(newItem);
-    saveHistory(); selectItem(newItem.id); renderTimeline(); renderFrame();
+    saveHistory();
+    selectItem(newItem.id);
+    renderTimeline();
+    syncMediaElements(project.currentTime, wasPlaying);
+    renderFrame();
     showToast('✂️ クリップを分割しました');
 }
 
 function duplicateSelectedItem() {
-    const orig = getSelectedItem(); if (!orig) return showToast('⚠️ 複製するアイテムを選択してください');
+    const it = getSelectedItem();
+    if (!it) return showToast('⚠️ 複製するアイテムを選択してください');
     let cloneEl = null;
-    if (orig.mediaEl) {
-        cloneEl = orig.isImage ? Object.assign(new Image(), { src: orig.mediaUrl }) : Object.assign(document.createElement(orig.type === 'audio' ? 'audio' : 'video'), { src: orig.mediaUrl, playsInline: true, preload: 'auto', playbackRate: orig.speed || 1.0 });
+    if (it.mediaEl && it.mediaUrl) {
+        if (it.isImage) {
+            cloneEl = new Image();
+            cloneEl.src = it.mediaUrl;
+        } else {
+            cloneEl = it.type === 'audio' ? document.createElement('audio') : document.createElement('video');
+            cloneEl.src = it.mediaUrl;
+            cloneEl.playsInline = true;
+            cloneEl.preload = 'auto';
+            cloneEl.playbackRate = it.speed || 1.0;
+        }
     }
-    const copy = { ...JSON.parse(JSON.stringify({ ...orig, mediaEl: null, fileRef: null })), id: idCounter++, start: orig.start + orig.duration, mediaEl: cloneEl, fileRef: orig.fileRef };
-    project.items.push(copy);
-    updateTotalDuration(); saveHistory(); selectItem(copy.id); renderTimeline(); renderFrame();
+    const dup = {
+        ...JSON.parse(JSON.stringify({ ...it, mediaEl: null, fileRef: null })),
+        id: idCounter++,
+        start: it.start + it.duration,
+        mediaEl: cloneEl,
+        fileRef: it.fileRef
+    };
+    resolveLayerOverlap(dup, true);
+    project.items.push(dup);
+    updateTotalDuration();
+    saveHistory();
+    selectItem(dup.id);
+    renderTimeline();
+    renderFrame();
     showToast('📋 クリップを複製しました');
 }
 
@@ -2142,9 +2186,23 @@ function deleteSelectedItem() {
     const it = getSelectedItem(); if (!it) return;
     if (it.mediaEl && !it.isImage) it.mediaEl.pause();
     project.items = project.items.filter(x => x.id !== it.id);
-    saveHistory(); selectItem(null); renderTimeline(); renderFrame();
+    saveHistory();
+    selectItem(null);
+    renderTimeline();
+    renderFrame();
 }
 
+document.getElementById('btnPlayPause').addEventListener('click', () => togglePlay());
+document.getElementById('btnPrevFrame').addEventListener('click', () => {
+    togglePlay(false);
+    project.currentTime = Math.max(0, project.currentTime - 1 / project.fps);
+    updatePlayheadUI(); syncMediaElements(project.currentTime, false); renderFrame();
+});
+document.getElementById('btnNextFrame').addEventListener('click', () => {
+    togglePlay(false);
+    project.currentTime = Math.min(project.totalDuration, project.currentTime + 1 / project.fps);
+    updatePlayheadUI(); syncMediaElements(project.currentTime, false); renderFrame();
+});
 document.getElementById('btnSplit').addEventListener('click', splitSelectedItem);
 document.getElementById('btnDuplicate').addEventListener('click', duplicateSelectedItem);
 document.getElementById('btnDelete').addEventListener('click', deleteSelectedItem);
@@ -2152,30 +2210,92 @@ document.getElementById('btnDelete').addEventListener('click', deleteSelectedIte
 window.addEventListener('keydown', (e) => {
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
     if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
-    else if (e.code === 'KeyS' && !e.ctrlKey && !e.metaKey) splitSelectedItem();
+    else if (e.code === 'KeyS') splitSelectedItem();
     else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyD') { e.preventDefault(); duplicateSelectedItem(); }
     else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); restoreHistory(historyIndex - 1); }
     else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY') { e.preventDefault(); restoreHistory(historyIndex + 1); }
     else if (e.code === 'Delete' || e.code === 'Backspace') deleteSelectedItem();
 });
 
-// .yme 保存・読込
-document.getElementById('exportYmeBtn').addEventListener('click', () => {
-    const data = { app: 'YuJitsuMasterEdit', version: APP_VERSION, aspect: project.aspect, bgColor: project.bgColor, items: project.items.map(it => ({ ...it, mediaEl: null, mediaUrl: null, fileRef: null })) };
+// .yme 保存・読込 (画像・動画・音声をBase64で埋め込み＆完全復元)
+function fileToDataUrl(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+    });
+}
+
+function dataUrlToBlobUrl(dataUrl) {
+    const arr = dataUrl.split(',');
+    const mimeMatch = arr[0].match(/:(.*?);/);
+    const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+    const bstr = atob(arr[1]);
+    let n = bstr.length;
+    const u8arr = new Uint8Array(n);
+    while (n--) u8arr[n] = bstr.charCodeAt(n);
+    return URL.createObjectURL(new Blob([u8arr], { type: mime }));
+}
+
+document.getElementById('exportYmeBtn').addEventListener('click', async () => {
+    showToast('💾 メディアを含めて .yme を書き出し中...');
+    const serializedItems = [];
+    for (const it of project.items) {
+        let mediaData = it.mediaData || null;
+        if (!mediaData && it.fileRef) {
+            try { mediaData = await fileToDataUrl(it.fileRef); } catch (e) { console.warn('メディア変換失敗:', it.name, e); }
+        }
+        serializedItems.push({ ...it, mediaEl: null, mediaUrl: null, fileRef: null, mediaData });
+    }
+    const data = { app: 'YuJitsuMasterEdit', version: APP_VERSION, aspect: project.aspect, bgColor: project.bgColor, items: serializedItems };
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
     a.download = `project_${Date.now()}.yme`; a.click();
+    showToast('✅ .yme 書き出し完了！（メディア同梱）');
 });
+
 document.getElementById('importYmeInput').addEventListener('change', async (e) => {
     const file = e.target.files[0]; if (!file) return;
+    showToast('📂 .yme を読み込み中...');
     try {
         const data = JSON.parse(await file.text());
         setAspect(data.aspect || '16:9');
         project.bgColor = data.bgColor || '#000000';
         document.getElementById('canvasBgColorInput').value = project.bgColor;
-        project.items = (data.items || []).map(it => ({ ...it, id: idCounter++ }));
+
+        const restoredItems = [];
+        for (const raw of (data.items || [])) {
+            const it = { ...raw, id: idCounter++, mediaEl: null, mediaUrl: null, fileRef: null };
+            if (it.mediaData) {
+                try {
+                    const url = dataUrlToBlobUrl(it.mediaData);
+                    it.mediaUrl = url;
+                    if (it.type === 'audio') {
+                        const audio = document.createElement('audio');
+                        audio.src = url; audio.preload = 'auto';
+                        it.mediaEl = audio;
+                    } else if (it.isImage) {
+                        const img = new Image();
+                        img.src = url;
+                        await new Promise(res => { img.onload = res; img.onerror = res; });
+                        it.mediaEl = img;
+                    } else if (it.type === 'video' || it.type === 'pip') {
+                        const video = document.createElement('video');
+                        video.src = url; video.crossOrigin = 'anonymous'; video.playsInline = true; video.preload = 'auto';
+                        it.mediaEl = video;
+                    }
+                } catch (err) {
+                    console.warn('メディア復元失敗:', it.name, err);
+                }
+            }
+            restoredItems.push(it);
+        }
+        project.items = restoredItems;
         updateTotalDuration(); saveHistory(); selectItem(null); renderTimeline(); renderFrame();
+        showToast('✅ .yme 読込完了！（画像・音声を復元しました）');
     } catch (err) { showToast('❌ .yme 読込エラー: ' + err.message); }
+    e.target.value = '';
 });
 
 // 書き出しモーダル
