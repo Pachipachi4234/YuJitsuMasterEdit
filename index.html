@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>YuJitsuMasterEdit v.4.8 - Playhead Full Height Fix</title>
+    <title>YuJitsuMasterEdit v.4.9</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=Hachi+Maru+Pop&family=M+PLUS+Rounded+1c:wght@400;700;800&family=Noto+Sans+JP:wght@400;700;900&family=Noto+Serif+JP:wght@400;700;900&family=Reggae+One&family=RocknRoll+One&family=Zen+Maru+Gothic:wght@400;700;900&display=swap" rel="stylesheet">
@@ -40,12 +40,6 @@
         #playheadHandle:active { cursor: grabbing; }
         #snapGuideLine { position: absolute; top: 0; bottom: 0; width: 2px; background: #facc15; box-shadow: 0 0 8px #facc15; z-index: 45; pointer-events: none; display: none; }
 
-        @keyframes pulseBadge {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.06); }
-        }
-        .release-badge { animation: pulseBadge 2.5s infinite ease-in-out; }
-
         .tab-btn.active { background: #1e293b; color: #38bdf8; border-bottom: 2px solid #38bdf8; }
         .mobile-nav-btn.active { background: #1e293b; color: #38bdf8; border-color: #38bdf8; }
         .tl-mode-btn.active { background: #38bdf8; color: #030712; border-color: #38bdf8; }
@@ -66,7 +60,7 @@
             <div class="bg-gradient-to-br from-[#38bdf8] to-[#818cf8] text-black font-black px-2 py-0.5 rounded-lg text-xs sm:text-sm shadow">YM</div>
             <div>
                 <h1 class="text-xs sm:text-sm font-extrabold text-white tracking-wide flex items-center gap-1.5">
-                    YuJitsuMasterEdit <span class="release-badge text-[10px] sm:text-xs bg-gradient-to-r from-indigo-500/20 to-sky-500/20 text-sky-300 border border-sky-400/50 px-2 py-0.5 rounded font-mono font-black">v.4.9 ⚓️</span>
+                    YuJitsuMasterEdit <span class="text-[10px] sm:text-xs bg-gradient-to-r from-indigo-500/20 to-sky-500/20 text-sky-300 border border-sky-400/50 px-2 py-0.5 rounded font-mono font-black">v.4.9 ⚓️</span>
                 </h1>
                 <p class="hidden xl:block text-[10px] text-gray-400">自動スクロール追従・Undo/Redo・クリップ複製・音量キーフレーム・4頂点変形・音エフェクト6種</p>
             </div>
@@ -563,12 +557,32 @@
             <div class="space-y-3 max-h-80 overflow-y-auto text-xs pr-1">
                 <div class="bg-gradient-to-br from-[#030712] to-[#083344] p-3 rounded border border-cyan-400/70 space-y-1.5">
                     <div class="flex justify-between items-center">
-                        <span class="font-black text-cyan-300 flex items-center gap-1.5"><span class="text-base">🧲</span> v.4.7 完全復元＆自動スクロール追従版 (最新)</span>
-                        <span class="text-[10px] bg-cyan-500/20 text-cyan-300 px-1.5 py-0.5 rounded font-bold">🚀 RESTORED</span>
+                        <span class="font-black text-cyan-300 flex items-center gap-1.5">v.4.9 (最新)</span>
+                        <span class="text-[10px] bg-cyan-500/20 text-cyan-300 px-1.5 py-0.5 rounded font-bold">FIX</span>
                     </div>
                     <ul class="list-disc list-inside text-gray-200 space-y-1 text-[11px]">
-                        <li><b class="text-cyan-300">タイムライン描画エンジン完全復元：</b>省略により消えていたタイムライン描画・ドラッグ移動・トリム・書き出しの全処理を完全復元しました</li>
-                        <li><b class="text-emerald-300">再生ヘッド自動スクロール追従・音量キーフレーム・Undo/Redo・複製：</b>すべて完全稼働します</li>
+                        <li>再生・停止・分割・複製・削除ボタンとショートカットキーを復元</li>
+                        <li>MP4書き出し（WebCodecs / リアルタイム録画）の処理を実装</li>
+                        <li>.yme ファイルのメディア埋め込み保存と読込復元を修正</li>
+                    </ul>
+                </div>
+                <div class="bg-[#030712] p-3 rounded border border-[#1f2937] space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-gray-200">v.4.8</span>
+                        <span class="text-[10px] bg-gray-700 text-gray-300 px-1.5 py-0.5 rounded font-bold">FIX</span>
+                    </div>
+                    <ul class="list-disc list-inside text-gray-300 space-y-1 text-[11px]">
+                        <li>赤い再生ヘッド線がタイムライン一番下まで届くよう高さを修正</li>
+                    </ul>
+                </div>
+                <div class="bg-[#030712] p-3 rounded border border-[#1f2937] space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-gray-200">v.4.7</span>
+                        <span class="text-[10px] bg-sky-500/20 text-sky-300 px-1.5 py-0.5 rounded font-bold">FEATURE</span>
+                    </div>
+                    <ul class="list-disc list-inside text-gray-300 space-y-1 text-[11px]">
+                        <li>再生中にタイムラインが赤い再生ヘッドに追従して自動スクロールする機能を追加</li>
+                        <li>タイムライン描画エンジンを完全復元</li>
                     </ul>
                 </div>
             </div>
