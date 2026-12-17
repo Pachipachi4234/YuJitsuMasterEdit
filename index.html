@@ -2245,6 +2245,12 @@ document.getElementById('exportYmeBtn').addEventListener('click', async () => {
         let mediaData = it.mediaData || null;
         if (!mediaData && it.fileRef) {
             try { mediaData = await fileToDataUrl(it.fileRef); } catch (e) { console.warn('メディア変換失敗:', it.name, e); }
+        } else if (!mediaData && it.mediaUrl && it.mediaUrl.startsWith('blob:')) {
+            try {
+                const res = await fetch(it.mediaUrl);
+                const blob = await res.blob();
+                mediaData = await fileToDataUrl(blob);
+            } catch (e) { console.warn('Blob変換失敗:', it.name, e); }
         }
         serializedItems.push({ ...it, mediaEl: null, mediaUrl: null, fileRef: null, mediaData });
     }
@@ -2274,15 +2280,17 @@ document.getElementById('importYmeInput').addEventListener('change', async (e) =
                     if (it.type === 'audio') {
                         const audio = document.createElement('audio');
                         audio.src = url; audio.preload = 'auto';
+                        await new Promise(res => { audio.onloadedmetadata = res; audio.onerror = res; setTimeout(res, 1500); });
                         it.mediaEl = audio;
                     } else if (it.isImage) {
                         const img = new Image();
                         img.src = url;
-                        await new Promise(res => { img.onload = res; img.onerror = res; });
+                        await new Promise(res => { img.onload = res; img.onerror = res; setTimeout(res, 1500); });
                         it.mediaEl = img;
                     } else if (it.type === 'video' || it.type === 'pip') {
                         const video = document.createElement('video');
-                        video.src = url; video.crossOrigin = 'anonymous'; video.playsInline = true; video.preload = 'auto';
+                        video.src = url; video.crossOrigin = 'anonymous'; video.playsInline = true; video.preload = 'auto'; video.muted = false;
+                        await new Promise(res => { video.onloadeddata = res; video.onloadedmetadata = res; video.onerror = res; setTimeout(res, 2000); });
                         it.mediaEl = video;
                     }
                 } catch (err) {
@@ -2292,8 +2300,14 @@ document.getElementById('importYmeInput').addEventListener('change', async (e) =
             restoredItems.push(it);
         }
         project.items = restoredItems;
-        updateTotalDuration(); saveHistory(); selectItem(null); renderTimeline(); renderFrame();
-        showToast('✅ .yme 読込完了！（画像・音声を復元しました）');
+        project.currentTime = 0;
+        updateTotalDuration();
+        saveHistory();
+        selectItem(null);
+        renderTimeline();
+        syncMediaElements(project.currentTime, false);
+        renderFrame();
+        showToast('✅ .yme 読込完了！（画像・動画・音声を復元しました）');
     } catch (err) { showToast('❌ .yme 読込エラー: ' + err.message); }
     e.target.value = '';
 });
@@ -2319,6 +2333,7 @@ document.getElementById('confirmExportBtn').addEventListener('click', async () =
     const q = parseInt(document.getElementById('exportQualitySelect').value, 10) || 1080;
     const outW = project.aspect === '16:9' ? (q === 1080 ? 1920 : q === 720 ? 1280 : 854) : (q === 1080 ? 1080 : q === 720 ? 720 : 480);
     const outH = project.aspect === '16:9' ? (q === 1080 ? 1080 : q === 720 ? 720 : 480) : (q === 1080 ? 1920 : q === 720 ? 1280 : 854);
+
     if (currentExportMode === 'screenshot') {
         const mime = document.getElementById('exportImageFormatSelect').value;
         const shot = document.createElement('canvas'); shot.width = outW; shot.height = outH;
@@ -2328,8 +2343,161 @@ document.getElementById('confirmExportBtn').addEventListener('click', async () =
         document.getElementById('exportModal').classList.add('hidden');
         return;
     }
-    showToast('🎬 書き出し処理を開始しました...');
-    document.getElementById('exportModal').classList.add('hidden');
+
+    const method = document.getElementById('exportMethodSelect').value;
+    const fps = parseInt(document.getElementById('exportFpsSelect').value, 10) || 30;
+    const totalDur = project.items.length
+        ? Math.max(...project.items.map(x => x.start + x.duration))
+        : 0;
+
+    if (totalDur <= 0) {
+        showToast('⚠️ 書き出すクリップがタイムラインにありません');
+        return;
+    }
+
+    const progressArea = document.getElementById('exportProgressArea');
+    const progressBar = document.getElementById('exportProgressBar');
+    const statusText = document.getElementById('exportStatusText');
+    const confirmBtn = document.getElementById('confirmExportBtn');
+    const cancelBtn = document.getElementById('cancelExportBtn');
+
+    progressArea.classList.remove('hidden');
+    confirmBtn.disabled = true;
+    cancelBtn.disabled = true;
+    progressBar.style.width = '0%';
+    statusText.innerText = '書き出し準備中...';
+    togglePlay(false);
+
+    const exportCanvas = document.createElement('canvas');
+    exportCanvas.width = outW;
+    exportCanvas.height = outH;
+    const exportCtx = exportCanvas.getContext('2d');
+
+    try {
+        if (method === 'webcodecs' && typeof VideoEncoder !== 'undefined' && typeof Mp4Muxer !== 'undefined') {
+            // H.264は偶数サイズ必須
+            const encW = outW % 2 === 0 ? outW : outW - 1;
+            const encH = outH % 2 === 0 ? outH : outH - 1;
+            exportCanvas.width = encW;
+            exportCanvas.height = encH;
+
+            const muxer = new Mp4Muxer.Muxer({
+                target: new Mp4Muxer.ArrayBufferTarget(),
+                video: { codec: 'avc', width: encW, height: encH },
+                fastStart: 'in-memory'
+            });
+
+            const videoEncoder = new VideoEncoder({
+                output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+                error: (e) => { throw e; }
+            });
+
+            const bitrate = q === 1080 ? 8_000_000 : (q === 720 ? 4_500_000 : 2_000_000);
+            videoEncoder.configure({
+                codec: 'avc1.42001f',
+                width: encW,
+                height: encH,
+                bitrate,
+                framerate: fps
+            });
+
+            const totalFrames = Math.max(1, Math.ceil(totalDur * fps));
+            for (let i = 0; i < totalFrames; i++) {
+                const t = i / fps;
+                // 動画要素を現在フレーム時刻に同期
+                for (const it of project.items) {
+                    if ((it.type === 'video' || it.type === 'pip') && it.mediaEl && !it.isImage) {
+                        if (t >= it.start && t <= it.start + it.duration) {
+                            const targetMediaT = (it.mediaOffset || 0) + (t - it.start) * (it.speed || 1.0);
+                            if (Math.abs(it.mediaEl.currentTime - targetMediaT) > 0.03) {
+                                await new Promise(resolve => {
+                                    const onSeeked = () => { it.mediaEl.removeEventListener('seeked', onSeeked); resolve(); };
+                                    it.mediaEl.addEventListener('seeked', onSeeked, { once: true });
+                                    try { it.mediaEl.currentTime = targetMediaT; } catch (_) { resolve(); }
+                                    setTimeout(resolve, 120);
+                                });
+                            }
+                        }
+                    }
+                }
+
+                renderFrame(exportCtx, t, true);
+                const timestamp = Math.round(t * 1_000_000);
+                const frame = new VideoFrame(exportCanvas, { timestamp });
+                videoEncoder.encode(frame, { keyFrame: i % (fps * 2) === 0 });
+                frame.close();
+
+                const pct = Math.round(((i + 1) / totalFrames) * 100);
+                progressBar.style.width = `${pct}%`;
+                statusText.innerText = `MP4合成中... ${pct}% (${i + 1} / ${totalFrames} フレーム)`;
+                if (i % 5 === 0) await new Promise(r => setTimeout(r, 0));
+            }
+
+            statusText.innerText = 'MP4ファイナライズ中...';
+            await videoEncoder.flush();
+            muxer.finalize();
+
+            const blob = new Blob([muxer.target.buffer], { type: 'video/mp4' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `yujitsu_export_${q}p_${Date.now()}.mp4`;
+            a.click();
+            showToast('✅ MP4書き出しが完了しました！');
+        } else {
+            // リアルタイム録画方式 (WebCodecs非対応時・スマホ向け)
+            if (method === 'webcodecs') {
+                statusText.innerText = 'WebCodecs非対応のためリアルタイム録画に切り替えます...';
+            }
+            const ac = ensureSharedAudioCtx();
+            const stream = exportCanvas.captureStream(fps);
+            if (sharedRecordDest && sharedRecordDest.stream) {
+                sharedRecordDest.stream.getAudioTracks().forEach(track => stream.addTrack(track));
+            }
+            const mimeType = MediaRecorder.isTypeSupported('video/mp4')
+                ? 'video/mp4'
+                : (MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus') ? 'video/webm;codecs=vp9,opus' : 'video/webm');
+            const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+            const recorder = new MediaRecorder(stream, { mimeType });
+            const chunks = [];
+            recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+
+            const donePromise = new Promise(resolve => { recorder.onstop = resolve; });
+            recorder.start();
+
+            const startWall = performance.now();
+            while (true) {
+                const elapsed = (performance.now() - startWall) / 1000;
+                if (elapsed >= totalDur) break;
+                syncMediaElements(elapsed, true);
+                renderFrame(exportCtx, elapsed, true);
+                const pct = Math.min(100, Math.round((elapsed / totalDur) * 100));
+                progressBar.style.width = `${pct}%`;
+                statusText.innerText = `録画書き出し中... ${pct}% (${elapsed.toFixed(1)}s / ${totalDur.toFixed(1)}s)`;
+                await new Promise(r => requestAnimationFrame(r));
+            }
+
+            syncMediaElements(totalDur, false);
+            recorder.stop();
+            await donePromise;
+
+            const blob = new Blob(chunks, { type: mimeType });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `yujitsu_record_${q}p_${Date.now()}.${ext}`;
+            a.click();
+            showToast(`✅ 書き出しが完了しました！(.${ext})`);
+        }
+        document.getElementById('exportModal').classList.add('hidden');
+    } catch (err) {
+        console.error('Export error:', err);
+        statusText.innerText = '❌ エラー: ' + err.message;
+        showToast('❌ 書き出しに失敗しました: ' + err.message);
+    } finally {
+        confirmBtn.disabled = false;
+        cancelBtn.disabled = false;
+        syncMediaElements(project.currentTime, false);
+        renderFrame();
+    }
 });
 
 // 初期化
