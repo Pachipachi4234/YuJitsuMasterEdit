@@ -53,40 +53,40 @@
     <!-- ヘッダー -->
     <header class="panel flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 flex-none border-b-2 border-b-[#38bdf8]">
         <div class="flex items-center gap-2 sm:gap-2.5">
-            <button id="changelogBtn" class="relative bg-[#1e293b] hover:bg-[#334155] border border-[#334155] w-7 h-7 rounded-lg flex items-center justify-center text-sm transition shadow" title="アップデート・変更内容を見る">
-                📪️
+            <button id="changelogBtn" class="relative bg-[#1e293b] hover:bg-[#334155] border border-[#334155] px-2 h-7 rounded-lg flex items-center justify-center text-xs font-bold transition shadow" title="アップデート・変更内容を見る">
+                更新
                 <span id="changelogBadge" class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-[#ef4444] border border-[#090d16] rounded-full"></span>
             </button>
             <div class="bg-gradient-to-br from-[#38bdf8] to-[#818cf8] text-black font-black px-2 py-0.5 rounded-lg text-xs sm:text-sm shadow">YM</div>
             <div>
                 <h1 class="text-xs sm:text-sm font-extrabold text-white tracking-wide flex items-center gap-1.5">
-                    YuJitsuMasterEdit <span class="text-[10px] sm:text-xs bg-gradient-to-r from-indigo-500/20 to-sky-500/20 text-sky-300 border border-sky-400/50 px-2 py-0.5 rounded font-mono font-black">v.4.9 ⚓️</span>
+                    YuJitsuMasterEdit <span class="text-[10px] sm:text-xs bg-gradient-to-r from-indigo-500/20 to-sky-500/20 text-sky-300 border border-sky-400/50 px-2 py-0.5 rounded font-mono font-black">v.4.9</span>
                 </h1>
                 <p class="hidden xl:block text-[10px] text-gray-400">自動スクロール追従・Undo/Redo・クリップ複製・音量キーフレーム・4頂点変形・音エフェクト6種</p>
             </div>
         </div>
         <div class="flex items-center gap-1.5 ml-auto">
-            <button id="btnUndo" class="bg-[#1e293b] hover:bg-[#334155] disabled:opacity-40 border border-[#334155] px-2 py-1 rounded text-xs font-bold text-gray-200 shadow" title="元に戻す (Ctrl+Z)" disabled>↩️</button>
-            <button id="btnRedo" class="bg-[#1e293b] hover:bg-[#334155] disabled:opacity-40 border border-[#334155] px-2 py-1 rounded text-xs font-bold text-gray-200 shadow" title="やり直す (Ctrl+Y)" disabled>↪️</button>
+            <button id="btnUndo" class="bg-[#1e293b] hover:bg-[#334155] disabled:opacity-40 border border-[#334155] px-2 py-1 rounded text-xs font-bold text-gray-200 shadow" title="元に戻す (Ctrl+Z)" disabled>戻す</button>
+            <button id="btnRedo" class="bg-[#1e293b] hover:bg-[#334155] disabled:opacity-40 border border-[#334155] px-2 py-1 rounded text-xs font-bold text-gray-200 shadow" title="やり直す (Ctrl+Y)" disabled>進む</button>
             <button id="exportYmeBtn" class="bg-[#1e293b] hover:bg-[#334155] border border-[#334155] px-2 py-1 rounded text-xs font-bold text-amber-300 shadow flex items-center gap-1" title="編集状況を.ymeファイルとして保存">
-                💾 .yme書き出し
+                .yme書き出し
             </button>
             <label class="bg-[#1e293b] hover:bg-[#334155] border border-[#334155] px-2 py-1 rounded text-xs font-bold text-emerald-300 shadow cursor-pointer flex items-center gap-1" title=".ymeプロジェクトを読み込み">
-                📂 .yme読込
+                .yme読込
                 <input type="file" id="importYmeInput" accept=".yme,.json" class="hidden">
             </label>
-            <button id="exportFrameBtn" class="bg-[#1e293b] hover:bg-[#334155] border border-[#334155] px-2 py-1 rounded text-xs font-bold text-gray-200 shadow">📸 スクショ</button>
+            <button id="exportFrameBtn" class="bg-[#1e293b] hover:bg-[#334155] border border-[#334155] px-2 py-1 rounded text-xs font-bold text-gray-200 shadow">スクショ</button>
             <button id="exportMp4Btn" class="bg-gradient-to-r from-[#2563eb] to-[#7c3aed] hover:from-[#1d4ed8] hover:to-[#6d28d9] text-white px-2.5 py-1 rounded text-xs font-bold shadow flex items-center gap-1">
-                <span>🎬 MP4書き出し</span>
+                <span>MP4書き出し</span>
             </button>
         </div>
     </header>
 
     <!-- モバイル用ナビゲーションバー -->
     <nav class="flex lg:hidden gap-1 bg-[#111827] p-1 rounded border border-[#1f2937] flex-none">
-        <button class="mobile-nav-btn active flex-1 py-1.5 text-xs font-bold rounded border border-transparent text-gray-400" data-target="leftPane">📁 素材・ツール</button>
-        <button class="mobile-nav-btn flex-1 py-1.5 text-xs font-bold rounded border border-transparent text-gray-400" data-target="centerPane">🎬 プレビュー</button>
-        <button class="mobile-nav-btn flex-1 py-1.5 text-xs font-bold rounded border border-transparent text-gray-400" data-target="rightPane">⚙️ 選択設定</button>
+        <button class="mobile-nav-btn active flex-1 py-1.5 text-xs font-bold rounded border border-transparent text-gray-400" data-target="leftPane">素材・ツール</button>
+        <button class="mobile-nav-btn flex-1 py-1.5 text-xs font-bold rounded border border-transparent text-gray-400" data-target="centerPane">プレビュー</button>
+        <button class="mobile-nav-btn flex-1 py-1.5 text-xs font-bold rounded border border-transparent text-gray-400" data-target="rightPane">選択設定</button>
     </nav>
 
     <!-- メイン3カラム -->
@@ -95,10 +95,10 @@
         <!-- 左カラム：素材・自動化・プラグイン・便利ツール -->
         <div id="leftPane" class="panel lg:col-span-3 flex flex-col lg:overflow-hidden min-h-0">
             <div class="flex border-b border-[#1f2937] text-[11px] font-bold flex-none overflow-x-auto">
-                <button class="tab-btn active flex-1 py-1.5 px-1 text-center text-gray-400 hover:text-white whitespace-nowrap" data-tab="tab-media">📁 素材</button>
-                <button class="tab-btn flex-1 py-1.5 px-1 text-center text-gray-400 hover:text-white whitespace-nowrap" data-tab="tab-auto">⚡ 自動化</button>
-                <button class="tab-btn flex-1 py-1.5 px-1 text-center text-gray-400 hover:text-white whitespace-nowrap" data-tab="tab-tools">🛠 便利ツール</button>
-                <button class="tab-btn flex-1 py-1.5 px-1 text-center text-gray-400 hover:text-white whitespace-nowrap" data-tab="tab-plugin">🧩 .shml</button>
+                <button class="tab-btn active flex-1 py-1.5 px-1 text-center text-gray-400 hover:text-white whitespace-nowrap" data-tab="tab-media">素材</button>
+                <button class="tab-btn flex-1 py-1.5 px-1 text-center text-gray-400 hover:text-white whitespace-nowrap" data-tab="tab-auto">自動化</button>
+                <button class="tab-btn flex-1 py-1.5 px-1 text-center text-gray-400 hover:text-white whitespace-nowrap" data-tab="tab-tools">便利ツール</button>
+                <button class="tab-btn flex-1 py-1.5 px-1 text-center text-gray-400 hover:text-white whitespace-nowrap" data-tab="tab-plugin">.shml</button>
             </div>
 
             <!-- タブ1: 素材・追加 -->
@@ -106,12 +106,12 @@
                 <div class="space-y-1.5 border-b border-[#1f2937] pb-2">
                     <h3 class="font-bold text-[#38bdf8]">1. メディア追加</h3>
                     <label class="block w-full bg-[#1e293b] hover:bg-[#334155] border border-dashed border-[#475569] rounded p-1.5 text-center cursor-pointer transition">
-                        <span class="block font-bold text-white mb-0.5">🎥 映像 / 🖼 画像 / 🔊 音声ファイル追加</span>
+                        <span class="block font-bold text-white mb-0.5">映像 / 画像 / 音声ファイル追加</span>
                         <span class="text-[10px] text-gray-400">動画・画像は「映像(1レーン)」へ、音声は「音声」へ自動配置</span>
                         <input type="file" id="mediaUpload" accept="video/*,image/*,audio/*" multiple class="hidden">
                     </label>
                     <label class="block w-full bg-[#2e1065] hover:bg-[#3b0764] border border-[#6b21a8] rounded p-1.5 text-center cursor-pointer transition">
-                        <span class="block font-bold text-purple-200 mb-0.5">🖼 画像・動画をワイプ(PiP)追加</span>
+                        <span class="block font-bold text-purple-200 mb-0.5">画像・動画をワイプ(PiP)追加</span>
                         <span class="text-[10px] text-purple-300">図形変形(ルビ)対応のoverlay配置</span>
                         <input type="file" id="pipUpload" accept="image/*,video/*" multiple class="hidden">
                     </label>
@@ -120,8 +120,8 @@
                 <div class="space-y-1.5 border-b border-[#1f2937] pb-2">
                     <h3 class="font-bold text-[#38bdf8]">2. テロップ・モザイク追加</h3>
                     <div class="grid grid-cols-2 gap-1.5">
-                        <button id="addTextBtn" class="bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold py-1.5 px-2 rounded shadow text-center">💬 テロップ追加</button>
-                        <button id="addMosaicBtn" class="bg-[#0d9488] hover:bg-[#0f766e] text-white font-bold py-1.5 px-2 rounded shadow text-center">🧩 モザイク追加</button>
+                        <button id="addTextBtn" class="bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold py-1.5 px-2 rounded shadow text-center">テロップ追加</button>
+                        <button id="addMosaicBtn" class="bg-[#0d9488] hover:bg-[#0f766e] text-white font-bold py-1.5 px-2 rounded shadow text-center">モザイク追加</button>
                     </div>
                     <p class="text-[10px] text-gray-400">※モザイクは右設定で「ピクセル状」「ブラー(ぼかし)」や強さ・座標を変更できます。</p>
                 </div>
@@ -129,10 +129,10 @@
                 <div class="space-y-1.5">
                     <h3 class="font-bold text-[#38bdf8]">3. クイック演出プリセット</h3>
                     <div class="grid grid-cols-2 gap-1.5">
-                        <button class="preset-btn bg-[#1f2937] hover:bg-[#374151] p-1.5 rounded text-left border border-[#374151]" data-preset="telop-pop">✨ ポップ強調テロップ</button>
-                        <button class="preset-btn bg-[#1f2937] hover:bg-[#374151] p-1.5 rounded text-left border border-[#374151]" data-preset="telop-horror">👻 ホラー震えテロップ</button>
-                        <button class="preset-btn bg-[#1f2937] hover:bg-[#374151] p-1.5 rounded text-left border border-[#374151]" data-preset="telop-news">📺 ニュース見出し風</button>
-                        <button class="preset-btn bg-[#1f2937] hover:bg-[#374151] p-1.5 rounded text-left border border-[#374151]" data-preset="telop-gaming">🌈 ゲーミング虹色</button>
+                        <button class="preset-btn bg-[#1f2937] hover:bg-[#374151] p-1.5 rounded text-left border border-[#374151]" data-preset="telop-pop">ポップ強調テロップ</button>
+                        <button class="preset-btn bg-[#1f2937] hover:bg-[#374151] p-1.5 rounded text-left border border-[#374151]" data-preset="telop-horror">ホラー震えテロップ</button>
+                        <button class="preset-btn bg-[#1f2937] hover:bg-[#374151] p-1.5 rounded text-left border border-[#374151]" data-preset="telop-news">ニュース見出し風</button>
+                        <button class="preset-btn bg-[#1f2937] hover:bg-[#374151] p-1.5 rounded text-left border border-[#374151]" data-preset="telop-gaming">ゲーミング虹色</button>
                     </div>
                 </div>
             </div>
@@ -140,24 +140,24 @@
             <!-- タブ2: 自動化 -->
             <div id="tab-auto" class="tab-content hidden p-3 space-y-4 overflow-y-auto flex-1 text-xs">
                 <div class="space-y-2 border-b border-[#1f2937] pb-3">
-                    <h3 class="font-bold text-amber-400 flex items-center gap-1">⚡ 動画/音声からの無音自動カット</h3>
+                    <h3 class="font-bold text-amber-400 flex items-center gap-1">動画/音声からの無音自動カット</h3>
                     <p class="text-[11px] text-gray-400">選択中の映像または音声クリップから無音区間を自動検出し、発話部分だけを詰めて並べ直します。</p>
                     <div class="grid grid-cols-2 gap-2">
                         <div><label class="text-[10px] text-gray-400">無音しきい値 (dB)</label><input type="number" id="autoCutThresh" value="-35" class="input-ui"></div>
                         <div><label class="text-[10px] text-gray-400">最小無音長 (秒)</label><input type="number" id="autoCutMinDur" value="0.4" step="0.1" class="input-ui"></div>
                     </div>
-                    <button id="runAutoCutBtn" class="w-full bg-amber-600 hover:bg-amber-500 text-black font-bold py-2 rounded mt-1">✂️ 自動ジェットカット実行</button>
+                    <button id="runAutoCutBtn" class="w-full bg-amber-600 hover:bg-amber-500 text-black font-bold py-2 rounded mt-1">自動ジェットカット実行</button>
                 </div>
 
                 <div class="space-y-2">
-                    <h3 class="font-bold text-emerald-400 flex items-center gap-1">📝 台本テキスト一括テロップ化</h3>
+                    <h3 class="font-bold text-emerald-400 flex items-center gap-1">台本テキスト一括テロップ化</h3>
                     <p class="text-[11px] text-gray-400">改行区切りの台本からテロップブロックを連続生成します。</p>
                     <textarea id="autoScriptInput" rows="4" class="input-ui" placeholder="ここにセリフを入力&#10;1行ごとに1ブロックになります"></textarea>
                     <div class="flex items-center gap-2">
                         <label class="text-[10px] text-gray-400">1行あたりの秒数:</label>
                         <input type="number" id="autoScriptDur" value="2.5" step="0.5" class="input-ui w-20">
                     </div>
-                    <button id="runAutoScriptBtn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 rounded">💬 一括テロップ生成</button>
+                    <button id="runAutoScriptBtn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 rounded">一括テロップ生成</button>
                 </div>
             </div>
 
@@ -165,10 +165,10 @@
             <div id="tab-tools" class="tab-content hidden flex-col flex-1 min-h-0 p-2 gap-2 text-xs">
                 <div class="flex items-center justify-between gap-1 flex-none bg-[#030712] p-1.5 rounded border border-[#1f2937]">
                     <div class="flex gap-1 flex-1">
-                        <button class="quick-tool-btn active flex-1 bg-[#0284c7] text-white font-bold py-1 px-2 rounded text-[11px]" data-url="https://Pachipachi4234.github.io/filenup/">📦 filenup!</button>
-                        <button class="quick-tool-btn flex-1 bg-[#1e293b] hover:bg-[#334155] text-gray-300 font-bold py-1 px-2 rounded text-[11px]" data-url="https://gigafile.nu">🚀 ギガファイル便</button>
+                        <button class="quick-tool-btn active flex-1 bg-[#0284c7] text-white font-bold py-1 px-2 rounded text-[11px]" data-url="https://Pachipachi4234.github.io/filenup/">filenup!</button>
+                        <button class="quick-tool-btn flex-1 bg-[#1e293b] hover:bg-[#334155] text-gray-300 font-bold py-1 px-2 rounded text-[11px]" data-url="https://gigafile.nu">ギガファイル便</button>
                     </div>
-                    <a id="quickToolExternal" href="https://Pachipachi4234.github.io/filenup/" target="_blank" rel="noopener noreferrer" class="bg-[#1e293b] hover:bg-[#334155] text-sky-300 px-2 py-1 rounded text-[11px] font-bold border border-[#334155]" title="新しいタブで開く">↗</a>
+                    <a id="quickToolExternal" href="https://Pachipachi4234.github.io/filenup/" target="_blank" rel="noopener noreferrer" class="bg-[#1e293b] hover:bg-[#334155] text-sky-300 px-2 py-1 rounded text-[11px] font-bold border border-[#334155]" title="新しいタブで開く">開く</a>
                 </div>
                 <div class="flex-1 bg-white rounded overflow-hidden border border-[#374151] min-h-[260px] relative">
                     <iframe id="quickToolFrame" src="https://Pachipachi4234.github.io/filenup/" class="w-full h-full border-0" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"></iframe>
@@ -177,14 +177,14 @@
 
             <!-- タブ4: .shml プラグイン -->
             <div id="tab-plugin" class="tab-content hidden p-3 space-y-3 overflow-y-auto flex-1 text-xs">
-                <h3 class="font-bold text-purple-400">🧩 .shml 独自スクリプト実行</h3>
+                <h3 class="font-bold text-purple-400">.shml 独自スクリプト実行</h3>
                 <p class="text-[11px] text-gray-400">独自拡張子 <code class="text-purple-300">.shml</code> のマクロを読み込むか、直接記述してタイムラインやスタイルを自動構築できます。</p>
                 <label class="block w-full bg-[#1e293b] hover:bg-[#334155] border border-purple-500/50 rounded p-2 text-center cursor-pointer">
-                    <span class="font-bold text-purple-300">📂 .shml ファイルを読込</span>
+                    <span class="font-bold text-purple-300">.shml ファイルを読込</span>
                     <input type="file" id="shmlUpload" accept=".shml,.xml,.txt" class="hidden">
                 </label>
                 <textarea id="shmlEditor" rows="7" class="input-ui font-mono text-[11px]" placeholder='<shml version="1.0">&#10;  <add type="text" text="プラグインから生成！" start="0" dur="3" color="#38bdf8" />&#10;</shml>'></textarea>
-                <button id="runShmlBtn" class="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold py-2 rounded">▶ .shml スクリプト実行</button>
+                <button id="runShmlBtn" class="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold py-2 rounded">.shml スクリプト実行</button>
             </div>
         </div>
 
@@ -193,8 +193,8 @@
             <div class="flex flex-wrap justify-between items-center gap-1.5 mb-1.5 text-xs flex-none bg-[#030712] p-1 rounded border border-[#1f2937]">
                 <div class="flex items-center gap-1.5">
                     <span class="text-gray-400 font-bold text-[11px]">画面:</span>
-                    <button id="aspectLandscapeBtn" class="bg-[#38bdf8] text-black font-bold px-2 py-0.5 rounded text-[11px]">🖥 横動画 (16:9)</button>
-                    <button id="aspectShortsBtn" class="bg-[#1e293b] text-gray-300 hover:text-white font-bold px-2 py-0.5 rounded text-[11px]">📱 Shorts (9:16)</button>
+                    <button id="aspectLandscapeBtn" class="bg-[#38bdf8] text-black font-bold px-2 py-0.5 rounded text-[11px]">横動画 (16:9)</button>
+                    <button id="aspectShortsBtn" class="bg-[#1e293b] text-gray-300 hover:text-white font-bold px-2 py-0.5 rounded text-[11px]">Shorts (9:16)</button>
                     <label class="flex items-center gap-1 bg-[#1e293b] px-1.5 py-0.5 rounded border border-[#374151] cursor-pointer" title="キャンバスの背景色を変更">
                         <span class="text-[10px] text-gray-300">背景色</span>
                         <input type="color" id="canvasBgColorInput" value="#000000" class="w-4 h-4 bg-transparent border-0 cursor-pointer">
@@ -202,7 +202,7 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <label class="flex items-center gap-1 cursor-pointer text-[11px]"><input type="checkbox" id="showSafeZone" checked> 枠</label>
-                    <label class="flex items-center gap-1 cursor-pointer text-[11px] text-yellow-300 font-bold"><input type="checkbox" id="deformModeToggle"> 📐 4頂点変形</label>
+                    <label class="flex items-center gap-1 cursor-pointer text-[11px] text-yellow-300 font-bold"><input type="checkbox" id="deformModeToggle"> 4頂点変形</label>
                 </div>
             </div>
 
@@ -213,12 +213,12 @@
 
             <div class="flex flex-wrap items-center justify-between gap-1.5 mt-1.5 bg-[#030712] p-1.5 rounded border border-[#1f2937] flex-none">
                 <div class="flex items-center gap-1">
-                    <button id="btnPrevFrame" class="bg-[#1f2937] hover:bg-[#374151] px-2 py-1 rounded text-xs" title="1フレーム戻る">⏮</button>
-                    <button id="btnPlayPause" class="bg-[#38bdf8] hover:bg-[#0284c7] text-black font-bold px-3 sm:px-4 py-1 rounded text-xs">▶ 再生</button>
-                    <button id="btnNextFrame" class="bg-[#1f2937] hover:bg-[#374151] px-2 py-1 rounded text-xs" title="1フレーム進む">⏭</button>
-                    <button id="btnSplit" class="bg-amber-600/20 text-amber-400 border border-amber-600/50 hover:bg-amber-600/40 px-2 py-1 rounded text-xs ml-1" title="再生ヘッド位置で分割 (S)">✂️ 分割</button>
-                    <button id="btnDuplicate" class="bg-sky-600/20 text-sky-300 border border-sky-500/50 hover:bg-sky-600/40 px-2 py-1 rounded text-xs" title="選択アイテムを複製 (Ctrl+D)">📋 複製</button>
-                    <button id="btnDelete" class="bg-red-600/20 text-red-400 border border-red-600/50 hover:bg-red-600/40 px-2 py-1 rounded text-xs" title="選択アイテムを削除 (Del)">🗑</button>
+                    <button id="btnPrevFrame" class="bg-[#1f2937] hover:bg-[#374151] px-2 py-1 rounded text-xs" title="1フレーム戻る">⇤</button>
+                    <button id="btnPlayPause" class="bg-[#38bdf8] hover:bg-[#0284c7] text-black font-bold px-3 sm:px-4 py-1 rounded text-xs">再生</button>
+                    <button id="btnNextFrame" class="bg-[#1f2937] hover:bg-[#374151] px-2 py-1 rounded text-xs" title="1フレーム進む">⇥</button>
+                    <button id="btnSplit" class="bg-amber-600/20 text-amber-400 border border-amber-600/50 hover:bg-amber-600/40 px-2 py-1 rounded text-xs ml-1" title="再生ヘッド位置で分割 (S)">分割</button>
+                    <button id="btnDuplicate" class="bg-sky-600/20 text-sky-300 border border-sky-500/50 hover:bg-sky-600/40 px-2 py-1 rounded text-xs" title="選択アイテムを複製 (Ctrl+D)">複製</button>
+                    <button id="btnDelete" class="bg-red-600/20 text-red-400 border border-red-600/50 hover:bg-red-600/40 px-2 py-1 rounded text-xs" title="選択アイテムを削除 (Del)">削除</button>
                 </div>
                 <div class="font-mono text-xs sm:text-sm font-bold text-[#38bdf8]">
                     <span id="timeDisplay">00:00.00</span> <span class="text-gray-600 text-xs">/</span> <span id="totalTimeDisplay" class="text-gray-400 text-xs">00:30.00</span>
@@ -233,7 +233,7 @@
         <!-- 右カラム：選択アイテム・インスペクター -->
         <div id="rightPane" class="panel lg:col-span-3 flex flex-col lg:overflow-hidden min-h-0">
             <div class="p-2.5 border-b border-[#1f2937] font-bold text-xs text-[#38bdf8] flex justify-between items-center flex-none">
-                <span>⚙️ 選択アイテム設定</span>
+                <span>選択アイテム設定</span>
                 <span id="selectedBadge" class="bg-[#1e293b] text-gray-300 px-2 py-0.5 rounded text-[10px]">未選択</span>
             </div>
 
@@ -244,7 +244,7 @@
             <div id="inspectorContent" class="hidden flex-1 overflow-y-auto p-3 space-y-3 text-xs">
                 <!-- 基本時間 -->
                 <div class="bg-[#030712] p-2 rounded border border-[#1f2937] space-y-2">
-                    <div class="font-bold text-gray-300">⏱ タイミング・レイヤー</div>
+                    <div class="font-bold text-gray-300">タイミング・レイヤー</div>
                     <div class="grid grid-cols-3 gap-1.5">
                         <div><label class="text-[10px] text-gray-400">開始 (秒)</label><input type="number" id="propStart" step="0.05" class="input-ui"></div>
                         <div><label class="text-[10px] text-gray-400">長さ (秒)</label><input type="number" id="propDur" step="0.05" class="input-ui"></div>
@@ -252,19 +252,19 @@
                     </div>
                 </div>
 
-                <!-- 🎚️ 音量キーフレーム編集パネル -->
+                <!-- 音量キーフレーム編集パネル -->
                 <div id="audioKeyframePanel" class="hidden bg-[#030712] p-2.5 rounded border border-emerald-500/50 space-y-2">
                     <div class="flex justify-between items-center gap-1">
-                        <span class="font-bold text-emerald-300 text-[11px]">🎚️ 音量キーフレーム (0%〜200%)</span>
+                        <span class="font-bold text-emerald-300 text-[11px]">音量キーフレーム (0%〜200%)</span>
                         <div class="flex gap-1">
                             <button type="button" id="btnAddVolKf" class="bg-emerald-900/70 hover:bg-emerald-800 border border-emerald-500/60 px-2 py-0.5 rounded text-[10px] font-bold text-emerald-200">+ 現在位置に追加</button>
                             <button type="button" id="btnClearVolKf" class="bg-gray-800 hover:bg-gray-700 border border-gray-600 px-1.5 py-0.5 rounded text-[10px] text-gray-300">リセット</button>
                         </div>
                     </div>
                     <div class="grid grid-cols-3 gap-1">
-                        <button type="button" id="btnPresetFadeIn" class="bg-[#1e293b] hover:bg-[#334155] border border-[#374151] py-1 rounded text-[10px] text-sky-300 font-bold">📈 フェードイン</button>
-                        <button type="button" id="btnPresetFadeOut" class="bg-[#1e293b] hover:bg-[#334155] border border-[#374151] py-1 rounded text-[10px] text-amber-300 font-bold">📉 フェードアウト</button>
-                        <button type="button" id="btnPresetFadeBoth" class="bg-[#1e293b] hover:bg-[#334155] border border-[#374151] py-1 rounded text-[10px] text-purple-300 font-bold">⛰ 両端フェード</button>
+                        <button type="button" id="btnPresetFadeIn" class="bg-[#1e293b] hover:bg-[#334155] border border-[#374151] py-1 rounded text-[10px] text-sky-300 font-bold">フェードイン</button>
+                        <button type="button" id="btnPresetFadeOut" class="bg-[#1e293b] hover:bg-[#334155] border border-[#374151] py-1 rounded text-[10px] text-amber-300 font-bold">フェードアウト</button>
+                        <button type="button" id="btnPresetFadeBoth" class="bg-[#1e293b] hover:bg-[#334155] border border-[#374151] py-1 rounded text-[10px] text-purple-300 font-bold">両端フェード</button>
                     </div>
                     <canvas id="volKfGraph" width="260" height="70" class="w-full h-16 bg-[#090d16] rounded border border-[#1f2937] cursor-crosshair"></canvas>
                     <div id="volKfList" class="space-y-1 max-h-32 overflow-y-auto text-[10px]"></div>
@@ -272,13 +272,13 @@
 
                 <!-- 音声専用コントロール -->
                 <div id="audioOnlySection" class="hidden bg-[#030712] p-2.5 rounded border border-amber-500/40 space-y-2.5">
-                    <div class="font-bold text-amber-400 flex items-center gap-1">🔊 音声専用コントロール</div>
+                    <div class="font-bold text-amber-400 flex items-center gap-1">音声専用コントロール</div>
                     <div>
                         <label class="text-[10px] text-gray-400 flex justify-between"><span>基準音量 (ボリューム)</span><span id="audioVolVal" class="text-amber-300 font-bold">100%</span></label>
                         <input type="range" id="propAudioVolume" min="0" max="200" value="100" class="w-full mt-1">
                     </div>
                     <div>
-                        <label class="text-[10px] text-gray-400 flex justify-between"><span>⚡ 再生速度</span><span id="audioSpeedVal" class="text-sky-300 font-bold">1.00x</span></label>
+                        <label class="text-[10px] text-gray-400 flex justify-between"><span>再生速度</span><span id="audioSpeedVal" class="text-sky-300 font-bold">1.00x</span></label>
                         <input type="range" id="propAudioSpeed" min="0.25" max="3.0" step="0.05" value="1.0" class="w-full mt-1">
                         <div class="grid grid-cols-4 gap-1 mt-1">
                             <button type="button" class="speed-preset-btn bg-[#1e293b] hover:bg-[#334155] text-[10px] py-0.5 rounded" data-target="audio" data-speed="0.5">0.5x</button>
@@ -293,30 +293,30 @@
                     </div>
                 </div>
 
-                <!-- 🎛️ 音のエフェクト -->
+                <!-- 音のエフェクト -->
                 <div id="audioEffectsSection" class="hidden bg-[#030712] p-2.5 rounded border border-violet-500/50 space-y-2">
                     <div class="flex justify-between items-center">
-                        <span class="font-bold text-violet-300 flex items-center gap-1">🎛️ 音のエフェクト (重ねがけOK)</span>
+                        <span class="font-bold text-violet-300 flex items-center gap-1">音のエフェクト (重ねがけOK)</span>
                         <button type="button" id="resetAudioFxBtn" class="text-[10px] bg-[#1f2937] hover:bg-[#374151] px-1.5 py-0.5 rounded text-gray-300">全解除</button>
                     </div>
                     <div class="grid grid-cols-2 gap-1.5 text-[11px]">
                         <label class="flex items-center gap-1.5 bg-[#111827] hover:bg-[#1e293b] p-1.5 rounded border border-[#374151] cursor-pointer">
-                            <input type="checkbox" class="audio-fx-cb" value="noise"> <span>📻 ノイズ(荒く)</span>
+                            <input type="checkbox" class="audio-fx-cb" value="noise"> <span>ノイズ(荒く)</span>
                         </label>
                         <label class="flex items-center gap-1.5 bg-[#111827] hover:bg-[#1e293b] p-1.5 rounded border border-[#374151] cursor-pointer">
-                            <input type="checkbox" class="audio-fx-cb" value="echo"> <span>🏔️ エコー(強調)</span>
+                            <input type="checkbox" class="audio-fx-cb" value="echo"> <span>エコー(強調)</span>
                         </label>
                         <label class="flex items-center gap-1.5 bg-[#111827] hover:bg-[#1e293b] p-1.5 rounded border border-[#374151] cursor-pointer">
-                            <input type="checkbox" class="audio-fx-cb" value="muffled"> <span>📞 こもる音(通信)</span>
+                            <input type="checkbox" class="audio-fx-cb" value="muffled"> <span>こもる音(通信)</span>
                         </label>
                         <label class="flex items-center gap-1.5 bg-[#111827] hover:bg-[#1e293b] p-1.5 rounded border border-[#374151] cursor-pointer">
-                            <input type="checkbox" class="audio-fx-cb" value="reverb"> <span>✨ リバーブ(残響)</span>
+                            <input type="checkbox" class="audio-fx-cb" value="reverb"> <span>リバーブ(残響)</span>
                         </label>
                         <label class="flex items-center gap-1.5 bg-[#111827] hover:bg-[#1e293b] p-1.5 rounded border border-[#374151] cursor-pointer">
-                            <input type="checkbox" class="audio-fx-cb" value="robot"> <span>🤖 ロボット声</span>
+                            <input type="checkbox" class="audio-fx-cb" value="robot"> <span>ロボット声</span>
                         </label>
                         <label class="flex items-center gap-1.5 bg-[#111827] hover:bg-[#1e293b] p-1.5 rounded border border-[#374151] cursor-pointer">
-                            <input type="checkbox" class="audio-fx-cb" value="bass"> <span>🔥 重低音ブースト</span>
+                            <input type="checkbox" class="audio-fx-cb" value="bass"> <span>重低音ブースト</span>
                         </label>
                     </div>
                     <div>
@@ -327,13 +327,13 @@
 
                 <!-- 映像・PiP（動画）メディア速度・音量設定 -->
                 <div id="videoMediaSection" class="hidden bg-[#030712] p-2.5 rounded border border-emerald-500/40 space-y-2.5">
-                    <div class="font-bold text-emerald-400 flex items-center gap-1">🎞 動画メディア設定 (速度・音量)</div>
+                    <div class="font-bold text-emerald-400 flex items-center gap-1">動画メディア設定 (速度・音量)</div>
                     <div>
-                        <label class="text-[10px] text-gray-400 flex justify-between"><span>🔊 基準音量 (ボリューム)</span><span id="videoVolVal" class="text-emerald-300 font-bold">100%</span></label>
+                        <label class="text-[10px] text-gray-400 flex justify-between"><span>基準音量 (ボリューム)</span><span id="videoVolVal" class="text-emerald-300 font-bold">100%</span></label>
                         <input type="range" id="propVideoVolume" min="0" max="200" value="100" class="w-full mt-1">
                     </div>
                     <div>
-                        <label class="text-[10px] text-gray-400 flex justify-between"><span>⚡ 再生速度</span><span id="videoSpeedVal" class="text-sky-300 font-bold">1.00x</span></label>
+                        <label class="text-[10px] text-gray-400 flex justify-between"><span>再生速度</span><span id="videoSpeedVal" class="text-sky-300 font-bold">1.00x</span></label>
                         <input type="range" id="propVideoSpeed" min="0.25" max="3.0" step="0.05" value="1.0" class="w-full mt-1">
                         <div class="grid grid-cols-4 gap-1 mt-1">
                             <button type="button" class="speed-preset-btn bg-[#1e293b] hover:bg-[#334155] text-[10px] py-0.5 rounded" data-target="video" data-speed="0.5">0.5x</button>
@@ -348,8 +348,8 @@
                 <div id="visualInspectorSection" class="space-y-3">
                     <div class="bg-[#030712] p-2 rounded border border-[#1f2937] space-y-2">
                         <div class="flex justify-between items-center">
-                            <span class="font-bold text-gray-300">📐 位置・サイズ・透明度</span>
-                            <button id="addKeyframeBtn" class="bg-yellow-500/20 text-yellow-300 border border-yellow-500/50 px-1.5 py-0.5 rounded text-[10px] hover:bg-yellow-500/30 font-bold">◆ キーフレーム追加</button>
+                            <span class="font-bold text-gray-300">位置・サイズ・透明度</span>
+                            <button id="addKeyframeBtn" class="bg-yellow-500/20 text-yellow-300 border border-yellow-500/50 px-1.5 py-0.5 rounded text-[10px] hover:bg-yellow-500/30 font-bold">キーフレーム追加</button>
                         </div>
                         <div class="grid grid-cols-2 gap-1.5">
                             <div><label class="text-[10px] text-gray-400">X座標 (%)</label><input type="number" id="propX" step="1" class="input-ui"></div>
@@ -365,7 +365,7 @@
                     </div>
 
                     <div id="mosaicSection" class="hidden bg-[#030712] p-2 rounded border border-teal-500/40 space-y-2">
-                        <div class="font-bold text-teal-300">🧩 モザイク・ぼかし設定</div>
+                        <div class="font-bold text-teal-300">モザイク・ぼかし設定</div>
                         <div class="grid grid-cols-2 gap-1.5">
                             <div>
                                 <label class="text-[10px] text-gray-400">種類</label>
@@ -387,7 +387,7 @@
 
                     <div id="deformSection" class="bg-[#030712] p-2 rounded border border-yellow-500/40 space-y-2">
                         <div class="flex justify-between items-center">
-                            <span class="font-bold text-yellow-300">🔷 図形変形（4頂点ルビ）</span>
+                            <span class="font-bold text-yellow-300">図形変形（4頂点ルビ）</span>
                             <button id="resetDeformBtn" class="text-[10px] bg-[#1f2937] hover:bg-[#374151] px-1.5 py-0.5 rounded text-gray-300">リセット</button>
                         </div>
                         <div class="grid grid-cols-3 gap-1">
@@ -398,7 +398,7 @@
                     </div>
 
                     <div class="bg-[#030712] p-2 rounded border border-purple-500/40 space-y-2">
-                        <div class="font-bold text-purple-300">🎞 トランジション (IN / OUT)</div>
+                        <div class="font-bold text-purple-300">トランジション (IN / OUT)</div>
                         <div class="grid grid-cols-2 gap-1.5">
                             <div>
                                 <label class="text-[10px] text-gray-400">開始エフェクト</label>
@@ -426,21 +426,21 @@
 
                     <div class="bg-[#030712] p-2 rounded border border-[#1f2937] space-y-2">
                         <div class="flex justify-between items-center">
-                            <span class="font-bold text-pink-400">🎨 フィルターエフェクト (10種)</span>
+                            <span class="font-bold text-pink-400">フィルターエフェクト (10種)</span>
                             <button id="resetFilterBtn" class="text-[10px] bg-[#1f2937] hover:bg-[#374151] px-1.5 py-0.5 rounded text-gray-300">標準に戻す</button>
                         </div>
                         <select id="propFilterType" class="input-ui">
                             <option value="none">なし（標準）</option>
-                            <option value="rainbow">🌈 虹（レインボーシフト）</option>
-                            <option value="retro">📻 レトロ（ヴィンテージ・走査線）</option>
-                            <option value="mono">🎬 モノクロ（白黒）</option>
-                            <option value="invert">🔄 反転（ネガポジ反転）</option>
-                            <option value="sepia">📜 セピア（懐古調）</option>
-                            <option value="vivid">✨ ビビッド（鮮やか強調）</option>
-                            <option value="neon">🌃 サイバーネオン（青紫発光）</option>
-                            <option value="vignette">🔦 ビネット（周辺減光・映画風）</option>
-                            <option value="blur">💧 ソフトブラー（ふんわりぼかし）</option>
-                            <option value="glitch">⚡ デジタルグリッチ（RGBズレ）</option>
+                            <option value="rainbow">虹（レインボーシフト）</option>
+                            <option value="retro">レトロ（ヴィンテージ・走査線）</option>
+                            <option value="mono">モノクロ（白黒）</option>
+                            <option value="invert">反転（ネガポジ反転）</option>
+                            <option value="sepia">セピア（懐古調）</option>
+                            <option value="vivid">ビビッド（鮮やか強調）</option>
+                            <option value="neon">サイバーネオン（青紫発光）</option>
+                            <option value="vignette">ビネット（周辺減光・映画風）</option>
+                            <option value="blur">ソフトブラー（ふんわりぼかし）</option>
+                            <option value="glitch">デジタルグリッチ（RGBズレ）</option>
                         </select>
                         <div>
                             <label class="text-[10px] text-gray-400 flex justify-between"><span>エフェクト適用度</span><span id="filterStrengthVal" class="text-pink-300 font-bold">100%</span></label>
@@ -449,7 +449,7 @@
                     </div>
 
                     <div id="textSection" class="hidden bg-[#030712] p-2 rounded border border-sky-500/40 space-y-2">
-                        <div class="font-bold text-[#38bdf8]">💬 テロップテキスト & 装飾</div>
+                        <div class="font-bold text-[#38bdf8]">テロップテキスト & 装飾</div>
                         <textarea id="propText" rows="2" class="input-ui"></textarea>
                         <div class="grid grid-cols-2 gap-1.5">
                             <div>
@@ -483,7 +483,7 @@
                             <div><label class="text-[10px] text-gray-400">影Blur</label><input type="number" id="propShadowBlur" value="0" class="input-ui"></div>
                         </div>
                         <details class="bg-[#111827] border border-[#374151] rounded p-1.5">
-                            <summary class="cursor-pointer font-bold text-[#38bdf8] text-[11px]">🎬 45種アニメーション (登場/ループ/退場)</summary>
+                            <summary class="cursor-pointer font-bold text-[#38bdf8] text-[11px]">45種アニメーション (登場/ループ/退場)</summary>
                             <div class="mt-2 space-y-2">
                                 <div class="grid grid-cols-2 gap-1">
                                     <div><label class="text-[10px]">強さ</label><input type="range" id="propAnimIntensity" min="0.2" max="3.0" step="0.1" value="1.0" class="w-full"></div>
@@ -498,7 +498,7 @@
                 </div>
 
                 <div id="videoActionSection" class="hidden pt-2 border-t border-[#1f2937]">
-                    <button id="extractAudioBtn" class="w-full bg-amber-600/20 hover:bg-amber-600/40 text-amber-300 border border-amber-500/50 py-1.5 rounded font-bold">🔊 この動画から音声トラックを分離</button>
+                    <button id="extractAudioBtn" class="w-full bg-amber-600/20 hover:bg-amber-600/40 text-amber-300 border border-amber-500/50 py-1.5 rounded font-bold">この動画から音声トラックを分離</button>
                 </div>
             </div>
         </div>
@@ -508,25 +508,25 @@
     <div class="panel h-44 sm:h-48 xl:h-56 flex flex-col flex-none overflow-hidden">
         <div class="flex flex-wrap justify-between items-center gap-1 px-2 sm:px-3 py-1 bg-[#030712] border-b border-[#1f2937] text-xs flex-none">
             <div class="flex flex-wrap items-center gap-1">
-                <button class="tl-mode-btn active px-2 py-0.5 rounded border border-[#374151] text-[11px] font-bold text-gray-300" data-mode="all">🎛 すべて</button>
-                <button class="tl-mode-btn px-2 py-0.5 rounded border border-[#374151] text-[11px] font-bold text-gray-300" data-mode="video">🎥 映像</button>
-                <button class="tl-mode-btn px-2 py-0.5 rounded border border-[#374151] text-[11px] font-bold text-gray-300" data-mode="pip">🖼 PiP</button>
-                <button class="tl-mode-btn px-2 py-0.5 rounded border border-[#374151] text-[11px] font-bold text-gray-300" data-mode="mosaic">🧩 モザイク</button>
-                <button class="tl-mode-btn px-2 py-0.5 rounded border border-[#374151] text-[11px] font-bold text-gray-300" data-mode="text">💬 テロップ</button>
-                <button class="tl-mode-btn px-2 py-0.5 rounded border border-[#374151] text-[11px] font-bold text-gray-300" data-mode="audio">🔊 音声</button>
+                <button class="tl-mode-btn active px-2 py-0.5 rounded border border-[#374151] text-[11px] font-bold text-gray-300" data-mode="all">すべて</button>
+                <button class="tl-mode-btn px-2 py-0.5 rounded border border-[#374151] text-[11px] font-bold text-gray-300" data-mode="video">映像</button>
+                <button class="tl-mode-btn px-2 py-0.5 rounded border border-[#374151] text-[11px] font-bold text-gray-300" data-mode="pip">PiP</button>
+                <button class="tl-mode-btn px-2 py-0.5 rounded border border-[#374151] text-[11px] font-bold text-gray-300" data-mode="mosaic">モザイク</button>
+                <button class="tl-mode-btn px-2 py-0.5 rounded border border-[#374151] text-[11px] font-bold text-gray-300" data-mode="text">テロップ</button>
+                <button class="tl-mode-btn px-2 py-0.5 rounded border border-[#374151] text-[11px] font-bold text-gray-300" data-mode="audio">音声</button>
                 <span id="tlModeHint" class="text-[10px] text-gray-500 ml-1 hidden sm:inline">映像は1レーン / 他は空きレイヤーへ自動配置</span>
             </div>
             <div class="flex items-center gap-2">
                 <span class="text-[10px] text-gray-500 hidden md:inline">ドラッグ移動 / 左右端トリム / Shift+ホイール横スクロール</span>
                 <label class="flex items-center gap-1 text-[11px] text-yellow-300 font-bold cursor-pointer bg-[#1e293b] px-2 py-0.5 rounded border border-yellow-500/30">
-                    <input type="checkbox" id="snapToggle" checked> 🧲 スナップ吸着
+                    <input type="checkbox" id="snapToggle" checked> スナップ吸着
                 </label>
             </div>
         </div>
 
         <div class="flex flex-none bg-[#030712] border-b border-[#1f2937] z-30">
             <div class="w-24 sm:w-28 flex-none bg-[#030712] border-r border-[#1f2937] h-6 flex items-center justify-center text-[10px] font-bold text-gray-400">
-                ⏱ 時間選択
+                時間選択
             </div>
             <div id="rulerViewport" class="flex-1 overflow-hidden relative h-6">
                 <div id="timeRuler" class="h-6 bg-[#030712] relative cursor-pointer">
@@ -551,8 +551,8 @@
     <div id="changelogModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
         <div class="panel w-full max-w-md p-4 space-y-3 border border-[#38bdf8] shadow-2xl">
             <div class="flex justify-between items-center border-b border-[#1f2937] pb-2">
-                <h2 class="text-sm font-bold text-[#38bdf8] flex items-center gap-1.5">📪️ 更新履歴・アップデート情報</h2>
-                <button id="closeChangelogBtn" class="text-gray-400 hover:text-white text-base font-bold px-2">✕</button>
+                <h2 class="text-sm font-bold text-[#38bdf8] flex items-center gap-1.5">更新履歴・アップデート情報</h2>
+                <button id="closeChangelogBtn" class="text-gray-400 hover:text-white text-base font-bold px-2">×</button>
             </div>
             <div class="space-y-3 max-h-80 overflow-y-auto text-xs pr-1">
                 <div class="bg-gradient-to-br from-[#030712] to-[#083344] p-3 rounded border border-cyan-400/70 space-y-1.5">
@@ -596,19 +596,19 @@
     <div id="exportModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
         <div class="panel w-full max-w-md p-4 space-y-4 border border-[#38bdf8] shadow-2xl">
             <div class="flex justify-between items-center border-b border-[#1f2937] pb-2">
-                <h2 id="exportModalTitle" class="text-sm font-bold text-[#38bdf8] flex items-center gap-1.5">🎬 MP4書き出し設定</h2>
-                <button id="closeExportModalBtn" class="text-gray-400 hover:text-white text-base font-bold px-2">✕</button>
+                <h2 id="exportModalTitle" class="text-sm font-bold text-[#38bdf8] flex items-center gap-1.5">MP4書き出し設定</h2>
+                <button id="closeExportModalBtn" class="text-gray-400 hover:text-white text-base font-bold px-2">×</button>
             </div>
             <div class="space-y-3 text-xs">
                 <div id="exportMethodField">
-                    <label class="block text-gray-300 font-bold mb-1">⚙️ 書き出し方式</label>
+                    <label class="block text-gray-300 font-bold mb-1">書き出し方式</label>
                     <select id="exportMethodSelect" class="input-ui">
-                        <option value="webcodecs" selected>⚡ WebCodecs 爆速MP4書き出し (フレーム合成)</option>
-                        <option value="record">🎥 動画を再生し録画する (リアルタイム録画・スマホ/全ブラウザ対応)</option>
+                        <option value="webcodecs" selected>WebCodecs 爆速MP4書き出し (フレーム合成)</option>
+                        <option value="record">動画を再生し録画する (リアルタイム録画・スマホ/全ブラウザ対応)</option>
                     </select>
                 </div>
                 <div id="exportFpsField">
-                    <label class="block text-gray-300 font-bold mb-1">🎞 フレームレート (FPS)</label>
+                    <label class="block text-gray-300 font-bold mb-1">フレームレート (FPS)</label>
                     <select id="exportFpsSelect" class="input-ui">
                         <option value="30" selected>30 FPS (標準・バランス)</option>
                         <option value="60">60 FPS (ぬるぬる高フレームレート)</option>
@@ -616,7 +616,7 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-gray-300 font-bold mb-1">📺 画質 (解像度)</label>
+                    <label class="block text-gray-300 font-bold mb-1">画質 (解像度)</label>
                     <select id="exportQualitySelect" class="input-ui">
                         <option value="1080" selected>1080p 高画質 (Full HD)</option>
                         <option value="720">720p 標準画質 (HD)</option>
@@ -624,7 +624,7 @@
                     </select>
                 </div>
                 <div id="exportImageFormatField" class="hidden">
-                    <label class="block text-gray-300 font-bold mb-1">🖼 画像フォーマット</label>
+                    <label class="block text-gray-300 font-bold mb-1">画像フォーマット</label>
                     <select id="exportImageFormatSelect" class="input-ui">
                         <option value="image/png" selected>PNG (高画質・劣化なし)</option>
                         <option value="image/jpeg">JPEG (軽量)</option>
@@ -734,8 +734,8 @@ function updateUndoRedoButtons() {
     if (r) r.disabled = historyIndex >= historyStack.length - 1;
 }
 
-document.getElementById('btnUndo').addEventListener('click', () => { restoreHistory(historyIndex - 1); showToast('↩️ 元に戻しました'); });
-document.getElementById('btnRedo').addEventListener('click', () => { restoreHistory(historyIndex + 1); showToast('↪️ やり直しました'); });
+document.getElementById('btnUndo').addEventListener('click', () => { restoreHistory(historyIndex - 1); showToast('元に戻しました'); });
+document.getElementById('btnRedo').addEventListener('click', () => { restoreHistory(historyIndex + 1); showToast('やり直しました'); });
 
 // 音量キーフレーム補間計算
 function getClipVolumeAtTime(item, localTime) {
@@ -807,7 +807,7 @@ function renderVolumeKeyframeUI(item) {
                 <span class="text-emerald-300 font-mono">${kf.time.toFixed(2)}s</span>
                 <input type="number" min="0" max="200" step="5" value="${Math.round(kf.volume)}" data-vidx="${idx}" class="vol-kf-val-input bg-[#030712] border border-[#374151] rounded px-1 w-14 text-right text-white">
                 <span class="text-gray-400">%</span>
-                <button type="button" onclick="removeVolKf(${idx})" class="text-red-400 hover:text-red-300 font-bold ml-auto">✕</button>
+                <button type="button" onclick="removeVolKf(${idx})" class="text-red-400 hover:text-red-300 font-bold ml-auto">×</button>
             </div>
         `).join('');
         listEl.querySelectorAll('.vol-kf-val-input').forEach(inp => {
@@ -837,14 +837,14 @@ document.getElementById('btnAddVolKf').addEventListener('click', () => {
     it.volumeKeyframes.push({ time: relT, volume: it.volume !== undefined ? it.volume : 100 });
     it.volumeKeyframes.sort((a, b) => a.time - b.time);
     saveHistory(); renderVolumeKeyframeUI(it); renderTimeline();
-    showToast(`🎚️ ${relT.toFixed(2)}s に音量キーフレームを追加しました`);
+    showToast(`${relT.toFixed(2)}s に音量キーフレームを追加しました`);
 });
 
 document.getElementById('btnClearVolKf').addEventListener('click', () => {
     const it = getSelectedItem(); if (!it) return;
     it.volumeKeyframes = [];
     saveHistory(); renderVolumeKeyframeUI(it); renderTimeline();
-    showToast('🎚️ 音量キーフレームをリセットしました');
+    showToast('音量キーフレームをリセットしました');
 });
 
 document.getElementById('btnPresetFadeIn').addEventListener('click', () => {
@@ -1262,7 +1262,7 @@ function handleFileUpload(files, forcePip = false) {
                 const same = project.items.filter(x => x.type === type && x.layer === 1);
                 const startT = same.length ? Math.max(...same.map(x => x.start + x.duration)) : project.currentTime;
                 createItem({ type, name: file.name, start: startT, duration: video.duration || 5, mediaEl: video, mediaUrl: url, isImage: false, fileRef: file });
-                showToast(`🎥 ${file.name} を追加しました`);
+                showToast(`${file.name} を追加しました`);
             };
         } else if (isImage) {
             const img = new Image(); img.src = url;
@@ -1271,14 +1271,14 @@ function handleFileUpload(files, forcePip = false) {
                 const same = project.items.filter(x => x.type === type && x.layer === 1);
                 const startT = same.length ? Math.max(...same.map(x => x.start + x.duration)) : project.currentTime;
                 createItem({ type, name: file.name, start: startT, duration: 5.0, scale: forcePip ? 45 : 100, mediaEl: img, mediaUrl: url, isImage: true, fileRef: file });
-                showToast(`🖼 ${file.name} を追加しました`);
+                showToast(`${file.name} を追加しました`);
             };
         } else if (isAudio) {
             const audio = document.createElement('audio');
             audio.src = url; audio.preload = 'auto';
             audio.onloadedmetadata = () => {
                 createItem({ type: 'audio', name: file.name, duration: audio.duration || 5, mediaEl: audio, mediaUrl: url, fileRef: file });
-                showToast(`🔊 ${file.name} を追加しました`);
+                showToast(`${file.name} を追加しました`);
             };
         }
     });
@@ -1289,7 +1289,7 @@ document.getElementById('pipUpload').addEventListener('change', (e) => handleFil
 document.getElementById('addTextBtn').addEventListener('click', () => createItem({ type: 'text', name: 'テロップ', text: 'ここにテキストを入力' }));
 document.getElementById('addMosaicBtn').addEventListener('click', () => {
     createItem({ type: 'mosaic', name: 'モザイク', x: 50, y: 50, scale: 30, mosaicHeight: 25, mosaicType: 'pixel', mosaicStrength: 16 });
-    showToast('🧩 モザイクを追加しました');
+    showToast('モザイクを追加しました');
 });
 
 document.querySelectorAll('.preset-btn').forEach(btn => {
@@ -1310,22 +1310,22 @@ document.getElementById('extractAudioBtn').addEventListener('click', () => {
     const audio = document.createElement('audio'); audio.src = item.mediaUrl; audio.preload = 'auto';
     createItem({ type: 'audio', name: `[音声] ${item.name}`, start: item.start, duration: item.duration, mediaOffset: item.mediaOffset || 0, mediaEl: audio, mediaUrl: item.mediaUrl, fileRef: item.fileRef });
     item.volume = 0; syncInspector(item);
-    showToast('🔊 音声を独立トラックへ分離しました');
+    showToast('音声を独立トラックへ分離しました');
 });
 
 document.getElementById('runAutoScriptBtn').addEventListener('click', () => {
     const lines = document.getElementById('autoScriptInput').value.split('\n').map(s => s.trim()).filter(Boolean);
     const dur = parseFloat(document.getElementById('autoScriptDur').value) || 2.5;
-    if (!lines.length) return showToast('⚠️ 台本を入力してください');
+    if (!lines.length) return showToast('台本を入力してください');
     let t = project.currentTime;
     lines.forEach(line => { createItem({ type: 'text', name: line, text: line, start: t, duration: dur }); t += dur; });
-    showToast(`💬 ${lines.length}個のテロップを一括生成しました`);
+    showToast(`${lines.length}個のテロップを一括生成しました`);
 });
 
 document.getElementById('shmlUpload').addEventListener('change', async (e) => {
     const file = e.target.files[0]; if (!file) return;
     document.getElementById('shmlEditor').value = await file.text();
-    showToast(`🧩 ${file.name} を読み込みました`);
+    showToast(`${file.name} を読み込みました`);
 });
 document.getElementById('runShmlBtn').addEventListener('click', () => {
     const code = document.getElementById('shmlEditor').value;
@@ -1346,8 +1346,8 @@ document.getElementById('runShmlBtn').addEventListener('click', () => {
             count++;
         });
         renderTimeline(); renderFrame();
-        showToast(`🧩 .shml 実行完了 (${count}件追加)`);
-    } catch (e) { showToast('❌ .shml エラー: ' + e.message); }
+        showToast(`.shml 実行完了 (${count}件追加)`);
+    } catch (e) { showToast('.shml エラー: ' + e.message); }
 });
 
 // タイムライン描画
@@ -1374,11 +1374,11 @@ function renderTimeline() {
     rulerEl.innerHTML = rulerHtml;
 
     const allGroups = [
-        { type: 'video', label: '🎥 映像', cls: 'track-video', singleLane: true },
-        { type: 'pip', label: '🖼 PiP', cls: 'track-pip', singleLane: false },
-        { type: 'mosaic', label: '🧩 モザイク', cls: 'track-mosaic', singleLane: false },
-        { type: 'text', label: '💬 テロップ', cls: 'track-text', singleLane: false },
-        { type: 'audio', label: '🔊 音声', cls: 'track-audio', singleLane: false }
+        { type: 'video', label: '映像', cls: 'track-video', singleLane: true },
+        { type: 'pip', label: 'PiP', cls: 'track-pip', singleLane: false },
+        { type: 'mosaic', label: 'モザイク', cls: 'track-mosaic', singleLane: false },
+        { type: 'text', label: 'テロップ', cls: 'track-text', singleLane: false },
+        { type: 'audio', label: '音声', cls: 'track-audio', singleLane: false }
     ];
     const groups = project.tlMode === 'all' ? allGroups : allGroups.filter(g => g.type === project.tlMode);
 
@@ -1407,7 +1407,7 @@ function renderTimeline() {
                 const selCls = it.id === project.selectedId ? 'item-selected' : '';
                 const kfHtml = (it.keyframes || []).map(kf => `<div class="kf-marker" style="left:${Math.max(0, Math.min(width - 6, kf.time * project.pxPerSec))}px"></div>`).join('');
                 const vkfHtml = (it.volumeKeyframes || []).map(kf => `<div class="vol-kf-marker" style="left:${Math.max(0, Math.min(width - 6, kf.time * project.pxPerSec))}px"></div>`).join('');
-                const fxBadge = (it.audioEffects && it.audioEffects.length > 0) ? ` 🎛️(${it.audioEffects.length})` : '';
+                const fxBadge = (it.audioEffects && it.audioEffects.length > 0) ? ` [FX:${it.audioEffects.length}]` : '';
                 const labelText = (it.type === 'text' ? it.text : it.name) + fxBadge;
                 itemsHtml += `
                     <div class="timeline-item ${g.cls} ${selCls}" data-id="${it.id}" style="left:${left}px; width:${width}px;">
@@ -1425,12 +1425,19 @@ function renderTimeline() {
     tracksEl.innerHTML = tracksHtml;
 
     // 赤線(#playhead)とスナップガイド線が全トラックの一番下まで貫通するように高さを同期
-    const fullTrackHeight = Math.max(tracksEl.scrollHeight, timelineScrollEl.clientHeight);
+    const fullTrackHeight = Math.max(tracksEl.scrollHeight, timelineScrollEl.clientHeight, 300);
     tlArea.style.height = fullTrackHeight + 'px';
     const phEl = document.getElementById('playhead');
     const sgEl = document.getElementById('snapGuideLine');
-    if (phEl) phEl.style.height = fullTrackHeight + 'px';
-    if (sgEl) sgEl.style.height = fullTrackHeight + 'px';
+    if (phEl) {
+        phEl.style.top = '0px';
+        phEl.style.height = fullTrackHeight + 'px';
+        phEl.style.display = 'block';
+    }
+    if (sgEl) {
+        sgEl.style.top = '0px';
+        sgEl.style.height = fullTrackHeight + 'px';
+    }
 
     labelsEl.querySelectorAll('[data-type]').forEach(el => {
         el.addEventListener('click', () => {
@@ -1813,13 +1820,13 @@ document.getElementById('addKeyframeBtn').addEventListener('click', () => {
 function renderKeyframeList(it) {
     const box = document.getElementById('keyframeList');
     if (!it.keyframes || !it.keyframes.length) {
-        box.innerHTML = '<div class="text-gray-500 text-[10px]">※再生位置を変えて「◆ キーフレーム追加」を押すとアニメーションします</div>';
+        box.innerHTML = '<div class="text-gray-500 text-[10px]">※再生位置を変えて「キーフレーム追加」を押すとアニメーションします</div>';
         return;
     }
     box.innerHTML = it.keyframes.map((k, idx) =>
         `<div class="flex justify-between items-center bg-[#111827] px-2 py-1 rounded border border-yellow-500/30">
-            <span class="cursor-pointer hover:underline" onclick="jumpToKeyframe(${idx})">◆ ${k.time.toFixed(2)}s</span>
-            <button class="text-red-400 font-bold" onclick="removeKeyframe(${idx})">✕</button>
+            <span class="cursor-pointer hover:underline" onclick="jumpToKeyframe(${idx})">${k.time.toFixed(2)}s</span>
+            <button class="text-red-400 font-bold" onclick="removeKeyframe(${idx})">×</button>
         </div>`
     ).join('');
 }
@@ -2094,7 +2101,7 @@ function syncMediaElements(t, playing) {
 let lastRafTime = 0;
 function togglePlay(forceState = null) {
     project.isPlaying = forceState !== null ? forceState : !project.isPlaying;
-    document.getElementById('btnPlayPause').innerText = project.isPlaying ? '⏸ 停止' : '▶ 再生';
+    document.getElementById('btnPlayPause').innerText = project.isPlaying ? '停止' : '再生';
     if (project.isPlaying) { ensureSharedAudioCtx(); lastRafTime = performance.now(); }
     syncMediaElements(project.currentTime, project.isPlaying);
 }
@@ -2121,10 +2128,10 @@ requestAnimationFrame(mainLoop);
 // トランスポートボタン・分割・複製・削除・キーボードショートカットの復元
 function splitSelectedItem() {
     const it = getSelectedItem();
-    if (!it) return showToast('⚠️ 分割するアイテムを選択してください');
+    if (!it) return showToast('分割するアイテムを選択してください');
     const t = project.currentTime;
     if (t <= it.start + 0.05 || t >= it.start + it.duration - 0.05) {
-        return showToast('⚠️ 再生ヘッドをクリップの内側に移動してください');
+        return showToast('再生ヘッドをクリップの内側に移動してください');
     }
     const wasPlaying = project.isPlaying;
     const speed = it.speed || 1.0;
@@ -2160,12 +2167,12 @@ function splitSelectedItem() {
     renderTimeline();
     syncMediaElements(project.currentTime, wasPlaying);
     renderFrame();
-    showToast('✂️ クリップを分割しました');
+    showToast('クリップを分割しました');
 }
 
 function duplicateSelectedItem() {
     const it = getSelectedItem();
-    if (!it) return showToast('⚠️ 複製するアイテムを選択してください');
+    if (!it) return showToast('複製するアイテムを選択してください');
     let cloneEl = null;
     if (it.mediaEl && it.mediaUrl) {
         if (it.isImage) {
@@ -2193,7 +2200,7 @@ function duplicateSelectedItem() {
     selectItem(dup.id);
     renderTimeline();
     renderFrame();
-    showToast('📋 クリップを複製しました');
+    showToast('クリップを複製しました');
 }
 
 function deleteSelectedItem() {
@@ -2253,7 +2260,7 @@ function dataUrlToBlobUrl(dataUrl) {
 }
 
 document.getElementById('exportYmeBtn').addEventListener('click', async () => {
-    showToast('💾 メディアを含めて .yme を書き出し中...');
+    showToast('メディアを含めて .yme を書き出し中...');
     const serializedItems = [];
     for (const it of project.items) {
         let mediaData = it.mediaData || null;
@@ -2272,12 +2279,12 @@ document.getElementById('exportYmeBtn').addEventListener('click', async () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
     a.download = `project_${Date.now()}.yme`; a.click();
-    showToast('✅ .yme 書き出し完了！（メディア同梱）');
+    showToast('.yme 書き出し完了！（メディア同梱）');
 });
 
 document.getElementById('importYmeInput').addEventListener('change', async (e) => {
     const file = e.target.files[0]; if (!file) return;
-    showToast('📂 .yme を読み込み中...');
+    showToast('.yme を読み込み中...');
     try {
         const data = JSON.parse(await file.text());
         setAspect(data.aspect || '16:9');
@@ -2321,8 +2328,8 @@ document.getElementById('importYmeInput').addEventListener('change', async (e) =
         renderTimeline();
         syncMediaElements(project.currentTime, false);
         renderFrame();
-        showToast('✅ .yme 読込完了！（画像・動画・音声を復元しました）');
-    } catch (err) { showToast('❌ .yme 読込エラー: ' + err.message); }
+        showToast('.yme 読込完了！（画像・動画・音声を復元しました）');
+    } catch (err) { showToast('.yme 読込エラー: ' + err.message); }
     e.target.value = '';
 });
 
@@ -2330,7 +2337,7 @@ document.getElementById('importYmeInput').addEventListener('change', async (e) =
 let currentExportMode = 'mp4';
 function openExportModal(mode) {
     currentExportMode = mode;
-    document.getElementById('exportModalTitle').innerText = mode === 'mp4' ? '🎬 MP4書き出し設定' : '📸 スクリーンショット書き出し設定';
+    document.getElementById('exportModalTitle').innerText = mode === 'mp4' ? 'MP4書き出し設定' : 'スクリーンショット書き出し設定';
     document.getElementById('exportMethodField').classList.toggle('hidden', mode !== 'mp4');
     document.getElementById('exportFpsField').classList.toggle('hidden', mode !== 'mp4');
     document.getElementById('exportImageFormatField').classList.toggle('hidden', mode === 'mp4');
@@ -2365,7 +2372,7 @@ document.getElementById('confirmExportBtn').addEventListener('click', async () =
         : 0;
 
     if (totalDur <= 0) {
-        showToast('⚠️ 書き出すクリップがタイムラインにありません');
+        showToast('書き出すクリップがタイムラインにありません');
         return;
     }
 
@@ -2456,7 +2463,7 @@ document.getElementById('confirmExportBtn').addEventListener('click', async () =
             a.href = URL.createObjectURL(blob);
             a.download = `yujitsu_export_${q}p_${Date.now()}.mp4`;
             a.click();
-            showToast('✅ MP4書き出しが完了しました！');
+            showToast('MP4書き出しが完了しました！');
         } else {
             // リアルタイム録画方式 (WebCodecs非対応時・スマホ向け)
             if (method === 'webcodecs') {
@@ -2499,13 +2506,13 @@ document.getElementById('confirmExportBtn').addEventListener('click', async () =
             a.href = URL.createObjectURL(blob);
             a.download = `yujitsu_record_${q}p_${Date.now()}.${ext}`;
             a.click();
-            showToast(`✅ 書き出しが完了しました！(.${ext})`);
+            showToast(`書き出しが完了しました！(.${ext})`);
         }
         document.getElementById('exportModal').classList.add('hidden');
     } catch (err) {
         console.error('Export error:', err);
-        statusText.innerText = '❌ エラー: ' + err.message;
-        showToast('❌ 書き出しに失敗しました: ' + err.message);
+        statusText.innerText = 'エラー: ' + err.message;
+        showToast('書き出しに失敗しました: ' + err.message);
     } finally {
         confirmBtn.disabled = false;
         cancelBtn.disabled = false;
