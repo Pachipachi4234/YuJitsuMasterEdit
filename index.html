@@ -107,8 +107,8 @@
                     <h3 class="font-bold text-[#38bdf8]">1. メディア追加</h3>
                     <label class="block w-full bg-[#1e293b] hover:bg-[#334155] border border-dashed border-[#475569] rounded p-1.5 text-center cursor-pointer transition">
                         <span class="block font-bold text-white mb-0.5">映像 / 画像 / 音声ファイル追加</span>
-                        <span class="text-[10px] text-gray-400">動画・画像は「映像(1レーン)」へ、音声は「音声」へ自動配置</span>
-                        <input type="file" id="mediaUpload" accept="video/*,image/*,audio/*" multiple class="hidden">
+                        <span class="text-[10px] text-gray-400">動画・画像は「映像(1レーン)」へ、音声(.m4a等)は「音声」へ自動配置</span>
+                        <input type="file" id="mediaUpload" accept="video/*,image/*,audio/*,.m4a,.mp3,.wav,.aac,.ogg" multiple class="hidden">
                     </label>
                     <label class="block w-full bg-[#2e1065] hover:bg-[#3b0764] border border-[#6b21a8] rounded p-1.5 text-center cursor-pointer transition">
                         <span class="block font-bold text-purple-200 mb-0.5">画像・動画をワイプ(PiP)追加</span>
@@ -468,6 +468,10 @@
                             </div>
                             <div><label class="text-[10px] text-gray-400">文字サイズ</label><input type="number" id="propFontSize" value="60" class="input-ui"></div>
                         </div>
+                        <label class="block w-full bg-[#1e293b] hover:bg-[#334155] border border-dashed border-sky-500/50 rounded py-1 px-2 text-center cursor-pointer text-[10px] text-sky-300 font-bold transition">
+                            + フォントファイルを追加 (.ttf / .otf / .woff / .woff2)
+                            <input type="file" id="fontUpload" accept=".ttf,.otf,.woff,.woff2,font/*" multiple class="hidden">
+                        </label>
                         <div class="grid grid-cols-4 gap-1 text-[10px] bg-[#111827] p-1.5 rounded">
                             <label class="flex items-center gap-1"><input type="checkbox" id="propBold" checked> 太字</label>
                             <label class="flex items-center gap-1"><input type="checkbox" id="propItalic"> 斜体</label>
@@ -660,8 +664,57 @@ const project = {
     selectedId: null,
     tlMode: 'all',
     targetTrack: null,
-    items: []
+    items: [],
+    customFonts: []
 };
+
+// カスタムフォント登録・UI反映
+async function registerCustomFont(name, dataUrl) {
+    try {
+        const fontFace = new FontFace(name, `url(${dataUrl})`);
+        const loaded = await fontFace.load();
+        document.fonts.add(loaded);
+        if (!project.customFonts.some(f => f.name === name)) {
+            project.customFonts.push({ name, dataUrl });
+        }
+        const select = document.getElementById('propFont');
+        const valueStr = `'${name}', sans-serif`;
+        if (!Array.from(select.options).some(opt => opt.value === valueStr)) {
+            const opt = document.createElement('option');
+            opt.value = valueStr;
+            opt.textContent = `${name} (追加)`;
+            select.appendChild(opt);
+        }
+        return valueStr;
+    } catch (err) {
+        console.error('Font load error:', err);
+        showToast(`フォント「${name}」の読込に失敗しました`);
+        return null;
+    }
+}
+
+document.getElementById('fontUpload').addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    let lastFontVal = null;
+    for (const file of files) {
+        const baseName = file.name.replace(/\.(ttf|otf|woff2?)$/i, '').replace(/['"]/g, '').trim() || `CustomFont_${Date.now()}`;
+        const dataUrl = await fileToDataUrl(file);
+        const fontVal = await registerCustomFont(baseName, dataUrl);
+        if (fontVal) {
+            lastFontVal = fontVal;
+            showToast(`フォント「${baseName}」を追加しました`);
+        }
+    }
+    const sel = getSelectedItem();
+    if (sel && sel.type === 'text' && lastFontVal) {
+        sel.font = lastFontVal;
+        syncInspector(sel);
+        saveHistory();
+        renderFrame();
+    }
+    e.target.value = '';
+});
 
 let idCounter = 1;
 const canvas = document.getElementById('mainCanvas');
@@ -1251,9 +1304,10 @@ function updateTotalDuration() {
 function handleFileUpload(files, forcePip = false) {
     Array.from(files).forEach(file => {
         const url = URL.createObjectURL(file);
+        const lowerName = (file.name || '').toLowerCase();
         const isVideo = file.type.startsWith('video/');
         const isImage = file.type.startsWith('image/');
-        const isAudio = file.type.startsWith('audio/');
+        const isAudio = file.type.startsWith('audio/') || /\.(m4a|mp3|wav|aac|ogg|flac)$/i.test(lowerName);
         if (isVideo) {
             const video = document.createElement('video');
             video.src = url; video.crossOrigin = 'anonymous'; video.playsInline = true; video.preload = 'auto';
@@ -2275,7 +2329,7 @@ document.getElementById('exportYmeBtn').addEventListener('click', async () => {
         }
         serializedItems.push({ ...it, mediaEl: null, mediaUrl: null, fileRef: null, mediaData });
     }
-    const data = { app: 'YuJitsuMasterEdit', version: APP_VERSION, aspect: project.aspect, bgColor: project.bgColor, items: serializedItems };
+    const data = { app: 'YuJitsuMasterEdit', version: APP_VERSION, aspect: project.aspect, bgColor: project.bgColor, customFonts: project.customFonts, items: serializedItems };
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
     a.download = `project_${Date.now()}.yme`; a.click();
@@ -2290,6 +2344,12 @@ document.getElementById('importYmeInput').addEventListener('change', async (e) =
         setAspect(data.aspect || '16:9');
         project.bgColor = data.bgColor || '#000000';
         document.getElementById('canvasBgColorInput').value = project.bgColor;
+
+        if (Array.isArray(data.customFonts)) {
+            for (const cf of data.customFonts) {
+                if (cf.name && cf.dataUrl) await registerCustomFont(cf.name, cf.dataUrl);
+            }
+        }
 
         const restoredItems = [];
         for (const raw of (data.items || [])) {
